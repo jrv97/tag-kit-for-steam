@@ -4,7 +4,7 @@ import { maintainCache } from "./cache/maintenance";
 import { createVerdictCache } from "./cache/verdict-cache";
 import { createAppPageDetector, type OpenPage, parseLiveAppPage } from "./detect/app-page";
 import { API_BREAKER_KEY, type Breaker, createBreaker, HTML_BREAKER_KEY } from "./detect/breaker";
-import { createBudgetDetector } from "./detect/budget";
+import { createBudgetedHttp } from "./detect/budget";
 import { createChainDetector } from "./detect/chain";
 import { createDedupingDetector } from "./detect/dedupe";
 import { createFullGameDetector } from "./detect/full-game";
@@ -107,9 +107,9 @@ function createDetector(
   const throttled = (breaker: Breaker) => createThrottledHttp({ http, clock, breaker });
   const apiBreaker = breakerFor(API_BREAKER_KEY);
   const getItems = createGetItemsDetector({ http: throttled(apiBreaker), language, sections });
-  const appPage = createBudgetDetector(
-    createAppPageDetector(throttled(breakerFor(HTML_BREAKER_KEY)), open),
-    logger,
+  const appPage = createAppPageDetector(
+    createBudgetedHttp(throttled(breakerFor(HTML_BREAKER_KEY))),
+    open,
   );
   const chain = createDedupingDetector(createChainDetector([getItems, appPage], logger), logger);
   const cache = createVerdictCache(store, clock);

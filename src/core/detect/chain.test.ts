@@ -8,8 +8,8 @@ import { T0 } from "../../../tests/helpers/timer-clock";
 import { KIND_IDS } from "../kinds/id";
 import type { KindVerdicts } from "../kinds/verdicts";
 import type { AppId } from "../types";
-import { createBreaker, HTML_BREAKER_KEY } from "./breaker";
-import { createBudgetDetector, DEFAULT_HTML_BUDGET } from "./budget";
+import { createBreaker, DEFAULT_BACKOFF, HTML_BREAKER_KEY } from "./breaker";
+import { createBudgetedHttp, DEFAULT_HTML_BUDGET } from "./budget";
 import { createChainDetector } from "./chain";
 import { createThrottledHttp, DEFAULT_SPACING_MS } from "./throttle";
 
@@ -113,10 +113,10 @@ describe("the HTML fallback budget in a chain", () => {
       random: () => 0,
     });
     const html = fake.pageDetector(
-      createThrottledHttp({ http: server.http, breaker, clock }),
+      createBudgetedHttp(createThrottledHttp({ http: server.http, breaker, clock })),
       NOT_DISCLOSED,
     );
-    const chain = createChainDetector([allMissing(), createBudgetDetector(html, logger)], logger);
+    const chain = createChainDetector([allMissing(), html], logger);
     return { chain, server, sent: () => server.sent.map(({ at }) => at - T0) };
   }
 
@@ -136,21 +136,22 @@ describe("the HTML fallback budget in a chain", () => {
     expect(states.filter((verdict) => verdict === RATE_LIMITED)).toHaveLength(
       ids.length - DEFAULT_HTML_BUDGET,
     );
-
-    // The budget is spent for this page view: later scans send nothing.
-    const later = make.appId();
-    const pending = chain.detect([later]);
-    await vi.advanceTimersByTimeAsync(5 * DEFAULT_SPACING_MS);
-    expect(await pending).toStrictEqual(new Map([[later, RATE_LIMITED]]));
-    expect(sent()).toHaveLength(DEFAULT_HTML_BUDGET);
   });
 
-  it("stops at the first 429 from an app page", async () => {
-    const { chain, sent } = setup([[PAGE_URL, { status: 429 }]]);
+  it("spends no budget on the app pages the breaker held back after a 429", async () => {
+    const page = fake.swappingRoute([PAGE_URL, { status: 429 }], [PAGE_URL, { status: 200 }]);
+    const { chain, sent } = setup([page.route]);
     const pending = chain.detect(ids);
     await vi.advanceTimersByTimeAsync(2 * DEFAULT_HTML_BUDGET * DEFAULT_SPACING_MS);
-    const verdicts = await pending;
+    await pending;
     expect(sent()).toStrictEqual([0]);
-    expect([...verdicts.values()].filter((v) => v === RATE_LIMITED)).toHaveLength(ids.length - 1);
+
+    // Once the pause is over, the rest of the budget goes out: only the 429 kept its slot.
+    page.swap();
+    await vi.advanceTimersByTimeAsync(DEFAULT_BACKOFF.baseMs);
+    const later = chain.detect(ids);
+    await vi.advanceTimersByTimeAsync(2 * DEFAULT_HTML_BUDGET * DEFAULT_SPACING_MS);
+    await later;
+    expect(sent()).toHaveLength(DEFAULT_HTML_BUDGET);
   });
 });

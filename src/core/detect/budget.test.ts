@@ -1,38 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { detectorContract } from "../../../tests/contracts/detector.contract";
+import { httpContract } from "../../../tests/contracts/http.contract";
 import { make } from "../../../tests/helpers/factory";
+import type { Reply } from "../../../tests/helpers/fake-http";
 import { fake } from "../../../tests/helpers/fakes";
-import { createBudgetDetector, DEFAULT_HTML_BUDGET } from "./budget";
+import type { HttpResult } from "../ports";
+import { createBudgetedHttp } from "./budget";
 
-const NOT_DISCLOSED = make.verdicts({ ai: make.verdict.notDisclosed("html") });
-const RATE_LIMITED = make.verdicts.uniform("rate-limited");
-const { logger } = fake.logger();
+httpContract("createBudgetedHttp", (routes) => createBudgetedHttp(fake.http(routes)));
 
-detectorContract(
-  "createBudgetDetector",
-  () => createBudgetDetector(fake.detector(() => NOT_DISCLOSED), logger),
-);
-detectorContract(
-  "createBudgetDetector with a spent budget",
-  () => createBudgetDetector(fake.detector(() => NOT_DISCLOSED), logger, 0),
-);
-
-describe("createBudgetDetector", () => {
-  it("allows 10 apps by default", () => {
-    expect(DEFAULT_HTML_BUDGET).toBe(10);
+describe("createBudgetedHttp", () => {
+  it.each<[string, Reply, HttpResult["kind"]]>([
+    ["a 200", { status: 200 }, "response"],
+    ["a 429", { status: 429 }, "response"],
+    ["a TypeError from fetch", "network-error", "failed"],
+  ])("spends a slot on %s and withholds what comes past the budget", async (_, reply, kind) => {
+    const [url, limit] = [make.text.url(), make.count()];
+    const inner = fake.http([[url, reply]]);
+    const http = createBudgetedHttp(inner, limit);
+    const got = await Promise.all(Array.from({ length: limit + 1 }, () => http.get(url)));
+    expect(got.map((result) => result.kind)).toStrictEqual([
+      ...Array.from({ length: limit }, () => kind),
+      "withheld",
+    ]);
+    expect(inner.calls).toHaveLength(limit);
   });
 
-  it("passes on at most the budget over all calls, and rate-limits the rest", async () => {
-    const [a, b, c, d, e] = [make.appId(), make.appId(), make.appId(), make.appId(), make.appId()];
-    const inner = fake.detector(() => NOT_DISCLOSED);
-    const detector = createBudgetDetector(inner, logger, 3);
-    expect(await detector.detect([a, b, a])).toStrictEqual(
-      new Map([[a, NOT_DISCLOSED], [b, NOT_DISCLOSED]]),
-    );
-    expect(await detector.detect([c, d])).toStrictEqual(
-      new Map([[c, NOT_DISCLOSED], [d, RATE_LIMITED]]),
-    );
-    expect(await detector.detect([e])).toStrictEqual(new Map([[e, RATE_LIMITED]]));
-    expect(inner.calls).toStrictEqual([[a, b], [c]]);
+  it("gives back the slot of a request the inner Http withheld", async () => {
+    const [url, limit] = [make.text.url(), make.count()];
+    const inner = fake.withheldHttp();
+    const http = createBudgetedHttp(inner, limit);
+    for (let sent = 0; sent <= limit; sent += 1) {
+      await http.get(url);
+    }
+    expect(inner.calls).toHaveLength(limit + 1);
   });
 });

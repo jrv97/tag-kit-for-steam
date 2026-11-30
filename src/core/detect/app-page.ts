@@ -84,7 +84,7 @@ export interface OpenPage {
 /**
  * The HTML detector: one request per app, one after another, except for the open page, which it
  * reads from the document. Spacing, the per-page budget and the breaker come from the `Http` it is
- * given (a throttling decorator) or from a chain around it. The sink hears each app once read.
+ * given (budgeting and throttling decorators). The sink hears each app once read.
  */
 export function createAppPageDetector(http: Http, open?: OpenPage): Detector {
   const parser = new DOMParser();
