@@ -4,7 +4,7 @@ import { followProgress } from "../../core/progress";
 import { CATALOGS } from "./content.catalogs.gen";
 import { localStorageArea, onLocalChanged, onProgressConnect } from "./ext";
 import { serveProgress } from "./progress-port";
-import { createExtensionSettings, createExtensionStore } from "./store";
+import { createExtensionSettings, createExtensionStore, touchesIgnoreLists } from "./store";
 
 // Composition root of the extension content script (ADR 0003: content script only). It builds the
 // ports over `storage.local`, `storage.onChanged` and plain `fetch`, which the store page's origin
@@ -26,13 +26,19 @@ const app = start({
   addPageStyles: () => undefined,
 });
 
+const running = app.catch((problem: unknown) => {
+  console.error(problem);
+  return undefined;
+});
 // Listening from the first moment, so a popup opened while the app starts still connects
-const progress = followProgress(
-  app.catch((problem: unknown) => {
-    console.error(problem);
-    return undefined;
-  }),
-);
+const progress = followProgress(running);
 onProgressConnect((port) => {
   serveProgress(progress, port);
+});
+
+// A list changed on the settings page, in the popup or on another store tab applies here at once
+onLocalChanged((changes) => {
+  if (touchesIgnoreLists(changes)) {
+    void running.then((started) => started?.reloadIgnored());
+  }
 });

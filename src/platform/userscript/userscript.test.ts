@@ -8,7 +8,7 @@ import { loadPage } from "../../../tests/helpers/surfaces";
 import type { App } from "../../core/app";
 import type { KindId } from "../../core/kinds/id";
 import { encodeSettings } from "../../core/settings/settings";
-import { isVerdictKey, SETTINGS_KEY } from "../../core/storage-keys";
+import { ALLOW_KEY, isVerdictKey, SETTINGS_KEY } from "../../core/storage-keys";
 import { startUserscript, type UserscriptEnv } from "./userscript";
 
 const i18n = englishI18n();
@@ -21,6 +21,31 @@ function filterOf(kind: KindId): string | null {
 }
 
 let app: App | undefined;
+
+/** Tells the page that a stored ignore list changed, given the registered menu commands. */
+type Tell = (commands: ReadonlyMap<string, () => void>) => Promise<void>;
+
+/** A manager with a change listener, which reports the change. */
+function reported(): readonly [Partial<UserscriptEnv>, Tell] {
+  const watch = fake.watch();
+  return [{ watchValue: watch.watch }, () => {
+    watch.notify(ALLOW_KEY, undefined);
+    return Promise.resolve();
+  }];
+}
+
+/** A manager without one, where the settings dialog opens and closes. */
+function dialogClosed(): readonly [Partial<UserscriptEnv>, Tell] {
+  const close = () =>
+    document.querySelector(".tks-dialog-host")?.shadowRoot?.querySelector<HTMLElement>(
+      "[data-tks-close]",
+    );
+  return [{}, async (commands) => {
+    commands.get(i18n.t("userscript_menu_settings"))?.();
+    await expect.poll(close).toBeTruthy();
+    close()?.click();
+  }];
+}
 
 function setup(overrides: Partial<UserscriptEnv> = {}) {
   loadPage(make.page.surface("search"));
@@ -100,6 +125,21 @@ describe("startUserscript", () => {
 
     watch.notify(SETTINGS_KEY, encodeSettings(make.settings.kind("ai", { filter: "hide" })));
     expect([filterOf("ai"), filterOf("drm")]).toStrictEqual(["hide", "off"]);
+  });
+
+  it.each<[string, () => readonly [Partial<UserscriptEnv>, Tell]]>([
+    ["the manager reports it", reported],
+    ["the settings dialog closes, with no change listener", dialogClosed],
+  ])("draws a chip again once the game leaves its ignore list and %s", async (_name, wiring) => {
+    const [overrides, tell] = wiring();
+    const { env, gm, commands } = setup(overrides);
+    await gm.setValue(ALLOW_KEY, make.raw.v2Allow("ai", make.fixture.app.searchDisclosed));
+    app = await startUserscript(env);
+    await expect.poll(() => document.querySelectorAll(".tks-badge").length).toBe(1);
+
+    await gm.deleteValue(ALLOW_KEY);
+    await tell(commands);
+    await expect.poll(() => document.querySelectorAll(".tks-badge").length).toBe(DISCLOSED_BADGES);
   });
 
   it("starts on stored settings", async () => {

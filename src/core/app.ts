@@ -21,7 +21,7 @@ import {
   steamLanguage,
 } from "./i18n/locale";
 import { createI18n } from "./i18n/t";
-import { createIgnoreLists, isIgnored, loadIgnored } from "./ignored";
+import { createIgnoreLists, isIgnored, loadIgnored, refreshIgnored } from "./ignored";
 import { taggedView } from "./kinds/facets";
 import {
   type ChipWords,
@@ -37,6 +37,7 @@ import type { Clock, Http, KeyValueStore, SettingsSource, Unsubscribe } from "./
 import { createLoadProgress, type PageProgress, type Recheck } from "./progress";
 import { appIdFromHref } from "./scan/appid";
 import { createScanner } from "./scan/scanner";
+import { createSerial } from "./serial";
 import { readSettingsOrDefault } from "./settings/read";
 import { parseSettings, type Settings } from "./settings/settings";
 import { createBadgeRenderer } from "./ui/badge";
@@ -77,6 +78,12 @@ export interface AppDeps {
  * about the games whose lookup failed, once the GetItems pause ends.
  */
 export interface App extends PageProgress {
+  /**
+   * Reads the ignore lists again after a change elsewhere, such as the settings page, and draws
+   * again what they decide. The platform calls it on a storage change; core calls it on a bfcache
+   * `pageshow`.
+   */
+  reloadIgnored(): void;
   /** Stops scanning and listening; what is drawn stays. */
   stop(): void;
 }
@@ -273,6 +280,8 @@ export async function start(deps: AppDeps): Promise<App> {
       words: () => words,
       onAllowChange: (id) => {
         capsules.refresh(id === undefined ? undefined : new Set([id]));
+        // Queued after any reload in flight, so the last read sees this write
+        reloadIgnored();
       },
       card,
       logger,
@@ -280,8 +289,38 @@ export async function start(deps: AppDeps): Promise<App> {
     });
   }
 
+  let stopped = false;
+  // One reload at a time: a read can take more than one store call, so overlaps could land late
+  const reloads = createSerial();
+  // A reload that waits to start reads the newest lists anyway, so a second one adds nothing
+  let waiting = false;
+  function reloadIgnored(): void {
+    if (waiting) {
+      return;
+    }
+    waiting = true;
+    void reloads(async () => {
+      waiting = false;
+      if (await refreshIgnored(ignored, lists, logger) && !stopped) {
+        capsules.refresh();
+        appPage?.render();
+      }
+    }).catch((problem: unknown) => {
+      logger.error(problem);
+    });
+  }
+  // A page back from the bfcache may have missed a list change while it slept
+  const view = doc.defaultView;
+  function onPageShow(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      reloadIgnored();
+    }
+  }
+  view?.addEventListener("pageshow", onPageShow);
+
   return {
     progress,
+    reloadIgnored,
     recheck() {
       const due = [capsules.recheck(), appPage?.recheck()].filter((each) => each !== undefined);
       progress.recheck(due.flatMap((each) => each.games));
@@ -295,6 +334,8 @@ export async function start(deps: AppDeps): Promise<App> {
       }
     },
     stop() {
+      stopped = true;
+      view?.removeEventListener("pageshow", onPageShow);
       cancelHeld?.();
       held.length = 0;
       scanner.stop();

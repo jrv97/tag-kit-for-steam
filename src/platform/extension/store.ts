@@ -1,8 +1,8 @@
 import type { JsonValue } from "../../core/json";
 import type { KeyValueStore } from "../../core/ports";
 import { createSettingsSource, type StoredSettings } from "../../core/settings/settings-source";
-import { SETTINGS_KEY } from "../../core/storage-keys";
-import type { OnStorageChanged, StorageArea } from "./storage-area";
+import { IGNORE_LIST_KEYS, SETTINGS_KEY } from "../../core/storage-keys";
+import type { OnStorageChanged, StorageArea, StorageChanges } from "./storage-area";
 
 /**
  * The `KeyValueStore` port over `storage.local`. The browser serializes values on the way in and
@@ -56,4 +56,9 @@ export function createExtensionSettings(
         listener(change.newValue);
       }
     }));
+}
+
+/** Whether one `onChanged` event touches an ignore list. */
+export function touchesIgnoreLists(changes: StorageChanges): boolean {
+  return IGNORE_LIST_KEYS.some((key) => changes[key] !== undefined);
 }

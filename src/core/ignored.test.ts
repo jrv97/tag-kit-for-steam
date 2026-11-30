@@ -9,6 +9,7 @@ import {
   type IgnoreLists,
   isIgnored,
   loadIgnored,
+  refreshIgnored,
 } from "./ignored";
 import type { KindId } from "./kinds/id";
 import type { Relations } from "./kinds/verdicts";
@@ -82,6 +83,23 @@ describe("loadIgnored", () => {
     const ignored = await loadIgnored(breakList(lists, problem), logger);
     expect(sink.error.mock.calls.flat()).toContain(problem);
     expect([broken(ignored), kept(ignored), ignored.creators.publisher.ai.size]).toEqual([0, 1, 1]);
+  });
+});
+
+describe("refreshIgnored", () => {
+  it("refills read lists in place, keeps one it cannot read, reports a change once", async () => {
+    const lists = emptyLists();
+    const { clan } = creatorKeys();
+    await lists.games.add("ai", make.appId(), make.text.name());
+    await lists.creators.developer.add("ai", clan, make.text.creator());
+    const { logger } = fake.logger();
+    const ignored = await loadIgnored(lists, logger);
+
+    await lists.creators.developer.remove("ai", clan);
+    const broken = { ...lists, games: failing(lists.games, new Error()) };
+    expect(await refreshIgnored(ignored, broken, logger)).toBe(true);
+    expect([ignored.games.ai.size, ignored.creators.developer.ai.size]).toEqual([1, 0]);
+    expect(await refreshIgnored(ignored, broken, logger)).toBe(false);
   });
 });
 
