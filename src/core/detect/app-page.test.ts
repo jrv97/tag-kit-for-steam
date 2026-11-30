@@ -25,14 +25,14 @@ function doc(html: string): Document {
   return new DOMParser().parseFromString(html, "text/html");
 }
 
-function parseFixture(name: AppPageName, id: AppId, url = APP(id)): AiVerdict {
-  return parseAppPage(doc(make.page.app(name)), url, id).ai;
-}
-
 /** The app page URL the detector requests for `id`. */
 const APP = (id: number): string => `${STORE}app/${String(id)}/?l=english`;
 /** The URL of the live ARC Raiders page, with its slug. */
 const ARC_LIVE = `${STORE}app/${String(arcRaiders)}/ARC_Raiders/`;
+
+function parseFixture(name: AppPageName, id: AppId, url = APP(id)): AiVerdict {
+  return parseAppPage(doc(make.page.app(name)), url, id).ai;
+}
 
 function notesOf(verdict: AiVerdict): string | undefined {
   return verdict.state === "disclosed" ? verdict.notes : undefined;
@@ -134,10 +134,11 @@ describe("parseLiveAppPage", () => {
     expect(parseLiveAppPage(doc(live), ARC_LIVE)?.ai.state).toBe("disclosed");
   });
 
-  it("shares the page's unknown reason with every kind", () => {
-    expect(parseLiveAppPage(doc('<html lang="en"><body></body></html>'), ARC_LIVE)).toStrictEqual(
-      make.verdicts.uniform("gated"),
-    );
+  it.each<readonly [string, string, string]>([
+    ["a page with no app name", '<html lang="en"><body></body></html>', ARC_LIVE],
+    ["a URL that is not an app page", live, STORE],
+  ])("is unknown gated for every kind on %s", (_name, html, url) => {
+    expect(parseLiveAppPage(doc(html), url)).toStrictEqual(make.verdicts.uniform("gated"));
   });
 
   it("does not answer on a localized document", () => {

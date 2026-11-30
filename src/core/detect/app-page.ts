@@ -8,6 +8,7 @@ import {
   UNKNOWN_KINDS,
 } from "../kinds/verdicts";
 import type { Detector, Http, HttpResult } from "../ports";
+import { appIdFromHref } from "../scan/appid";
 import { type AppId, UNKNOWN } from "../types";
 import { trimNotes } from "./notes";
 
@@ -19,20 +20,16 @@ export const APP_PAGE_ORIGIN = "https://store.steampowered.com";
 const NAME_SELECTOR = "#appHubAppName";
 const HTTP_OK = 200;
 const HTTP_TOO_MANY_REQUESTS = 429;
-const APP_PATH = /^\/app\/(\d+)(?:\/|$)/;
 
-/** The app ID in the path of `/app/<id>`, the only path of an app page; undefined for a gate. */
-function pageAppId(url: string): string | undefined {
-  try {
-    return APP_PATH.exec(new URL(url).pathname)?.[1];
-  } catch {
-    // An unparsable URL is not an app page.
-    return undefined;
+/**
+ * The verdicts of the English app page of `id`, read at `finalUrl` after redirects. Each kind is
+ * unknown `gated` at a gate, another app's page or a page with no app name; unread ones `missing`.
+ */
+export function parseAppPage(doc: Document, finalUrl: string, id: AppId): KindVerdicts {
+  // Steam redirects some app pages, a demo's for one, to another app's page.
+  if (appIdFromHref(finalUrl, finalUrl) !== id) {
+    return UNKNOWN_KINDS.gated;
   }
-}
-
-/** The verdicts of a document already known to be an app page; gated when it has no app name. */
-function readAppPage(doc: Document): KindVerdicts {
   const name = trimNotes(doc.querySelector(NAME_SELECTOR)?.textContent ?? "");
   if (name === "") {
     return UNKNOWN_KINDS.gated;
@@ -45,17 +42,6 @@ function readAppPage(doc: Document): KindVerdicts {
 }
 
 /**
- * The verdicts the English app page of `id` gives. `finalUrl` is where the request ended after
- * redirects. Every kind is unknown `gated` when that is a gate such as `/agecheck/`, `/login/` or
- * `/`, the page of another app, or a page with no app name.
- * A kind that cannot be read from the page is unknown `missing`.
- */
-export function parseAppPage(doc: Document, finalUrl: string, id: AppId): KindVerdicts {
-  // Steam may redirect to another app's page; its verdicts must not be stored under `id`.
-  return pageAppId(finalUrl) === String(id) ? readAppPage(doc) : UNKNOWN_KINDS.gated;
-}
-
-/**
  * The verdicts of the app page the user is on, with no request. It answers only when the page is
  * English, because the notes of a localized page would be labelled as English; otherwise undefined.
  */
@@ -63,7 +49,8 @@ export function parseLiveAppPage(doc: Document, pageUrl: string): KindVerdicts |
   if (steamLanguage(doc.documentElement.lang) !== "english") {
     return undefined;
   }
-  return pageAppId(pageUrl) === undefined ? UNKNOWN_KINDS.gated : readAppPage(doc);
+  const id = appIdFromHref(pageUrl, pageUrl);
+  return id === undefined ? UNKNOWN_KINDS.gated : parseAppPage(doc, pageUrl, id);
 }
 
 function appPageUrl(id: AppId): string {
@@ -72,14 +59,15 @@ function appPageUrl(id: AppId): string {
 
 function verdictsOf(
   result: HttpResult,
-  parse: (body: string, url: string) => KindVerdicts,
+  id: AppId,
+  parse: (body: string, url: string, id: AppId) => KindVerdicts,
 ): KindVerdicts {
   switch (result.kind) {
     case "response":
       if (result.status === HTTP_TOO_MANY_REQUESTS) {
         return UNKNOWN_KINDS["rate-limited"];
       }
-      return result.status === HTTP_OK ? parse(result.body, result.url) : UNKNOWN_KINDS.error;
+      return result.status === HTTP_OK ? parse(result.body, result.url, id) : UNKNOWN_KINDS.error;
     case "failed":
       return UNKNOWN_KINDS.error;
     case "withheld":
@@ -109,7 +97,7 @@ export function createAppPageDetector(http: Http, open?: OpenPage): Detector {
         // Sequential on purpose: one request in flight (rule 13).
         const found = id === open?.id
           ? open.verdicts
-          : verdictsOf(await http.get(appPageUrl(id)), (body, url) => parse(body, url, id));
+          : verdictsOf(await http.get(appPageUrl(id)), id, parse);
         verdicts.set(id, found);
         sink?.(new Map([[id, found]]));
       }
