@@ -783,7 +783,7 @@ describe("createCapsuleUi", () => {
     it("leaves a host the store reused for another game to that game's answer", async () => {
       const first = host(make.appId());
       const detector = fake.heldDetector((id) => id === first.appId ? ERROR : DISCLOSED);
-      const { ui, timers, views, answered } = retrying(detector);
+      const { ui, timers, views, answered, progress } = retrying(detector);
       ui.render({ found: [first], changed: [] });
       ui.render({ found: [{ ...first, appId: make.appId() }], changed: [] });
       detector.release(1);
@@ -793,6 +793,7 @@ describe("createCapsuleUi", () => {
       timers.run();
       expect(detector.calls).toHaveLength(2);
       expect(viewAt(views, -1).verdicts).toBe(DISCLOSED);
+      expect(progress.snapshot()).toMatchObject({ total: 2, answered: 2 });
     });
   });
 });

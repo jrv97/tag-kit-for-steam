@@ -215,15 +215,15 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
   let sizeWatch: SizeWatch | undefined;
   let queued = new Set<HostRecord>();
   const retry = createTransientRetry<HostRecord>((due) => {
-    const shown = due.filter(shows);
-    giveUp(due.filter((record) => !shows(record)));
+    const shown = due.filter(stillShows);
+    giveUp(due.filter((record) => !stillShows(record)));
     if (shown.length > 0) {
       void detect(shown);
     }
   }, options.delay);
 
   /** Whether the record's element is in the page and still shows its game, not a later one. */
-  function shows(record: HostRecord): boolean {
+  function stillShows(record: HostRecord): boolean {
     return record.host.element.isConnected && records.get(record.host.element) === record;
   }
 
@@ -360,9 +360,14 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     const draws: Draw[] = [];
     for (const record of batch) {
       const { host, allowed, badged } = record;
-      // The store reused the element for another game, whose record owns its boxes now.
+      // The store reused the element for another game. Its record may watch the same boxes now.
       if (records.get(host.element) !== record) {
         unsized.delete(record);
+        for (const box of [host.anchor, record.labels]) {
+          if (box !== undefined && watched.get(box) === record) {
+            unwatch(box);
+          }
+        }
         continue;
       }
       if (!host.element.isConnected) {
