@@ -192,7 +192,7 @@ export interface BadgeRendererOptions {
  * disclosed, not ignored and shown by its settings, in the person's tag order. A placement shows
  * the first `maxChips` of them; a "+N" chip stands for the rest. On an image, a kind chip that
  * does not fit whole folds into the "+N" chip too, checked in the next frame. A wider image draws
- * a folded group again; a narrower one checks the group in place. Chips in view stay until the
+ * a folded group again; any other new width checks the group in place. Chips in view stay until the
  * group that replaces them has passed its check. Each chip shows the person's
  * text when there is one. Every chip registers with the hover card, which lists all the kinds. A
  * host with no such kind loses its chips. The chips of a host sit in one group, so a refresh
@@ -300,8 +300,9 @@ export function createBadgeRenderer(
   }
 
   /**
-   * Keeps a host's group for its new slot. A narrower image checks the group in view. A group that
-   * still waits for its check, as after it left the page and came back, waits again.
+   * Keeps a host's group for its new slot. A new width checks the group in view: the chip text
+   * follows the window's width, not the image's. A group that still waits for its check, as after
+   * it left the page and came back, waits again.
    */
   function keep(
     host: Element,
@@ -314,7 +315,9 @@ export function createBadgeRenderer(
     }
     drawn.set(host, { ...current, present, slot });
     const { group, shown } = current;
-    if (widthOf(slot) < widthOf(current.slot) && shown > 0 && !group.hasAttribute(FIT_ATTRIBUTE)) {
+    if (
+      widthOf(slot) !== widthOf(current.slot) && shown > 0 && !group.hasAttribute(FIT_ATTRIBUTE)
+    ) {
       group.setAttribute(FIT_ATTRIBUTE, "check");
     }
     if (group.hasAttribute(FIT_ATTRIBUTE)) {

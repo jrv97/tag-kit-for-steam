@@ -384,7 +384,7 @@ describe("createBadgeRenderer", () => {
 
     it.each([
       ["narrower", -1, "check", [MANY[0], null]],
-      ["wider", 1, null, ALLOWED],
+      ["wider", 1, "check", [MANY[0], null]],
     ])("keeps a whole group in view on a %s image, checked as %s", (
       _name,
       change,
