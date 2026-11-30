@@ -30,3 +30,5 @@ jobs:
           version: 2026.11.12
           install_args: python
       - run: mise run changelog-gate
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
