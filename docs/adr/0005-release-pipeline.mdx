@@ -93,6 +93,12 @@ The tag job runs on `workflow_run` of `ci` for pushes to `main` whose commit mes
 
 The first version goes to each store by hand. Chrome Web Store API v2 cannot create an item, and AMO needs listing metadata that the release job does not send. The first prerelease's assets are uploaded in each developer dashboard, and that release is marked latest with `gh release edit <tag> --prerelease=false --latest`. Later versions go through the prod workflow.
 
+## Amendment 2026-11-30: release token scope
+
+The nightly runs in two jobs. The build job builds, runs the reproducibility check and packages, and its token can only read. The publish job runs on a fresh runner and runs no build step. It validates the tag and creates the prerelease from the build job's artifacts, and it is the only job that can write.
+
+The release workflows set `MISE_AUTO_INSTALL=false`. Each job's mise-action step installs the tools that job names, and a step that holds a token installs none.
+
 ## More information
 
 - Research: [extension-release-pipeline](../research/extension-release-pipeline.md) and [rq1-prior-art](../research/extension-release-pipeline/rq1-prior-art.md). Items it lists as unverified and that this ADR relies on: Chrome Web Store API v2 from CI with a service account, and Greasy Fork sync (not adopted).
