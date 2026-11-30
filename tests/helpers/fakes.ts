@@ -19,7 +19,7 @@ import { fakeSender, fakeStorePage, fakeTabIcon, fakeTabMessages } from "./fake-
 import { fakeTabs } from "./fake-tabs";
 import { fixedClock } from "./fixed-clock";
 import { fakeGm, fakeWatch, faultyGm } from "./gm-fake";
-import { loggingStore } from "./logging-store";
+import { loggingStore, readHold } from "./logging-store";
 import { manualQueue } from "./manual-queue";
 import { memoryStore } from "./memory-store";
 import { prototypeJs } from "./prototype-js";
@@ -97,6 +97,8 @@ export const fake = {
   countingStore,
   /** A `KeyValueStore` wrapper that logs calls and can act between two reads. */
   loggingStore,
+  /** A `loggingStore` hook that holds the next read of one key until the test releases it. */
+  readHold,
   /** A real logger over the English catalog, writing to mocks. */
   logger: recordingLogger,
   /** Console mocks for code that takes a console sink, such as `start`. */

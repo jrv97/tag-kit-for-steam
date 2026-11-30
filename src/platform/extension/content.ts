@@ -1,11 +1,10 @@
 import { start } from "../../core/app";
 import { createFetchHttp } from "../../core/http";
 import { followProgress } from "../../core/progress";
-import { IGNORE_LIST_KEYS } from "../../core/storage-keys";
 import { CATALOGS } from "./content.catalogs.gen";
 import { localStorageArea, onLocalChanged, onProgressConnect } from "./ext";
 import { serveProgress } from "./progress-port";
-import { createExtensionSettings, createExtensionStore } from "./store";
+import { createExtensionSettings, createExtensionStore, touchesIgnoreLists } from "./store";
 
 // Composition root of the extension content script (ADR 0003: content script only). It builds the
 // ports over `storage.local`, `storage.onChanged` and plain `fetch`, which the store page's origin
@@ -39,7 +38,7 @@ onProgressConnect((port) => {
 
 // A list changed on the settings page, in the popup or on another store tab applies here at once
 onLocalChanged((changes) => {
-  if (IGNORE_LIST_KEYS.some((key) => changes[key] !== undefined)) {
+  if (touchesIgnoreLists(changes)) {
     void running.then((started) => started?.reloadIgnored());
   }
 });

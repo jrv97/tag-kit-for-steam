@@ -105,8 +105,8 @@ export async function startUserscript(env: UserscriptEnv): Promise<App | undefin
         clock,
         live: remote !== undefined,
         progress,
-        // Without the listener, this page reads the lists again once the dialog closes
-        ...(remote === undefined ? { onClose: reloadIgnored } : {}),
+        // A manager without a change listener tells this page nothing, so read on close
+        ...(env.watchValue === undefined ? { onClose: reloadIgnored } : {}),
       });
     })().catch((problem: unknown) => {
       logger.error(problem);

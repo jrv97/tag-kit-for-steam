@@ -10,3 +10,10 @@ export function clearRoot(): void {
     root.removeAttribute(name);
   }
 }
+
+/** Waits a few animation frames, enough for a draw that is due to land. */
+export async function frames(): Promise<void> {
+  for (let frame = 0; frame < 4; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}

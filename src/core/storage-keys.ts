@@ -1,4 +1,4 @@
-import type { CreatorRole } from "./creator";
+import { CREATOR_ROLES, type CreatorRole } from "./creator";
 import { type AppId, toAppId } from "./types";
 
 // Settings and the ignore list use layout `v2`, with one entry per tag kind, and so do the small
@@ -29,7 +29,7 @@ export const CREATOR_ALLOW_KEYS: Readonly<Record<CreatorRole, string>> = {
 /** Every ignore list: the games and, per role, the creators. */
 export const IGNORE_LIST_KEYS: readonly string[] = [
   ALLOW_KEY,
-  ...Object.entries(CREATOR_ALLOW_KEYS).map(([, key]) => key),
+  ...CREATOR_ROLES.map((role) => CREATOR_ALLOW_KEYS[role]),
 ];
 /** The settings tab last shown; interface state, not a setting, and left out of a backup. */
 export const UI_STATE_KEY = "v2:ui";

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import kindItems from "../../tests/fixtures/getitems/kinds.json";
 import mixedStates from "../../tests/fixtures/getitems/mixed-states.json";
 import type { AppPageName } from "../../tests/helpers/app-page";
-import { clearRoot } from "../../tests/helpers/dom";
+import { clearRoot, frames } from "../../tests/helpers/dom";
 import { make } from "../../tests/helpers/factory";
 import type { Route } from "../../tests/helpers/fake-http";
 import { fake } from "../../tests/helpers/fakes";
@@ -26,7 +26,7 @@ import { createIgnoreLists } from "./ignored";
 import type { JsonValue } from "./json";
 import type { KindSettings } from "./kinds/kind-settings";
 import type { KindVerdicts } from "./kinds/verdicts";
-import type { Clock, Detector, Http } from "./ports";
+import type { Clock, Detector, Http, KeyValueStore } from "./ports";
 import { createLoadProgress } from "./progress";
 import type { AllowScope } from "./settings/allow-data";
 import { DEFAULT_SETTINGS, encodeSettings } from "./settings/settings";
@@ -84,6 +84,8 @@ interface StartOptions {
   readonly clock?: Clock;
   /** The open page's document; the AI page by default. */
   readonly page?: AppPageName;
+  /** Replaces the store over `initial`. */
+  readonly store?: KeyValueStore;
 }
 
 async function startOnAiPage(options: StartOptions = {}) {
@@ -95,7 +97,7 @@ async function startOnAiPage(options: StartOptions = {}) {
   } = options;
   loadPage(make.page.app(page));
   document.documentElement.lang = "en";
-  const store = fake.store(initial);
+  const store = options.store ?? fake.store(initial);
   const settings = createSettingsSource(store);
   const inner = fake.http([route]);
   const requested: string[] = [];
@@ -197,6 +199,23 @@ describe("start on an English app page", () => {
       }),
     );
     expect(headings()).toEqual([aiHeading]);
+  });
+
+  it("keeps an ignore from the menu that a reload already reading missed", async () => {
+    const reads = fake.readHold();
+    const { stored } = await startOnAiPage({
+      store: fake.loggingStore(fake.store(), reads.before),
+    });
+    const option = () => control("#tks-banner-option-tag-ai");
+    const reached = reads.hold(CREATOR_ALLOW_KEYS.developer);
+    app?.reloadIgnored();
+    await reached;
+
+    option()?.click();
+    await expect.poll(async () => Object.keys((await stored()).ai)).toEqual([String(OPEN)]);
+    reads.release();
+    await frames();
+    expect(option()?.getAttribute("aria-checked")).toBe("true");
   });
 
   it("ignores the AI kind from the menu and brings it back by unchecking it", async () => {

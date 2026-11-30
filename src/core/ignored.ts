@@ -52,13 +52,13 @@ async function readSets<Key>(
 }
 
 /** The stored ignore lists as read now; a list that cannot be read is undefined. */
-export interface ReadLists {
+interface ReadLists {
   readonly games: ScopedSets<AppId> | undefined;
   readonly creators: Readonly<Record<CreatorRole, ScopedSets<CreatorKey> | undefined>>;
 }
 
 /** Reads the stored ignore lists, each on its own: one that fails does not cost the others. */
-export async function readIgnored(
+async function readIgnored(
   lists: IgnoreLists,
   logger: Pick<Logger, "error">,
 ): Promise<ReadLists> {
@@ -99,10 +99,15 @@ function refill<Key>(held: Set<Key>, fresh: ReadonlySet<Key>): boolean {
 }
 
 /**
- * Gives `ignored` the lists just read, in place, so every surface that holds `ignored` sees them.
- * A list that could not be read keeps what it held. True when some list changed.
+ * Reads the stored lists into `ignored` in place, so every surface that holds `ignored` sees
+ * them. A list that cannot be read keeps what it held. True when some list changed.
  */
-export function refillIgnored(ignored: Ignored, read: ReadLists): boolean {
+export async function refreshIgnored(
+  ignored: Ignored,
+  lists: IgnoreLists,
+  logger: Pick<Logger, "error">,
+): Promise<boolean> {
+  const read = await readIgnored(lists, logger);
   const changed = ALLOW_SCOPES.flatMap((scope) => [
     read.games !== undefined && refill(ignored.games[scope], read.games[scope]),
     ...CREATOR_ROLES.map((role) => {

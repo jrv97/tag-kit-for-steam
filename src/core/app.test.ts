@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import kindItems from "../../tests/fixtures/getitems/kinds.json";
 import searchItems from "../../tests/fixtures/getitems/search-roguelike-50.json";
-import { clearRoot, setBody } from "../../tests/helpers/dom";
+import { clearRoot, frames, setBody } from "../../tests/helpers/dom";
 import { make } from "../../tests/helpers/factory";
 import type { Route } from "../../tests/helpers/fake-http";
 import { fake } from "../../tests/helpers/fakes";
@@ -24,7 +24,7 @@ import { FAMILY_CATEGORY_ID } from "./kinds/family";
 import type { KindId } from "./kinds/id";
 import { parseOrder } from "./kinds/order";
 import { KIND_BY_ID } from "./kinds/registry";
-import type { Clock, SettingsSource } from "./ports";
+import type { Clock, KeyValueStore, SettingsSource } from "./ports";
 import { HOVER_CANDIDATE } from "./scan/candidates";
 import type { AllowScope } from "./settings/allow-data";
 import { DEFAULT_SETTINGS, encodeSettings, type Settings } from "./settings/settings";
@@ -58,6 +58,8 @@ interface StartOptions {
   readonly route?: Route;
   /** Replaces the settings source over the store. */
   readonly source?: SettingsSource;
+  /** Replaces the store over `initial`. */
+  readonly store?: KeyValueStore;
 }
 
 async function startOnSearch(options: StartOptions = {}) {
@@ -74,7 +76,7 @@ async function startOnLoaded(options: StartOptions = {}) {
     route = make.item.route(items),
   } = options;
   document.documentElement.lang = "en";
-  const store = fake.store(initial);
+  const store = options.store ?? fake.store(initial);
   const settings = createSettingsSource(store);
   const http = fake.http([route]);
   app = await start({
@@ -123,9 +125,7 @@ const withDisclosed = (item: Readonly<Record<string, unknown>>) => [...SEARCH_IT
 /** Waits for the page's one GetItems request, then for the draw that follows its answer. */
 async function drawn(http: { readonly calls: readonly unknown[]; }): Promise<void> {
   await expect.poll(() => http.calls.length).toBe(1);
-  for (let frame = 0; frame < 4; frame++) {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  }
+  await frames();
 }
 
 afterEach(() => {
@@ -596,29 +596,6 @@ describe("start on the search page", () => {
       await drawn(http);
       expect(marks(DISCLOSED)).toBe(expected);
     });
-
-    const reload = () => app?.reloadIgnored();
-    const backFromCache = () => window.dispatchEvent(pageTransition("pageshow"));
-    it.each<[string, string, string, () => void]>([
-      ["game", ALLOW_KEY, String(DISCLOSED), reload],
-      ["developer", CREATOR_ALLOW_KEYS.developer, `c:${String(clan)}`, reload],
-      ["game, back from the bfcache,", ALLOW_KEY, String(DISCLOSED), backFromCache],
-    ])("draws a chip again once the %s leaves its list and the lists reload", async (
-      _name,
-      key,
-      entry,
-      trigger,
-    ) => {
-      const { store } = await startOnSearch({
-        initial: ignoring("ai", [entry], key),
-        items: studio,
-      });
-      await expect.poll(() => marks(DISCLOSED)).toBe("iap pvp eula kernel");
-
-      await store.remove([key]);
-      trigger();
-      await expect.poll(() => marks(DISCLOSED)).toBe(ARC_KINDS);
-    });
   });
 
   it.each<[string, AllowScope, string | null, readonly string[]]>([
@@ -635,6 +612,38 @@ describe("start on the search page", () => {
     expect(marks(DISCLOSED)).toBe(expectedMarks);
     const badges = [...document.querySelectorAll(".tks-badge")];
     expect(badges.map((badge) => badge.getAttribute(KIND_ATTRIBUTE))).toEqual(badgeKinds);
+  });
+
+  const reload = () => app?.reloadIgnored();
+  const backFromCache = () => window.dispatchEvent(pageTransition("pageshow"));
+  it.each<[string, () => void]>([
+    ["the lists reload", reload],
+    ["the page comes back from the bfcache", backFromCache],
+  ])("draws a chip again once the game leaves its list and %s", async (_name, trigger) => {
+    const { store } = await startOnSearch({ initial: ignoring("ai", [DISCLOSED]) });
+    await expect.poll(() => marks(DISCLOSED)).toBe("earlyaccess");
+
+    await store.remove([ALLOW_KEY]);
+    trigger();
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+  });
+
+  it("keeps the newer lists when an older reload's read lands last", async () => {
+    // The first reload's developers read waits; its games read has the old, empty list
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const { http } = await startOnSearch({ store });
+    await drawn(http);
+    const reached = reads.hold(CREATOR_ALLOW_KEYS.developer);
+    app?.reloadIgnored();
+    await reached;
+
+    await store.set(ignoring("ai", [DISCLOSED]));
+    app?.reloadIgnored();
+    reads.release();
+    await expect.poll(() => marks(DISCLOSED)).toBe("earlyaccess");
+    await frames();
+    expect(marks(DISCLOSED)).toBe("earlyaccess");
   });
 
   it("shows no badge and filters nothing while the kind is disabled", async () => {

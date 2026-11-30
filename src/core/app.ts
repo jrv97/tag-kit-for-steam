@@ -21,7 +21,7 @@ import {
   steamLanguage,
 } from "./i18n/locale";
 import { createI18n } from "./i18n/t";
-import { createIgnoreLists, isIgnored, loadIgnored, readIgnored, refillIgnored } from "./ignored";
+import { createIgnoreLists, isIgnored, loadIgnored, refreshIgnored } from "./ignored";
 import { taggedView } from "./kinds/facets";
 import {
   type ChipWords,
@@ -37,6 +37,7 @@ import type { Clock, Http, KeyValueStore, SettingsSource, Unsubscribe } from "./
 import { createLoadProgress, type PageProgress, type Recheck } from "./progress";
 import { appIdFromHref } from "./scan/appid";
 import { createScanner } from "./scan/scanner";
+import { createSerial } from "./serial";
 import { readSettingsOrDefault } from "./settings/read";
 import { parseSettings, type Settings } from "./settings/settings";
 import { createBadgeRenderer } from "./ui/badge";
@@ -279,6 +280,8 @@ export async function start(deps: AppDeps): Promise<App> {
       words: () => words,
       onAllowChange: (id) => {
         capsules.refresh(id === undefined ? undefined : new Set([id]));
+        // Queued after any reload in flight, so the last read sees this write
+        reloadIgnored();
       },
       card,
       logger,
@@ -287,17 +290,24 @@ export async function start(deps: AppDeps): Promise<App> {
   }
 
   let stopped = false;
+  // One reload at a time: a read can take more than one store call, so overlaps could land late
+  const reloads = createSerial();
+  // A reload that waits to start reads the newest lists anyway, so a second one adds nothing
+  let waiting = false;
   function reloadIgnored(): void {
-    void readIgnored(lists, logger)
-      .then((read) => {
-        if (!stopped && refillIgnored(ignored, read)) {
-          capsules.refresh();
-          appPage?.render();
-        }
-      })
-      .catch((problem: unknown) => {
-        logger.error(problem);
-      });
+    if (waiting) {
+      return;
+    }
+    waiting = true;
+    void reloads(async () => {
+      waiting = false;
+      if (await refreshIgnored(ignored, lists, logger) && !stopped) {
+        capsules.refresh();
+        appPage?.render();
+      }
+    }).catch((problem: unknown) => {
+      logger.error(problem);
+    });
   }
   // A page back from the bfcache may have missed a list change while it slept
   const view = doc.defaultView;
