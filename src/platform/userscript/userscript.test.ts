@@ -104,11 +104,10 @@ describe("startUserscript", () => {
 
   it("follows an ignore list changed in any tab where the manager reports it", async () => {
     const watch = fake.watch();
-    const { env, gm, server } = setup({ watchValue: watch.watch });
-    await gm.setValue(ALLOW_KEY, make.raw.v2Allow("all", make.fixture.app.searchDisclosed));
+    const { env, gm } = setup({ watchValue: watch.watch });
+    await gm.setValue(ALLOW_KEY, make.raw.v2Allow("ai", make.fixture.app.searchDisclosed));
     app = await startUserscript(env);
-    await expect.poll(() => server.calls.length).toBe(1);
-    expect(document.querySelectorAll(".tks-badge")).toHaveLength(0);
+    await expect.poll(() => document.querySelectorAll(".tks-badge").length).toBe(1);
 
     await gm.deleteValue(ALLOW_KEY);
     watch.notify(ALLOW_KEY, undefined);

@@ -106,7 +106,7 @@ export async function startUserscript(env: UserscriptEnv): Promise<App | undefin
         live: remote !== undefined,
         progress,
         // Without the listener, this page reads the lists again once the dialog closes
-        onClose: reloadIgnored,
+        ...(remote === undefined ? { onClose: reloadIgnored } : {}),
       });
     })().catch((problem: unknown) => {
       logger.error(problem);

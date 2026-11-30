@@ -21,7 +21,7 @@ import {
   steamLanguage,
 } from "./i18n/locale";
 import { createI18n } from "./i18n/t";
-import { createIgnoreLists, isIgnored, loadIgnored, refillIgnored } from "./ignored";
+import { createIgnoreLists, isIgnored, loadIgnored, readIgnored, refillIgnored } from "./ignored";
 import { taggedView } from "./kinds/facets";
 import {
   type ChipWords,
@@ -287,17 +287,22 @@ export async function start(deps: AppDeps): Promise<App> {
 
   // Only the latest reload applies, so a slow read never undoes a newer one
   let reloads = 0;
+  let stopped = false;
 
   return {
     progress,
     reloadIgnored() {
       const reload = ++reloads;
-      void loadIgnored(lists, logger).then((fresh) => {
-        if (reload === reloads && refillIgnored(ignored, fresh)) {
-          capsules.refresh();
-          appPage?.render();
-        }
-      });
+      void readIgnored(lists, logger)
+        .then((read) => {
+          if (!stopped && reload === reloads && refillIgnored(ignored, read)) {
+            capsules.refresh();
+            appPage?.render();
+          }
+        })
+        .catch((problem: unknown) => {
+          logger.error(problem);
+        });
     },
     recheck() {
       const due = [capsules.recheck(), appPage?.recheck()].filter((each) => each !== undefined);
@@ -312,6 +317,7 @@ export async function start(deps: AppDeps): Promise<App> {
       }
     },
     stop() {
+      stopped = true;
       cancelHeld?.();
       held.length = 0;
       scanner.stop();

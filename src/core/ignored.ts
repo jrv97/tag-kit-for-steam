@@ -37,31 +37,53 @@ export function createIgnoreLists(store: KeyValueStore, clock: Clock): IgnoreLis
   };
 }
 
-/** One stored list. A list that cannot be read is logged and counts as empty. */
-async function loadSets<Key>(
+/** One stored list, or undefined when it cannot be read, which is logged. */
+async function readSets<Key>(
   list: ScopedList<Key>,
   logger: Pick<Logger, "error">,
-): Promise<ScopedSets<Key>> {
+): Promise<ScopedSets<Key> | undefined> {
   try {
     const entries = await list.list();
     return perScope((scope) => new Set(entries[scope].keys()));
   } catch (problem) {
     logger.error(problem);
-    return perScope(() => new Set());
+    return undefined;
   }
 }
 
-/** The stored ignore lists, each on its own: one that fails does not cost the others. */
+/** The stored ignore lists as read now; a list that cannot be read is undefined. */
+export interface ReadLists {
+  readonly games: ScopedSets<AppId> | undefined;
+  readonly creators: Readonly<Record<CreatorRole, ScopedSets<CreatorKey> | undefined>>;
+}
+
+/** Reads the stored ignore lists, each on its own: one that fails does not cost the others. */
+export async function readIgnored(
+  lists: IgnoreLists,
+  logger: Pick<Logger, "error">,
+): Promise<ReadLists> {
+  const [games, developer, publisher] = await Promise.all([
+    readSets(lists.games, logger),
+    readSets(lists.creators.developer, logger),
+    readSets(lists.creators.publisher, logger),
+  ]);
+  return { games, creators: { developer, publisher } };
+}
+
+function noSets<Key>(): ScopedSets<Key> {
+  return perScope(() => new Set<Key>());
+}
+
+/** The stored ignore lists at start; a list that cannot be read counts as empty. */
 export async function loadIgnored(
   lists: IgnoreLists,
   logger: Pick<Logger, "error">,
 ): Promise<Ignored> {
-  const [games, developer, publisher] = await Promise.all([
-    loadSets(lists.games, logger),
-    loadSets(lists.creators.developer, logger),
-    loadSets(lists.creators.publisher, logger),
-  ]);
-  return { games, creators: { developer, publisher } };
+  const read = await readIgnored(lists, logger);
+  return {
+    games: read.games ?? noSets(),
+    creators: perRole((role) => read.creators[role] ?? noSets()),
+  };
 }
 
 /** Gives `held` the keys of `fresh` in place; true when that changed it. */
@@ -77,15 +99,16 @@ function refill<Key>(held: Set<Key>, fresh: ReadonlySet<Key>): boolean {
 }
 
 /**
- * Gives `ignored` the sets of `fresh` in place, so every surface that holds `ignored` sees them.
- * True when some list changed.
+ * Gives `ignored` the lists just read, in place, so every surface that holds `ignored` sees them.
+ * A list that could not be read keeps what it held. True when some list changed.
  */
-export function refillIgnored(ignored: Ignored, fresh: Ignored): boolean {
+export function refillIgnored(ignored: Ignored, read: ReadLists): boolean {
   const changed = ALLOW_SCOPES.flatMap((scope) => [
-    refill(ignored.games[scope], fresh.games[scope]),
-    ...CREATOR_ROLES.map((role) =>
-      refill(ignored.creators[role][scope], fresh.creators[role][scope])
-    ),
+    read.games !== undefined && refill(ignored.games[scope], read.games[scope]),
+    ...CREATOR_ROLES.map((role) => {
+      const sets = read.creators[role];
+      return sets !== undefined && refill(ignored.creators[role][scope], sets[scope]);
+    }),
   ]);
   return changed.includes(true);
 }

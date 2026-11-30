@@ -596,6 +596,25 @@ describe("start on the search page", () => {
       await drawn(http);
       expect(marks(DISCLOSED)).toBe(expected);
     });
+
+    it.each<[string, string, string]>([
+      ["game", ALLOW_KEY, String(DISCLOSED)],
+      ["developer", CREATOR_ALLOW_KEYS.developer, `c:${String(clan)}`],
+    ])("draws a chip again once the %s leaves its list and the lists reload", async (
+      _name,
+      key,
+      entry,
+    ) => {
+      const { store } = await startOnSearch({
+        initial: ignoring("ai", [entry], key),
+        items: studio,
+      });
+      await expect.poll(() => marks(DISCLOSED)).toBe("iap pvp eula kernel");
+
+      await store.remove([key]);
+      app?.reloadIgnored();
+      await expect.poll(() => marks(DISCLOSED)).toBe(ARC_KINDS);
+    });
   });
 
   it.each<[string, AllowScope, string | null, readonly string[]]>([
@@ -612,16 +631,6 @@ describe("start on the search page", () => {
     expect(marks(DISCLOSED)).toBe(expectedMarks);
     const badges = [...document.querySelectorAll(".tks-badge")];
     expect(badges.map((badge) => badge.getAttribute(KIND_ATTRIBUTE))).toEqual(badgeKinds);
-  });
-
-  it("draws a game again once its ignore entry leaves storage and the lists reload", async () => {
-    const { http, store } = await startOnSearch({ initial: ignoring("all", [DISCLOSED]) });
-    await drawn(http);
-    expect(marks(DISCLOSED)).toBeNull();
-
-    await store.remove([ALLOW_KEY]);
-    app?.reloadIgnored();
-    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
   });
 
   it("shows no badge and filters nothing while the kind is disabled", async () => {
