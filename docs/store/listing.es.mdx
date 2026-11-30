@@ -1,6 +1,6 @@
 # Store listing copy in Spanish
 
-Spanish text for the fields the Chrome Web Store and AMO translate: name, summary, short description and detailed description. It follows [Store listing copy](listing.mdx) line for line, and a change to the English text changes this file in the same pull request. The Chrome Web Store compares each translation with the English listing and delays the review when they differ. Tag names use the words of Steam's Spanish store, as in `src/locales/es/messages.json`. The limits are those of the English listing.
+Spanish text for the fields the Chrome Web Store and AMO translate: name, summary, short description, detailed description and the AMO screenshot captions. It follows [Store listing copy](listing.mdx) line for line, and a change to the English text changes this file in the same pull request. The Chrome Web Store compares each translation with the English listing and delays the review when they differ. Tag names use the words of Steam's Spanish store, as in `src/locales/es/messages.json`. The limits are those of the English listing.
 
 ## Name
 
@@ -26,10 +26,11 @@ Lee los datos de la propia tienda de Steam. No envía informes, no recopila nada
 
 Qué hace:
 
-- Pone una etiqueta breve en las cápsulas y filas de la búsqueda, la lista de deseados, la portada, las páginas de etiquetas y categorías, las rebajas, las páginas de desarrolladores, las de paquetes y las sugerencias de búsqueda. Al pasar el ratón por una etiqueta, o al enfocarla con el teclado, se abre una tarjeta con cada etiqueta en las palabras de Steam y su fuente.
+- Pone una etiqueta breve en las cápsulas y filas de la búsqueda, la lista de deseados, la portada, las páginas de etiquetas y categorías, las rebajas, las páginas de desarrolladores, las de paquetes y las sugerencias de búsqueda, y al final de la propia tarjeta de Steam al pasar el ratón por un juego. Al pasar el ratón por una etiqueta, o al enfocarla con el teclado, se abre una tarjeta con cada etiqueta en las palabras de Steam y su fuente.
 - Añade la sección "Etiquetas de Tag Kit para este producto" en la página de un juego, y un banner que cita palabra por palabra la información sobre IA del desarrollador.
 - Permite ajustar cada etiqueta por separado: activarla o no, su insignia, su entrada en el banner y un filtro de lista (Mostrar, Atenuar u Ocultar).
 - Cuenta los resultados que ocultó en la búsqueda y permite mostrarlos en esa página.
+- Muestra en la ventana emergente de la barra de herramientas cuántos juegos de la página abierta tienen ya sus etiquetas.
 - Permite ignorar un juego, un desarrollador o un distribuidor, para una etiqueta o para todas. Ignorar un juego cubre también su contenido descargable.
 - Permite reordenar las etiquetas arrastrándolas, escribir el texto de cada etiqueta y elegir los colores de las insignias.
 - Exporta e importa la configuración.
@@ -52,3 +53,20 @@ Privacidad: no se recopila nada. Para comprobar los productos de la página que 
 Código abierto (MIT). Código y pasos de compilación: https://github.com/jrv97/tag-kit-for-steam
 
 Tag Kit para Steam es un proyecto independiente. No está afiliado, respaldado ni patrocinado por Valve Corporation. Steam y el logotipo de Steam son marcas comerciales de Valve Corporation.
+
+## Screenshot captions for AMO
+
+The captions of the files in `docs/store/screenshots/`, in the order of the English table.
+
+| File              | AMO caption                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-search.png`   | Resultados de búsqueda con una etiqueta por cada dato que Steam indica para un juego. Los juegos con el filtro Atenuar se ven más tenues, y el panel de una etiqueta da las palabras de Steam y las del propio desarrollador.                       |
+| `02-app.png`      | La página de un juego: la fila de etiquetas bajo las etiquetas de Steam, y el banner con la nota del desarrollador en sus propias palabras.                                                                                                         |
+| `03-home.png`     | La portada de la tienda con etiquetas en las imágenes de los juegos, y la ventana emergente de la barra de herramientas. Esta muestra cuántos juegos de la página tienen ya sus etiquetas cargadas y Mostrar, Atenuar y Ocultar para cada etiqueta. |
+| `04-settings.png` | Configuración, pestaña General: el orden de las etiquetas decide cuáles caben en las imágenes pequeñas de los juegos y en las filas.                                                                                                                |
+| `05-tag.png`      | La configuración de una etiqueta: qué valores etiquetar, los interruptores de la insignia y del banner, un texto de etiqueta propio y una vista previa.                                                                                             |
+| `06-queue.png`    | La lista de descubrimientos con etiquetas junto a cada juego que muestra.                                                                                                                                                                           |
+| `07-wishlist.png` | La lista de deseados con etiquetas tras el nombre de cada juego; los juegos con el filtro Atenuar se ven más tenues.                                                                                                                                |
+| `08-calendar.png` | El calendario personal y las recomendaciones de la portada, con etiquetas en las imágenes de los juegos.                                                                                                                                            |
+| `09-deck.png`     | Las filas de Steam Deck, de la lista de deseados y de contenido descargable de la portada, con etiquetas en las imágenes de los juegos.                                                                                                             |
+| `10-hover.png`    | La propia tarjeta de Steam al pasar el ratón por un juego termina con una etiqueta por cada dato que Steam indica para el juego, bajo las etiquetas de usuario de Steam.                                                                            |

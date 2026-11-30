@@ -6,7 +6,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "puppeteer-core";
+import type { ElementHandle, Page } from "puppeteer-core";
 import * as v from "valibot";
 import { readBackup } from "../../src/core/backup/format";
 import {
@@ -294,6 +294,35 @@ export async function wheelUntil(page: Page, selector: string, steps: number): P
     }
     await wheelStep(page, WHEEL);
   }
+}
+
+/** How many pointer moves a hover makes before it fails, and how long each waits for its card. */
+const HOVER_MOVES = 40;
+const HOVER_WAIT = { timeout: 250, visible: true } as const;
+
+/**
+ * Rests the pointer on `target` until `card` shows, shadow roots included through `>>>`. Steam
+ * drops a hover that lands right after a scroll and closes its own card once the pointer stops,
+ * so the pointer keeps moving by a pixel.
+ */
+export async function hoverUntil(
+  page: Page,
+  target: ElementHandle | null,
+  card: string,
+): Promise<void> {
+  const box = await target?.boundingBox();
+  if (box === null || box === undefined) {
+    throw new Error(card);
+  }
+  // The pointer leaves the page first, so the hover is a fresh mouseover on the target itself.
+  await page.mouse.move(0, 0);
+  for (let move = 0; move < HOVER_MOVES; move += 1) {
+    await page.mouse.move(box.x + box.width / 2 + (move % 2), box.y + box.height / 2);
+    if (await page.waitForSelector(card, HOVER_WAIT).then(() => true, () => false)) {
+      return;
+    }
+  }
+  throw new Error(card);
 }
 
 /** Scrolls `selector` to the top of the frame, just below Steam's sticky store bar. */
