@@ -37,7 +37,7 @@ Chosen option 1, with the release train adapted to the store rules in [rq1-prior
 - Version: unpadded CalVer `YYYY.M.D`, with `.N` (from 1) for a same-day recut: `2026.10.20`, `2026.10.20.1`. Chrome and AMO accept one to four dotted integers with no leading zeros, and `2026.10.05` is invalid. The same string is the Git tag, the manifest `version` and the userscript `@version`. `package.json` holds the last released version; feature changes never edit it (project rule 7, one version source).
 - Train: a scheduled workflow at 00:00 UTC (and manual dispatch with a `dry_run` input) finds the newest green commit on `main`, and skips when none is green, a release PR is open, or nothing landed since the last tag. If fragments exist, the release GitHub App opens a batch pull request (`changie batch`, `changie merge`, the `package.json` version) that auto-merges after the required checks. There is no merge queue, because the repository is on a personal account. No fragments means no release.
 - Tag: when the batch PR merges, a job creates the tag on the merge commit as the release app. A tag ruleset admits only that app, and events created by an app can trigger workflows where `GITHUB_TOKEN` events cannot. The job then dispatches the nightly workflow with the tag.
-- Nightly: a build job builds once with the frozen lockfile, runs the reproducibility check and packages; no step in it receives a token. A publish job on a fresh runner installs only Python and gh, validates that the tag is CalVer and sits on `origin/main` with green CI, and creates a GitHub prerelease with the version's changelog section and every artifact (Chrome zip, Firefox zip, `.user.js`, `.meta.js`, AMO source zip). Nothing goes to any store. A prerelease does not move `releases/latest`, and userscript users do not update yet.
+- Nightly: validates that the tag is CalVer and sits on `origin/main` with green CI, builds once with the frozen lockfile, runs the reproducibility check, packages, and creates a GitHub prerelease with the version's changelog section and every artifact (Chrome zip, Firefox zip, `.user.js`, `.meta.js`, AMO source zip). Nothing goes to any store. A prerelease does not move `releases/latest`, and userscript users do not update yet.
 - Prod: manual dispatch with a `tag` input, run from the tag ref. It downloads the prerelease assets and promotes the same artifacts with no rebuild:
   - GitHub environment `chrome-web-store`: upload and publish through Chrome Web Store API v2 with `chrome-webstore-upload-cli` v4 (which needs a publisher ID).
   - GitHub environment `amo`: `web-ext sign --channel listed` with `--upload-source-code` for the source zip and the changelog section as release notes.
@@ -92,6 +92,12 @@ changie accepts only SemVer, and `changie merge` drops any version file named `Y
 The tag job runs on `workflow_run` of `ci` for pushes to `main` whose commit message starts with `chore(release): `. CI has passed on the commit before the job tags it, and the nightly's CI check needs no wait loop. The job reads one commit and its parent. A comment on the trigger gives this reason for suppressing zizmor's `dangerous-triggers` finding.
 
 The first version goes to each store by hand. Chrome Web Store API v2 cannot create an item, and AMO needs listing metadata that the release job does not send. The first prerelease's assets are uploaded in each developer dashboard, and that release is marked latest with `gh release edit <tag> --prerelease=false --latest`. Later versions go through the prod workflow.
+
+## Amendment 2026-11-30: release token scope
+
+The nightly runs in two jobs. The build job builds, runs the reproducibility check and packages, and its token can only read. The publish job runs on a fresh runner and runs no build step. It validates the tag and creates the prerelease from the build job's artifacts, and it is the only job that can write.
+
+The release workflows set `MISE_AUTO_INSTALL=false`. Each job's mise-action step installs the tools that job names, and a step that holds a token installs none.
 
 ## More information
 

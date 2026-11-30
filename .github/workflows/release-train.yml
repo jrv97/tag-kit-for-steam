@@ -20,8 +20,8 @@ on:
 
 permissions: {}
 
-# mise-action installs each job's tools. Task steps, which may hold a token, install none.
 env:
+  # mise-action installs each job's tools. Task steps, which may hold a token, install none.
   MISE_AUTO_INSTALL: "false"
 
 jobs:
