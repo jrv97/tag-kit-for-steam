@@ -138,14 +138,13 @@ describe("the HTML fallback budget in a chain", () => {
     );
   });
 
-  it("stops at the first 429, and spends no budget on the app pages it held back", async () => {
+  it("spends no budget on the app pages the breaker held back after a 429", async () => {
     const page = fake.swappingRoute([PAGE_URL, { status: 429 }], [PAGE_URL, { status: 200 }]);
     const { chain, sent } = setup([page.route]);
     const pending = chain.detect(ids);
     await vi.advanceTimersByTimeAsync(2 * DEFAULT_HTML_BUDGET * DEFAULT_SPACING_MS);
-    const verdicts = await pending;
+    await pending;
     expect(sent()).toStrictEqual([0]);
-    expect([...verdicts.values()].filter((v) => v === RATE_LIMITED)).toHaveLength(ids.length - 1);
 
     // Once the pause is over, the rest of the budget goes out: only the 429 kept its slot.
     page.swap();

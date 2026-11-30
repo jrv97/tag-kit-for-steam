@@ -6,7 +6,8 @@ import type { Breaker } from "./breaker";
 
 export const DEFAULT_SPACING_MS = 1000;
 
-const WITHHELD: HttpWithheld = { kind: "withheld" };
+/** The one result for a request a decorator holds back. */
+export const WITHHELD: HttpWithheld = { kind: "withheld" };
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {

@@ -1,3 +1,3 @@
 kind: Fixed
-body: After Steam asked for a pause, app pages stopped loading for the rest of the page view. They load again once the pause ends, and pages held back during a pause do not count toward the limit of 10 per page.
+body: After Steam turned away a request, Tag Kit stopped reading app pages for the rest of the page view. It reads them again once the pause ends, and app pages held back during a pause do not count toward the limit of 10 per page view.
 time: 2026-11-30T16:04:22.95947+01:00

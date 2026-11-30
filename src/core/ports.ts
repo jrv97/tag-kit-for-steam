@@ -31,7 +31,7 @@ interface HttpFailure {
   readonly cause: unknown;
 }
 
-/** The request was not sent, because a breaker is open (the throttle decorator holds it back). */
+/** The request was not sent: a breaker is open or the page view's request budget is spent. */
 export interface HttpWithheld {
   readonly kind: "withheld";
 }
