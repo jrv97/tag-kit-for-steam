@@ -59,25 +59,28 @@ export function partialDetector(answers: ReadonlyMap<AppId, KindVerdicts>): Dete
 }
 
 export interface HeldDetector extends FakeDetector {
-  /** Lets every pending call answer. */
-  release(): void;
+  /** Lets every pending call answer, or only the call at index `call`. */
+  release(call?: number): void;
 }
 
 /** A `Detector` whose calls answer with `verdictsFor(id)` only once the test calls `release`. */
 export function heldDetector(verdictsFor: (id: AppId) => KindVerdicts): HeldDetector {
   const calls: (readonly AppId[])[] = [];
-  const pending: (() => void)[] = [];
+  const pending = new Map<number, () => void>();
   return {
     calls,
-    release: () => {
-      for (const resolve of pending.splice(0)) {
-        resolve();
+    release: (call) => {
+      for (const [index, resolve] of pending) {
+        if (call === undefined || call === index) {
+          pending.delete(index);
+          resolve();
+        }
       }
     },
     async detect(ids) {
-      calls.push(ids);
+      const call = calls.push(ids) - 1;
       await new Promise<void>((resolve) => {
-        pending.push(resolve);
+        pending.set(call, resolve);
       });
       return new Map(ids.map((id): [AppId, KindVerdicts] => [id, verdictsFor(id)]));
     },

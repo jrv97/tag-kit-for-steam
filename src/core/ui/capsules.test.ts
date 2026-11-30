@@ -626,12 +626,11 @@ describe("createCapsuleUi", () => {
       found.element.remove();
     };
 
-    /** A capsule UI on manual frames and retry timers, whose detector answers each call in turn. */
-    function retrying(answers: readonly [KindVerdicts, ...KindVerdicts[]]) {
+    /** A capsule UI over `detector` on manual frames and retry timers. */
+    function retrying<D extends Detector>(detector: D) {
       const frames = fake.queue();
       const timers = fake.queue();
       const views: HostView[] = [];
-      const detector = fake.turnDetector(answers);
       const progress = createLoadProgress(() => undefined);
       const ui = createCapsuleUi({
         document,
@@ -690,7 +689,9 @@ describe("createCapsuleUi", () => {
         ],
       ] as const,
     )("%s", async (_name, answers, after, calls, chips, pending, unknown, failed) => {
-      const { ui, detector, timers, views, answered, progress } = retrying(answers);
+      const { ui, detector, timers, views, answered, progress } = retrying(
+        fake.turnDetector(answers),
+      );
       const found = host(make.appId());
       ui.render({ found: [found], changed: [] });
       for (let round = 0; round <= MAX_RETRIES + 1; round++) {
@@ -714,7 +715,7 @@ describe("createCapsuleUi", () => {
       _end,
       end,
     ) => {
-      const { ui, timers, views, answered, progress } = retrying([ERROR]);
+      const { ui, timers, views, answered, progress } = retrying(fake.turnDetector([ERROR]));
       ui.render({ found: [host(make.appId())], changed: [] });
       await answered();
       expect(timers.size).toBe(1);
@@ -753,7 +754,7 @@ describe("createCapsuleUi", () => {
         ui.recheck();
       }, () => ({})],
     ])("takes to recheck %s", async (_name, answers, arrange, expected) => {
-      const { ui, answered } = retrying(answers);
+      const { ui, answered } = retrying(fake.turnDetector(answers));
       const found = host(make.appId());
       ui.render({ found: [found], changed: [] });
       await answered();
@@ -767,7 +768,9 @@ describe("createCapsuleUi", () => {
     });
 
     it("asks once more for a taken host and draws its answer", async () => {
-      const { ui, detector, views, answered, progress } = retrying([MALFORMED, DISCLOSED]);
+      const { ui, detector, views, answered, progress } = retrying(
+        fake.turnDetector([MALFORMED, DISCLOSED]),
+      );
       ui.render({ found: [host(make.appId())], changed: [] });
       await answered();
       ui.recheck()?.lookUp();
@@ -775,6 +778,21 @@ describe("createCapsuleUi", () => {
       expect(detector.calls).toHaveLength(2);
       expect(viewAt(views, -1).slot).toBeDefined();
       expect(progress.snapshot()).toMatchObject({ unknown: 0, failed: 0 });
+    });
+
+    it("leaves a host the store reused for another game to that game's answer", async () => {
+      const first = host(make.appId());
+      const detector = fake.heldDetector((id) => id === first.appId ? ERROR : DISCLOSED);
+      const { ui, timers, views, answered } = retrying(detector);
+      ui.render({ found: [first], changed: [] });
+      ui.render({ found: [{ ...first, appId: make.appId() }], changed: [] });
+      detector.release(1);
+      await answered();
+      detector.release(0);
+      await answered();
+      timers.run();
+      expect(detector.calls).toHaveLength(2);
+      expect(viewAt(views, -1).verdicts).toBe(DISCLOSED);
     });
   });
 });
