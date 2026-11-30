@@ -20,6 +20,10 @@ on:
 
 permissions: {}
 
+# mise-action installs each job's tools. Task steps, which may hold a token, install none.
+env:
+  MISE_AUTO_INSTALL: "false"
+
 jobs:
   train:
     name: mise run release:train

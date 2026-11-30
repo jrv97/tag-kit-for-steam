@@ -17,7 +17,9 @@ concurrency:
   group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
+# mise-action installs each job's tools. Task steps, which may hold a token, install none.
 env:
+  MISE_AUTO_INSTALL: "false"
   GH_REPO: ${{ github.repository }}
   RELEASE_TAG: ${{ inputs.tag }}
 

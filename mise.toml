@@ -241,7 +241,7 @@ description = "Tag a merged release batch commit ($RELEASE_SHA) and dispatch the
 run = "python scripts/release.py tag"
 
 [tasks."release:build"]
-description = "Check the build reproduces and package artifacts/; runs with no GitHub token"
+description = "Check the build reproduces and package the release artifacts into artifacts/"
 run = [{ task = "check-reproducible" }, { task = "package" }]
 
 [tasks."release:nightly"]

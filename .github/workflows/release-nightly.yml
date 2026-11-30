@@ -1,8 +1,7 @@
-# Nightly release (ADR 0005), dispatched from a new tag. The build job builds once with no token.
-# It checks the build reproduces and packages. The publish job validates the tag and creates a
-# GitHub prerelease with the five artifacts. Only the publish job holds a write token.
-# It installs only Python and gh. AMO never reuses a version number.
-# Only release-prod.yml uploads to the stores.
+# Nightly release (ADR 0005), dispatched from a new tag. The build job builds once, checks the
+# build reproduces and packages; no step in it receives a token. The publish job installs only
+# Python and gh, validates the tag and creates a GitHub prerelease with the five artifacts.
+# AMO never reuses a version number, and only release-prod.yml uploads to the stores.
 name: release-nightly
 
 on:
@@ -14,6 +13,10 @@ on:
         required: true
 
 permissions: {}
+
+# mise-action installs each job's tools. Task steps, which may hold a token, install none.
+env:
+  MISE_AUTO_INSTALL: "false"
 
 concurrency:
   group: release-${{ inputs.tag }}
