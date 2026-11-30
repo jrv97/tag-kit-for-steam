@@ -45,12 +45,14 @@ export function parseAppPage(doc: Document, finalUrl: string, id: AppId): KindVe
  * The verdicts of the app page the user is on, with no request. It answers only when the page is
  * English, because the notes of a localized page would be labelled as English; otherwise undefined.
  */
-export function parseLiveAppPage(doc: Document, pageUrl: string): KindVerdicts | undefined {
-  if (steamLanguage(doc.documentElement.lang) !== "english") {
-    return undefined;
-  }
-  const id = appIdFromHref(pageUrl, pageUrl);
-  return id === undefined ? UNKNOWN_KINDS.gated : parseAppPage(doc, pageUrl, id);
+export function parseLiveAppPage(
+  doc: Document,
+  pageUrl: string,
+  id: AppId,
+): KindVerdicts | undefined {
+  return steamLanguage(doc.documentElement.lang) === "english"
+    ? parseAppPage(doc, pageUrl, id)
+    : undefined;
 }
 
 function appPageUrl(id: AppId): string {

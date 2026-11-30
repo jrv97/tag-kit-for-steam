@@ -131,19 +131,18 @@ describe("parseLiveAppPage", () => {
   const live = make.page.app("1808500-live-dom.html");
 
   it("parses an English document", () => {
-    expect(parseLiveAppPage(doc(live), ARC_LIVE)?.ai.state).toBe("disclosed");
+    expect(parseLiveAppPage(doc(live), ARC_LIVE, arcRaiders)?.ai.state).toBe("disclosed");
   });
 
-  it.each<readonly [string, string, string]>([
-    ["a page with no app name", '<html lang="en"><body></body></html>', ARC_LIVE],
-    ["a URL that is not an app page", live, STORE],
-  ])("is unknown gated for every kind on %s", (_name, html, url) => {
-    expect(parseLiveAppPage(doc(html), url)).toStrictEqual(make.verdicts.uniform("gated"));
+  it("shares the page's unknown reason with every kind", () => {
+    expect(
+      parseLiveAppPage(doc('<html lang="en"><body></body></html>'), ARC_LIVE, arcRaiders),
+    ).toStrictEqual(make.verdicts.uniform("gated"));
   });
 
   it("does not answer on a localized document", () => {
     const html = live.replace('lang="en"', 'lang="de"');
-    expect(parseLiveAppPage(doc(html), ARC_LIVE)).toBeUndefined();
+    expect(parseLiveAppPage(doc(html), ARC_LIVE, arcRaiders)).toBeUndefined();
   });
 });
 
