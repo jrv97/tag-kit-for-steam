@@ -8,7 +8,7 @@ import { loadPage } from "../../../tests/helpers/surfaces";
 import type { App } from "../../core/app";
 import type { KindId } from "../../core/kinds/id";
 import { encodeSettings } from "../../core/settings/settings";
-import { isVerdictKey, SETTINGS_KEY } from "../../core/storage-keys";
+import { ALLOW_KEY, isVerdictKey, SETTINGS_KEY } from "../../core/storage-keys";
 import { startUserscript, type UserscriptEnv } from "./userscript";
 
 const i18n = englishI18n();
@@ -100,6 +100,19 @@ describe("startUserscript", () => {
 
     watch.notify(SETTINGS_KEY, encodeSettings(make.settings.kind("ai", { filter: "hide" })));
     expect([filterOf("ai"), filterOf("drm")]).toStrictEqual(["hide", "off"]);
+  });
+
+  it("follows an ignore list changed in any tab where the manager reports it", async () => {
+    const watch = fake.watch();
+    const { env, gm, server } = setup({ watchValue: watch.watch });
+    await gm.setValue(ALLOW_KEY, make.raw.v2Allow("all", make.fixture.app.searchDisclosed));
+    app = await startUserscript(env);
+    await expect.poll(() => server.calls.length).toBe(1);
+    expect(document.querySelectorAll(".tks-badge")).toHaveLength(0);
+
+    await gm.deleteValue(ALLOW_KEY);
+    watch.notify(ALLOW_KEY, undefined);
+    await expect.poll(() => document.querySelectorAll(".tks-badge").length).toBe(DISCLOSED_BADGES);
   });
 
   it("starts on stored settings", async () => {

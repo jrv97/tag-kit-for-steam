@@ -21,7 +21,7 @@ import {
   steamLanguage,
 } from "./i18n/locale";
 import { createI18n } from "./i18n/t";
-import { createIgnoreLists, isIgnored, loadIgnored } from "./ignored";
+import { createIgnoreLists, isIgnored, loadIgnored, refillIgnored } from "./ignored";
 import { taggedView } from "./kinds/facets";
 import {
   type ChipWords,
@@ -77,6 +77,11 @@ export interface AppDeps {
  * about the games whose lookup failed, once the GetItems pause ends.
  */
 export interface App extends PageProgress {
+  /**
+   * Reads the ignore lists again after a change elsewhere, such as the settings page, and draws
+   * again what they decide. The platform calls it; core does not watch storage.
+   */
+  reloadIgnored(): void;
   /** Stops scanning and listening; what is drawn stays. */
   stop(): void;
 }
@@ -280,8 +285,20 @@ export async function start(deps: AppDeps): Promise<App> {
     });
   }
 
+  // Only the latest reload applies, so a slow read never undoes a newer one
+  let reloads = 0;
+
   return {
     progress,
+    reloadIgnored() {
+      const reload = ++reloads;
+      void loadIgnored(lists, logger).then((fresh) => {
+        if (reload === reloads && refillIgnored(ignored, fresh)) {
+          capsules.refresh();
+          appPage?.render();
+        }
+      });
+    },
     recheck() {
       const due = [capsules.recheck(), appPage?.recheck()].filter((each) => each !== undefined);
       progress.recheck(due.flatMap((each) => each.games));

@@ -5,7 +5,7 @@ import { createIgnoreLists } from "../../core/ignored";
 import { createLogger } from "../../core/log";
 import type { KeyValueStore } from "../../core/ports";
 import { parseSettings } from "../../core/settings/settings";
-import { ALLOW_KEY, CREATOR_ALLOW_KEYS, UI_STATE_KEY } from "../../core/storage-keys";
+import { IGNORE_LIST_KEYS, UI_STATE_KEY } from "../../core/storage-keys";
 import { checkRelease } from "../../core/ui/release-notice";
 import { mountSettingsForm, type SettingsContext } from "../../core/ui/settings-form";
 import { parseTabHash, tabHash, type TabId } from "../../core/ui/tab-id";
@@ -158,9 +158,8 @@ async function main(): Promise<void> {
 
   // A game, developer or publisher ignored or restored on a store page shows up here at once,
   // as does a tab the popup asks for.
-  const listKeys = [ALLOW_KEY, ...Object.entries(CREATOR_ALLOW_KEYS).map(([, key]) => key)];
   onLocalChanged((changes) => {
-    if (listKeys.some((key) => changes[key] !== undefined)) {
+    if (IGNORE_LIST_KEYS.some((key) => changes[key] !== undefined)) {
       void form.refreshAllowList();
     }
     const asked = page ? decodeTabRequest(changes[UI_STATE_KEY]?.newValue) : undefined;

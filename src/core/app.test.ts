@@ -614,6 +614,16 @@ describe("start on the search page", () => {
     expect(badges.map((badge) => badge.getAttribute(KIND_ATTRIBUTE))).toEqual(badgeKinds);
   });
 
+  it("draws a game again once its ignore entry leaves storage and the lists reload", async () => {
+    const { http, store } = await startOnSearch({ initial: ignoring("all", [DISCLOSED]) });
+    await drawn(http);
+    expect(marks(DISCLOSED)).toBeNull();
+
+    await store.remove([ALLOW_KEY]);
+    app?.reloadIgnored();
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+  });
+
   it("shows no badge and filters nothing while the kind is disabled", async () => {
     const { settings } = await startOnSearch();
     await expect.poll(() => document.querySelectorAll(".tks-badge").length).toBe(DISCLOSED_BADGES);

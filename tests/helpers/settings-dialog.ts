@@ -23,5 +23,6 @@ export function dialogDeps(live = true, store = memoryStore()): SettingsDialogDe
     clock: fixedClock(NOW),
     live,
     progress: fakeProgressSource(),
+    onClose: () => undefined,
   };
 }

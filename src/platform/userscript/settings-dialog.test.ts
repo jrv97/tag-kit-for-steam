@@ -93,11 +93,12 @@ describe("openSettingsDialog", () => {
     expect(document.querySelectorAll(".tks-dialog-host")).toHaveLength(1);
   });
 
-  it("closes with its close button, removes itself and returns focus", async () => {
+  it("closes with its close button, removes itself, returns focus and tells the page", async () => {
     const opener = document.createElement("button");
     document.body.append(opener);
     opener.focus();
-    await openSettingsDialog(deps(true));
+    const onClose = fake.spy();
+    await openSettingsDialog({ ...deps(true), onClose });
 
     const close = dialog()?.querySelector<HTMLElement>("[data-tks-close]");
     expect(close?.textContent).toBe(i18n.t("userscript_close"));
@@ -105,6 +106,7 @@ describe("openSettingsDialog", () => {
 
     expect(host()).toBeNull();
     expect(document.activeElement).toBe(opener);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("follows the page's load progress above the tabs until it closes", async () => {

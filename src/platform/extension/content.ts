@@ -1,6 +1,7 @@
 import { start } from "../../core/app";
 import { createFetchHttp } from "../../core/http";
 import { followProgress } from "../../core/progress";
+import { IGNORE_LIST_KEYS } from "../../core/storage-keys";
 import { CATALOGS } from "./content.catalogs.gen";
 import { localStorageArea, onLocalChanged, onProgressConnect } from "./ext";
 import { serveProgress } from "./progress-port";
@@ -26,13 +27,19 @@ const app = start({
   addPageStyles: () => undefined,
 });
 
+const running = app.catch((problem: unknown) => {
+  console.error(problem);
+  return undefined;
+});
 // Listening from the first moment, so a popup opened while the app starts still connects
-const progress = followProgress(
-  app.catch((problem: unknown) => {
-    console.error(problem);
-    return undefined;
-  }),
-);
+const progress = followProgress(running);
 onProgressConnect((port) => {
   serveProgress(progress, port);
+});
+
+// A list changed on the settings page, in the popup or on another store tab applies here at once
+onLocalChanged((changes) => {
+  if (IGNORE_LIST_KEYS.some((key) => changes[key] !== undefined)) {
+    void running.then((started) => started?.reloadIgnored());
+  }
 });

@@ -5,6 +5,7 @@ import { createIgnoreLists } from "../../core/ignored";
 import { type ConsoleSink, createLogger } from "../../core/log";
 import { followProgress } from "../../core/progress";
 import { createSettingsSource } from "../../core/settings/settings-source";
+import { IGNORE_LIST_KEYS } from "../../core/storage-keys";
 import { adoptPageStyles, PAGE_CSS, TOKENS_CSS } from "../../core/ui/styles";
 import { createUiState } from "../../core/ui/ui-state";
 import { createGmStore, createRemoteSettings, type GmStorage, type WatchValue } from "./gm-storage";
@@ -79,6 +80,14 @@ export async function startUserscript(env: UserscriptEnv): Promise<App | undefin
   })();
   const progress = followProgress(started);
 
+  // The manager's change listener carries list changes from any tab, this one included
+  const reloadIgnored = (): void => {
+    void started.then((app) => app?.reloadIgnored());
+  };
+  for (const key of IGNORE_LIST_KEYS) {
+    env.watchValue?.(key, reloadIgnored);
+  }
+
   env.registerMenuCommand?.(i18n.t("userscript_menu_settings"), () => {
     void (async () => {
       const current = await currentI18n();
@@ -96,6 +105,8 @@ export async function startUserscript(env: UserscriptEnv): Promise<App | undefin
         clock,
         live: remote !== undefined,
         progress,
+        // Without the listener, this page reads the lists again once the dialog closes
+        onClose: reloadIgnored,
       });
     })().catch((problem: unknown) => {
       logger.error(problem);

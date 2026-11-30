@@ -27,6 +27,8 @@ export interface SettingsDialogDeps {
   readonly live: boolean;
   /** The running app's load progress, which the dialog shows live above the tabs. */
   readonly progress: ProgressSource;
+  /** Runs after the dialog closes, when the page may need to read what it changed. */
+  readonly onClose: () => void;
 }
 
 const HOST_CLASS = "tks-dialog-host";
@@ -99,6 +101,7 @@ export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void
     if (opener instanceof HTMLElement) {
       opener.focus();
     }
+    deps.onClose();
   });
   dialog.showModal();
   close.focus();

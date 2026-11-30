@@ -3,7 +3,7 @@ import type { KindId } from "./kinds/id";
 import type { Relations } from "./kinds/verdicts";
 import type { Logger } from "./log";
 import type { Clock, KeyValueStore } from "./ports";
-import { ALLOW_ALL, type AllowScope, perScope } from "./settings/allow-data";
+import { ALLOW_ALL, ALLOW_SCOPES, type AllowScope, perScope } from "./settings/allow-data";
 import {
   type AllowList,
   createAllowList,
@@ -62,6 +62,32 @@ export async function loadIgnored(
     loadSets(lists.creators.publisher, logger),
   ]);
   return { games, creators: { developer, publisher } };
+}
+
+/** Gives `held` the keys of `fresh` in place; true when that changed it. */
+function refill<Key>(held: Set<Key>, fresh: ReadonlySet<Key>): boolean {
+  if (held.size === fresh.size && [...fresh].every((key) => held.has(key))) {
+    return false;
+  }
+  held.clear();
+  for (const key of fresh) {
+    held.add(key);
+  }
+  return true;
+}
+
+/**
+ * Gives `ignored` the sets of `fresh` in place, so every surface that holds `ignored` sees them.
+ * True when some list changed.
+ */
+export function refillIgnored(ignored: Ignored, fresh: Ignored): boolean {
+  const changed = ALLOW_SCOPES.flatMap((scope) => [
+    refill(ignored.games[scope], fresh.games[scope]),
+    ...CREATOR_ROLES.map((role) =>
+      refill(ignored.creators[role][scope], fresh.creators[role][scope])
+    ),
+  ]);
+  return changed.includes(true);
 }
 
 /** Whether the scope lists the game, its base game, or one of the creators in its own role. */
