@@ -15,7 +15,7 @@ permissions: {}
 jobs:
   changelog-fragment:
     name: changelog fragment
-    # Every label event runs the gate: a skipped run would report success to the required check.
+    # Every label event runs the gate: a skipped job reports success to the required check.
     runs-on: ubuntu-26.04
     permissions:
       contents: read
