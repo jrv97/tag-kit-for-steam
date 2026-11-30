@@ -240,14 +240,13 @@ run = "python scripts/release.py train"
 description = "Tag a merged release batch commit ($RELEASE_SHA) and dispatch the nightly"
 run = "python scripts/release.py tag"
 
+[tasks."release:build"]
+description = "Check the build reproduces and package artifacts/; runs with no GitHub token"
+run = [{ task = "check-reproducible" }, { task = "package" }]
+
 [tasks."release:nightly"]
-description = "Validate $RELEASE_TAG, build, check, package, and create the GitHub prerelease"
-run = [
-  "python scripts/release.py validate",
-  { task = "check-reproducible" },
-  { task = "package" },
-  "python scripts/release.py publish-nightly",
-]
+description = "Validate $RELEASE_TAG and create its GitHub prerelease from artifacts/"
+run = ["python scripts/release.py validate", "python scripts/release.py publish-nightly"]
 
 [tasks."release:validate"]
 description = "Re-validate $RELEASE_TAG and its prerelease assets before a store promotion"
