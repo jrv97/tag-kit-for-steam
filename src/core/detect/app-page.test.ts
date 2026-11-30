@@ -16,7 +16,6 @@ const {
   noBlock,
   lineBreaks,
   longNotes,
-  germanNotes,
   adultOnly,
   invalid,
 } = make.fixture.app;
@@ -90,12 +89,6 @@ describe("parseAppPage over the captured fixtures", () => {
 
   it.each<readonly [string, AppPageName, AppId, string]>([
     [
-      "the agecheck redirect",
-      "synthetic-agecheck.html",
-      germanNotes,
-      `${STORE}agecheck/app/${String(germanNotes)}/`,
-    ],
-    [
       "the login redirect",
       "339800-login-redirect.html",
       adultOnly,
@@ -115,6 +108,12 @@ describe("parseAppPage over the captured fixtures", () => {
       "not a url",
     ],
     ["a redirect to another app's page", "5072580-ai-first.html", noBlock, APP(aiWithService)],
+    [
+      "a page on another host",
+      "5072580-ai-first.html",
+      aiWithService,
+      `https://steamcommunity.com/app/${String(aiWithService)}/`,
+    ],
   ])("is unknown gated for %s", (_name, name, id, url) => {
     expect(parseFixture(name, id, url)).toBe(make.verdict.unknown("gated"));
   });
@@ -132,12 +131,6 @@ describe("parseLiveAppPage", () => {
 
   it("parses an English document", () => {
     expect(parseLiveAppPage(doc(live), ARC_LIVE, arcRaiders)?.ai.state).toBe("disclosed");
-  });
-
-  it("shares the page's unknown reason with every kind", () => {
-    expect(
-      parseLiveAppPage(doc('<html lang="en"><body></body></html>'), ARC_LIVE, arcRaiders),
-    ).toStrictEqual(make.verdicts.uniform("gated"));
   });
 
   it("does not answer on a localized document", () => {

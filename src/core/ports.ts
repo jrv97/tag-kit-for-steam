@@ -15,7 +15,7 @@ export type Unsubscribe = () => void;
 export interface HttpResponse {
   readonly kind: "response";
   readonly status: number;
-  /** The final URL after redirects; the HTML fallback checks it for gates. */
+  /** The final URL after redirects; the HTML fallback checks it for gates and other apps. */
   readonly url: string;
   /** Response headers by lower-case name, as far as CORS exposes them. */
   readonly headers: ReadonlyMap<string, string>;

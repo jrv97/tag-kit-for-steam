@@ -59,17 +59,15 @@ function appPageUrl(id: AppId): string {
   return `${APP_PAGE_ORIGIN}/app/${id}/?l=english`;
 }
 
-function verdictsOf(
-  result: HttpResult,
-  id: AppId,
-  parse: (body: string, url: string, id: AppId) => KindVerdicts,
-): KindVerdicts {
+function verdictsOf(result: HttpResult, id: AppId, parser: DOMParser): KindVerdicts {
   switch (result.kind) {
     case "response":
       if (result.status === HTTP_TOO_MANY_REQUESTS) {
         return UNKNOWN_KINDS["rate-limited"];
       }
-      return result.status === HTTP_OK ? parse(result.body, result.url, id) : UNKNOWN_KINDS.error;
+      return result.status === HTTP_OK
+        ? parseAppPage(parser.parseFromString(result.body, "text/html"), result.url, id)
+        : UNKNOWN_KINDS.error;
     case "failed":
       return UNKNOWN_KINDS.error;
     case "withheld":
@@ -90,8 +88,6 @@ export interface OpenPage {
  */
 export function createAppPageDetector(http: Http, open?: OpenPage): Detector {
   const parser = new DOMParser();
-  const parse = (body: string, url: string, id: AppId): KindVerdicts =>
-    parseAppPage(parser.parseFromString(body, "text/html"), url, id);
   return {
     async detect(ids, sink) {
       const verdicts = new Map<AppId, KindVerdicts>();
@@ -99,7 +95,7 @@ export function createAppPageDetector(http: Http, open?: OpenPage): Detector {
         // Sequential on purpose: one request in flight (rule 13).
         const found = id === open?.id
           ? open.verdicts
-          : verdictsOf(await http.get(appPageUrl(id)), id, parse);
+          : verdictsOf(await http.get(appPageUrl(id)), id, parser);
         verdicts.set(id, found);
         sink?.(new Map([[id, found]]));
       }
