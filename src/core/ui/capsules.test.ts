@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { setBody } from "../../../tests/helpers/dom";
 import { make } from "../../../tests/helpers/factory";
+import type { HeldDetector } from "../../../tests/helpers/fake-detector";
 import { fake } from "../../../tests/helpers/fakes";
 import { pageTransition } from "../../../tests/helpers/surfaces";
 import { createGetItemsDetector, DEFAULT_BATCH_LIMITS } from "../detect/getitems";
@@ -405,26 +406,26 @@ describe("createCapsuleUi", () => {
     expect([...watched]).toEqual([found.anchor]);
   });
 
-  it("lets go of an image box once its host has no badge to show", async () => {
+  it.each<readonly [string, (ui: CapsuleUi, found: CapsuleHost, allowed: Set<AppId>) => void]>([
+    ["has no badge to show", (ui, found, allowed) => {
+      allowed.add(found.appId);
+      ui.refresh();
+    }],
+    ["shows another app", (ui, found) => {
+      ui.render({ found: [{ ...found, appId: make.appId() }], changed: [] });
+    }],
+  ])("lets go of the image and label boxes once the host %s", async (_name, act) => {
     const id = make.appId();
     const allowed = new Set<AppId>();
     const { ui, flush, watched } = setup(new Map([[id, AI]]), { allowed });
-    ui.render({ found: [imageHost(id, TEXT_TIER).found], changed: [] });
-    await flush();
-    expect(watched.size).toBe(1);
-    allowed.add(id);
-    ui.refresh();
-    await flush();
-    expect(watched.size).toBe(0);
-  });
-
-  it("stops watching a host's image box when the store reuses the host", async () => {
-    const id = make.appId();
-    const { ui, flush, watched } = setup(new Map([[id, AI]]));
     const { found } = imageHost(id, TEXT_TIER);
+    // A new record with no badge unwatches the image box itself; the label box shows the release.
+    labelOn(found, NO_SIZE);
     ui.render({ found: [found], changed: [] });
     await flush();
-    ui.render({ found: [{ ...found, appId: make.appId() }], changed: [] });
+    expect(watched.size).toBe(2);
+    act(ui, found, allowed);
+    await flush();
     expect(watched.size).toBe(0);
   });
 
@@ -653,12 +654,14 @@ describe("createCapsuleUi", () => {
         progress,
         logger: fake.logger().logger,
       });
+      /** Lets the pending lookup answer, without drawing. */
+      const landed = () => new Promise((resolve) => setTimeout(resolve, 0));
       /** Lets the pending lookup answer, then draws. */
       const answered = async () => {
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await landed();
         frames.run();
       };
-      return { ui, detector, timers, views, answered, progress };
+      return { ui, detector, timers, views, landed, answered, progress };
     }
 
     // After the calls: whether the last draw shows chips and waits for a retry, then how many
@@ -790,20 +793,42 @@ describe("createCapsuleUi", () => {
       expect(progress.snapshot()).toMatchObject({ unknown: 0, failed: 0 });
     });
 
-    it("leaves a host the store reused for another game to that game's answer", async () => {
-      const first = host(make.appId());
-      const detector = fake.heldDetector((id) => id === first.appId ? ERROR : DISCLOSED);
-      const { ui, timers, views, answered, progress } = retrying(detector);
-      ui.render({ found: [first], changed: [] });
-      ui.render({ found: [{ ...first, appId: make.appId() }], changed: [] });
-      detector.release(1);
-      await answered();
-      detector.release(0);
-      await answered();
-      timers.run();
-      expect(detector.calls).toHaveLength(2);
-      expect(viewAt(views, -1).verdicts).toBe(DISCLOSED);
-      expect(progress.snapshot()).toMatchObject({ total: 2, answered: 2 });
-    });
+    /** A reuse case's harness over a held detector, and the render that reuses the host. */
+    type Reuse = ReturnType<typeof retrying<HeldDetector>> & { readonly reuse: () => void; };
+
+    // The old answer lands after the reuse, or first, and its retry round finds the host reused.
+    it.each<readonly [string, (steps: Reuse) => Promise<void>]>([
+      ["after the reuse", async ({ detector, reuse, answered }) => {
+        reuse();
+        detector.release();
+        await answered();
+      }],
+      [
+        "before the reuse and the next frame",
+        async ({ detector, reuse, landed, answered, timers }) => {
+          detector.release();
+          await landed();
+          reuse();
+          detector.release();
+          await answered();
+          timers.run();
+        },
+      ],
+    ])(
+      "leaves a reused host to the new game when the old answer lands %s",
+      async (_name, steps) => {
+        const first = host(make.appId());
+        const detector = fake.heldDetector((id) => id === first.appId ? ERROR : DISCLOSED);
+        const harness = retrying(detector);
+        const reuse = () => {
+          harness.ui.render({ found: [{ ...first, appId: make.appId() }], changed: [] });
+        };
+        harness.ui.render({ found: [first], changed: [] });
+        await steps({ ...harness, reuse });
+        expect(detector.calls).toHaveLength(2);
+        expect(harness.views.map((view) => view.verdicts)).toStrictEqual([DISCLOSED]);
+        expect(harness.progress.snapshot()).toMatchObject({ total: 2, answered: 2 });
+      },
+    );
   });
 });

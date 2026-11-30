@@ -222,9 +222,14 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     }
   }, options.delay);
 
-  /** Whether the record's element is in the page and still shows its game, not a later one. */
+  /** Whether the record is the one its element holds; a reused element holds a new one. */
+  function isCurrent(record: HostRecord): boolean {
+    return records.get(record.host.element) === record;
+  }
+
+  /** Whether the record's element is in the page and shows the record's game. */
   function stillShows(record: HostRecord): boolean {
-    return record.host.element.isConnected && records.get(record.host.element) === record;
+    return record.host.element.isConnected && isCurrent(record);
   }
 
   /**
@@ -281,7 +286,6 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
       if (record === undefined || (element !== record.host.anchor && element !== record.labels)) {
         unwatch(element);
       } else if (!record.host.anchor.isConnected) {
-        unsized.delete(record);
         unwatchHost(record);
       } else if (!element.isConnected) {
         // The label box left a host that stays; the next draw watches the one that took its place.
@@ -319,7 +323,9 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     }
   }
 
+  /** Lets go of the host's boxes in the size watch and of its place in `unsized`. */
   function unwatchHost(record: HostRecord): void {
+    unsized.delete(record);
     unwatch(record.host.anchor);
     if (record.labels !== undefined) {
       unwatch(record.labels);
@@ -334,7 +340,6 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
   function sweep(): void {
     for (const record of unsized) {
       if (!record.host.anchor.isConnected) {
-        unsized.delete(record);
         unwatchHost(record);
       }
     }
@@ -360,12 +365,11 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     const draws: Draw[] = [];
     for (const record of batch) {
       const { host, allowed, badged } = record;
-      // The store reused the element for another game after this answer was asked for.
-      if (records.get(host.element) !== record) {
+      // The store reused the element for another game after this draw was queued.
+      if (!isCurrent(record)) {
         continue;
       }
       if (!host.element.isConnected) {
-        unsized.delete(record);
         unwatchHost(record);
         continue;
       }
@@ -470,6 +474,10 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
       for (const [id, answer] of verdicts) {
         let retrying = false;
         for (const record of waiting.get(id) ?? []) {
+          // A reused element shows another game now: no draw and no retry round for this one.
+          if (!isCurrent(record)) {
+            continue;
+          }
           record.verdicts = answer;
           record.pending = retry.offer(record, answer);
           queue(record);
@@ -525,7 +533,6 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
         // A reused element lets go of the boxes the game it showed before watched.
         const previous = records.get(host.element);
         if (previous !== undefined) {
-          unsized.delete(previous);
           unwatchHost(previous);
         }
         const record: HostRecord = {
