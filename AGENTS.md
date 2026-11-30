@@ -60,9 +60,9 @@ These are hard rules. A change that breaks one needs an ADR first.
 7. **One version source.** The `package.json` version feeds both manifests and the userscript
    header. Feature changes never edit it; the release pipeline does.
 8. **Repo hygiene.** Repo text is ASCII with normal capitalization and no em dashes (non-English
-   catalogs and store listings excepted, ADR 0033). Branches are `<type>/<slug>`. Commits follow
-   Conventional Commits 1.0.0 with the types `feat`, `fix`, `refactor`, `perf`, `style`, `test`,
-   `docs`, `build`, `ops`, `chore` (CI changes are `build`), and carry no trailers.
+   catalogs and non-English store listings excepted, ADR 0033). Branches are `<type>/<slug>`.
+   Commits follow Conventional Commits 1.0.0 with the types `feat`, `fix`, `refactor`, `perf`,
+   `style`, `test`, `docs`, `build`, `ops`, `chore` (CI changes are `build`), and carry no trailers.
 9. **i18n from day 1.** Every user-visible or logged message (UI copy, errors, warnings, notices,
    ARIA labels, tooltips, manifest and userscript names and descriptions) lives in a message
    catalog under `src/locales/`, keyed and typed. Code and tests read copy from the catalog and

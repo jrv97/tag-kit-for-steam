@@ -1,6 +1,6 @@
 # Store listing copy in Spanish
 
-Spanish text for the fields the Chrome Web Store and AMO translate: name, summary, short description and detailed description. It follows [Store listing copy](listing.mdx) line for line, and a change to the English text changes this file in the same pull request. The Chrome Web Store holds the translations to the English listing and delays the review when one says something else. Tag names use the words of Steam's Spanish store, as in `src/locales/es/messages.json`. The limits are those of the English listing.
+Spanish text for the fields the Chrome Web Store and AMO translate: name, summary, short description and detailed description. It follows [Store listing copy](listing.mdx) line for line, and a change to the English text changes this file in the same pull request. The Chrome Web Store compares each translation with the English listing and delays the review when they differ. Tag names use the words of Steam's Spanish store, as in `src/locales/es/messages.json`. The limits are those of the English listing.
 
 ## Name
 
@@ -38,14 +38,14 @@ Qué hace:
 Qué significa cada etiqueta, en las palabras de Steam:
 
 - Información sobre contenido generado por IA: el desarrollador informó del uso de IA generativa. La etiqueta dice "IA".
-- Antitrampas a nivel de kernel y software antitrampas: el juego indica ese antitrampas.
+- Antitrampas a nivel de kernel y software antitrampas: el juego indica ese tipo de antitrampas.
 - DRM de terceros, cuenta de terceros y ALUF de terceros: el juego indica ese requisito.
 - JcJ y compras dentro de la aplicación: Steam los indica entre las características del juego. Ambas etiquetas empiezan desactivadas.
 - Steam Deck y Steam Machine: Valve valoró el juego como Verificado, Jugable o No compatible en ese dispositivo. Ambas etiquetas empiezan desactivadas, y se elige qué valoraciones etiquetar, al principio No compatible. Un juego que Valve no ha valorado no recibe etiqueta.
 - Préstamo familiar: Steam indica el préstamo familiar entre las características del juego, que calcula Valve. En un juego de pago cuya lista no lo incluye, la etiqueta dice "Sin préstamo familiar" y la tarjeta dice "Según las características que Steam indica para este juego". Los juegos gratuitos y los productos que no son juegos no muestran nada. Esta etiqueta empieza desactivada, y se elige cuál de las dos etiquetar, al principio "Sin préstamo familiar".
 - Acceso anticipado: el desarrollador marcó el estado de lanzamiento del juego como acceso anticipado, y Steam señala el juego. La etiqueta dice "Acceso anticipado", y la tarjeta muestra la nota del desarrollador, la fecha de lanzamiento y, en la página del propio juego, la fecha de la última publicación de actualización. Esta etiqueta empieza activada, sin entrada en el banner.
 
-La etiqueta de IA la declara el propio desarrollador y no dice cuánta IA usa un juego. Un juego sin etiqueta puede usar IA igualmente: puede que el desarrollador no haya informado de nada, y Steam puede no tener la información de todos los productos.
+La etiqueta de IA la declara el propio desarrollador y no dice cuánta IA usa un juego. Un juego sin etiqueta puede incluir IA igualmente: puede que el desarrollador no haya informado de nada, y Steam puede no tener la información de todos los productos.
 
 Privacidad: no se recopila nada. Para comprobar los productos de la página que se está viendo, sus ID de aplicación van a los servidores de Valve que ya usa el navegador (api.steampowered.com y store.steampowered.com), sin cookies. Los resultados y la configuración se quedan en el navegador. La política completa está en https://github.com/jrv97/tag-kit-for-steam/blob/main/PRIVACY.md
 
