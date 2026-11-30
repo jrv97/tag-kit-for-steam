@@ -8,7 +8,6 @@ import lineBreaks from "../fixtures/app-page/4618750-ai-line-breaks.html?raw";
 import aiFirst from "../fixtures/app-page/5072580-ai-first.html?raw";
 import longNotes from "../fixtures/app-page/5466110-long-ai-notes.html?raw";
 import homeRedirect from "../fixtures/app-page/99999999-home-redirect.html?raw";
-import agecheck from "../fixtures/app-page/synthetic-agecheck.html?raw";
 import headingInDescription from "../fixtures/app-page/synthetic-heading-in-description.html?raw";
 import matureFirst from "../fixtures/app-page/synthetic-mature-first.html?raw";
 
@@ -26,7 +25,6 @@ export const APP_PAGES = {
   "5466110-long-ai-notes.html": longNotes,
   "synthetic-mature-first.html": matureFirst,
   "synthetic-heading-in-description.html": headingInDescription,
-  "synthetic-agecheck.html": agecheck,
 } as const;
 
 export type AppPageName = keyof typeof APP_PAGES;

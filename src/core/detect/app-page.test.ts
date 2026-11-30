@@ -6,7 +6,7 @@ import type { Reply, Route } from "../../../tests/helpers/fake-http";
 import { fake } from "../../../tests/helpers/fakes";
 import type { AiVerdict } from "../kinds/ai";
 import { KINDS } from "../kinds/registry";
-import type { Verdict } from "../types";
+import type { AppId, Verdict } from "../types";
 import { createAppPageDetector, parseAppPage, parseLiveAppPage } from "./app-page";
 
 const STORE = "https://store.steampowered.com/";
@@ -16,7 +16,6 @@ const {
   noBlock,
   lineBreaks,
   longNotes,
-  germanNotes,
   adultOnly,
   invalid,
 } = make.fixture.app;
@@ -25,14 +24,14 @@ function doc(html: string): Document {
   return new DOMParser().parseFromString(html, "text/html");
 }
 
-function parseFixture(name: AppPageName, url: string): AiVerdict {
-  return parseAppPage(doc(make.page.app(name)), url).ai;
-}
-
 /** The app page URL the detector requests for `id`. */
 const APP = (id: number): string => `${STORE}app/${String(id)}/?l=english`;
 /** The URL of the live ARC Raiders page, with its slug. */
 const ARC_LIVE = `${STORE}app/${String(arcRaiders)}/ARC_Raiders/`;
+
+function parseFixture(name: AppPageName, id: AppId, url = APP(id)): AiVerdict {
+  return parseAppPage(doc(make.page.app(name)), url, id).ai;
+}
 
 function notesOf(verdict: AiVerdict): string | undefined {
   return verdict.state === "disclosed" ? verdict.notes : undefined;
@@ -40,7 +39,7 @@ function notesOf(verdict: AiVerdict): string | undefined {
 
 describe("parseAppPage over the captured fixtures", () => {
   it("reads the AI block when it comes first", () => {
-    const verdict = parseFixture("5072580-ai-first.html", APP(aiWithService));
+    const verdict = parseFixture("5072580-ai-first.html", aiWithService);
     expect(verdict.state).toBe("disclosed");
     expect(notesOf(verdict)).toMatch(/^Generative AI is used in both/);
     expect(notesOf(verdict)).not.toMatch(/dark fantasy/);
@@ -48,70 +47,80 @@ describe("parseAppPage over the captured fixtures", () => {
   });
 
   it("reads the AI block when the mature block comes first", () => {
-    const first = parseFixture("5072580-ai-first.html", APP(aiWithService));
-    const swapped = parseFixture("synthetic-mature-first.html", APP(aiWithService));
+    const first = parseFixture("5072580-ai-first.html", aiWithService);
+    const swapped = parseFixture("synthetic-mature-first.html", aiWithService);
     expect(notesOf(swapped)).toBeDefined();
     expect(notesOf(swapped)).toBe(notesOf(first));
   });
 
   it("reads a page with only the AI block, with the app name", () => {
-    const verdict = parseFixture("1808500-ai-only.html", APP(arcRaiders));
+    const verdict = parseFixture("1808500-ai-only.html", arcRaiders);
     expect(verdict.state).toBe("disclosed");
     expect(verdict).toHaveProperty("name");
   });
 
   it("keeps line breaks and trims the outer whitespace", () => {
-    const notes = notesOf(parseFixture("4618750-ai-line-breaks.html", APP(lineBreaks)));
+    const notes = notesOf(parseFixture("4618750-ai-line-breaks.html", lineBreaks));
     expect(notes).toMatch(/^Some visual assets/);
     expect(notes).toMatch(/\nThe game does not use AI to generate content during gameplay\.$/);
   });
 
   it("reads a long note whole, the same text GetItems sends", () => {
-    const notes = notesOf(parseFixture("5466110-long-ai-notes.html", APP(longNotes)));
+    const notes = notesOf(parseFixture("5466110-long-ai-notes.html", longNotes));
     expect(notes).toBe(make.fixture.textNotes(longNotes));
   });
 
   it("reads the live document after the autocollapse script wrapped the block", () => {
-    const verdict = parseFixture("1808500-live-dom.html", ARC_LIVE);
+    const verdict = parseFixture("1808500-live-dom.html", arcRaiders, ARC_LIVE);
     expect(notesOf(verdict)).toMatch(/^During the development process/);
   });
 
   it("is not disclosed when the page has no block", () => {
-    expect(parseFixture("413150-no-block.html", APP(noBlock))).toStrictEqual(
+    expect(parseFixture("413150-no-block.html", noBlock)).toStrictEqual(
       make.verdict.notDisclosed("html"),
     );
   });
 
   it("does not match the heading text inside the game's description", () => {
-    expect(parseFixture("synthetic-heading-in-description.html", APP(noBlock)).state).toBe(
+    expect(parseFixture("synthetic-heading-in-description.html", noBlock).state).toBe(
       "not-disclosed",
     );
   });
 
-  it.each<readonly [string, AppPageName, string]>([
-    [
-      "the agecheck redirect",
-      "synthetic-agecheck.html",
-      `${STORE}agecheck/app/${String(germanNotes)}/`,
-    ],
+  it.each<readonly [string, AppPageName, AppId, string]>([
     [
       "the login redirect",
       "339800-login-redirect.html",
+      adultOnly,
       `${STORE}login/?redir=${encodeURIComponent(APP(adultOnly))}`,
     ],
-    ["the home redirect", "99999999-home-redirect.html", STORE],
+    ["the home redirect", "99999999-home-redirect.html", invalid, STORE],
     [
       "an app page body at a URL that is not an app page",
       "5072580-ai-first.html",
+      aiWithService,
       `${STORE}agecheck/app/${String(aiWithService)}/`,
     ],
-    ["an app page body at a URL that does not parse", "5072580-ai-first.html", "not a url"],
-  ])("is unknown gated for %s", (_name, name, url) => {
-    expect(parseFixture(name, url)).toBe(make.verdict.unknown("gated"));
+    [
+      "an app page body at a URL that does not parse",
+      "5072580-ai-first.html",
+      aiWithService,
+      "not a url",
+    ],
+    ["a redirect to another app's page", "5072580-ai-first.html", noBlock, APP(aiWithService)],
+    [
+      "a page on another host",
+      "5072580-ai-first.html",
+      aiWithService,
+      `https://steamcommunity.com/app/${String(aiWithService)}/`,
+    ],
+  ])("is unknown gated for %s", (_name, name, id, url) => {
+    expect(parseFixture(name, id, url)).toBe(make.verdict.unknown("gated"));
   });
 
   it("is unknown gated when the app name is missing", () => {
-    expect(parseAppPage(doc("<html><body></body></html>"), APP(make.appId()))).toBe(
+    const id = make.appId();
+    expect(parseAppPage(doc("<html><body></body></html>"), APP(id), id)).toBe(
       make.verdicts.uniform("gated"),
     );
   });
@@ -121,18 +130,12 @@ describe("parseLiveAppPage", () => {
   const live = make.page.app("1808500-live-dom.html");
 
   it("parses an English document", () => {
-    expect(parseLiveAppPage(doc(live), ARC_LIVE)?.ai.state).toBe("disclosed");
-  });
-
-  it("shares the page's unknown reason with every kind", () => {
-    expect(parseLiveAppPage(doc('<html lang="en"><body></body></html>'), ARC_LIVE)).toStrictEqual(
-      make.verdicts.uniform("gated"),
-    );
+    expect(parseLiveAppPage(doc(live), ARC_LIVE, arcRaiders)?.ai.state).toBe("disclosed");
   });
 
   it("does not answer on a localized document", () => {
     const html = live.replace('lang="en"', 'lang="de"');
-    expect(parseLiveAppPage(doc(html), ARC_LIVE)).toBeUndefined();
+    expect(parseLiveAppPage(doc(html), ARC_LIVE, arcRaiders)).toBeUndefined();
   });
 });
 

@@ -175,7 +175,7 @@ export async function start(deps: AppDeps): Promise<App> {
   const language = steamLanguage(root.lang) ?? DEFAULT_STEAM_LANGUAGE;
   const pageId = appIdFromHref(doc.URL, doc.URL);
   // An English app page holds its own verdicts, so nothing fetches the page that is open.
-  const live = pageId === undefined ? undefined : parseLiveAppPage(doc, doc.URL);
+  const live = pageId === undefined ? undefined : parseLiveAppPage(doc, doc.URL, pageId);
   const open = pageId === undefined || live === undefined
     ? undefined
     : { id: pageId, verdicts: live };

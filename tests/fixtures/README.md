@@ -57,7 +57,6 @@ The four pages of the tag kinds (3751950, 2807960, 730, 1172470) and the page of
 | `99999999-home-redirect.html` | `https://store.steampowered.com/` | Invalid ID: redirected to the home page (about 960 KB raw). Body reduced to the top-level containers. |
 | `synthetic-mature-first.html` | `https://store.steampowered.com/app/5072580/?l=english` | **Synthetic.** `5072580-ai-first.html` with the two blocks swapped. Four sampled apps with both blocks (5072580, 1938090, 4431800, 4461450) all served the AI block first. |
 | `synthetic-heading-in-description.html` | `https://store.steampowered.com/app/413150/?l=english` | **Synthetic.** `413150-no-block.html` with the heading text added inside `#game_area_description`; must not count as a disclosure. |
-| `synthetic-agecheck.html` | `https://store.steampowered.com/agecheck/app/1938090/` | **Synthetic.** The login skeleton retitled. From the capture location, no app redirected to `/agecheck/` cookie-less (1938090, 271590, 1174180, 782330, 1091500, 1245620 and 2050650 all served the full page), so the redirect could not be captured. |
 
 ## surfaces/
 

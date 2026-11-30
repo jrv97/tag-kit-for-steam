@@ -50,7 +50,11 @@ export function textCaseNotes(id: number): string {
 /** The verdicts read from a captured English app page, with the URL it was served from. */
 export function pageVerdicts(name: AppPageName, id: number): KindVerdicts {
   const doc = new DOMParser().parseFromString(APP_PAGES[name], "text/html");
-  return parseAppPage(doc, `https://store.steampowered.com/app/${String(id)}/?l=english`);
+  return parseAppPage(
+    doc,
+    `https://store.steampowered.com/app/${String(id)}/?l=english`,
+    appId(id),
+  );
 }
 
 /** The disclosed verdicts of every kind, in registry order. */
