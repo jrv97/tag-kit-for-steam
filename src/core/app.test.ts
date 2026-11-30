@@ -9,7 +9,7 @@ import { fake } from "../../tests/helpers/fakes";
 import { getItemsRequest, itemIds, requestFlags } from "../../tests/helpers/getitems";
 import { englishI18n } from "../../tests/helpers/i18n";
 import { writeSettings } from "../../tests/helpers/settings";
-import { detachHoverLayer, loadPage } from "../../tests/helpers/surfaces";
+import { detachHoverLayer, loadPage, pageTransition } from "../../tests/helpers/surfaces";
 import { T0 } from "../../tests/helpers/timer-clock";
 import { type App, start } from "./app";
 import type { CreatorRole } from "./creator";
@@ -597,13 +597,17 @@ describe("start on the search page", () => {
       expect(marks(DISCLOSED)).toBe(expected);
     });
 
-    it.each<[string, string, string]>([
-      ["game", ALLOW_KEY, String(DISCLOSED)],
-      ["developer", CREATOR_ALLOW_KEYS.developer, `c:${String(clan)}`],
+    const reload = () => app?.reloadIgnored();
+    const backFromCache = () => window.dispatchEvent(pageTransition("pageshow"));
+    it.each<[string, string, string, () => void]>([
+      ["game", ALLOW_KEY, String(DISCLOSED), reload],
+      ["developer", CREATOR_ALLOW_KEYS.developer, `c:${String(clan)}`, reload],
+      ["game, back from the bfcache,", ALLOW_KEY, String(DISCLOSED), backFromCache],
     ])("draws a chip again once the %s leaves its list and the lists reload", async (
       _name,
       key,
       entry,
+      trigger,
     ) => {
       const { store } = await startOnSearch({
         initial: ignoring("ai", [entry], key),
@@ -612,7 +616,7 @@ describe("start on the search page", () => {
       await expect.poll(() => marks(DISCLOSED)).toBe("iap pvp eula kernel");
 
       await store.remove([key]);
-      app?.reloadIgnored();
+      trigger();
       await expect.poll(() => marks(DISCLOSED)).toBe(ARC_KINDS);
     });
   });

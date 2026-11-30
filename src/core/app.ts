@@ -79,7 +79,8 @@ export interface AppDeps {
 export interface App extends PageProgress {
   /**
    * Reads the ignore lists again after a change elsewhere, such as the settings page, and draws
-   * again what they decide. The platform calls it; core does not watch storage.
+   * again what they decide. The platform calls it on a storage change; core calls it on a bfcache
+   * `pageshow`.
    */
   reloadIgnored(): void;
   /** Stops scanning and listening; what is drawn stays. */
@@ -285,25 +286,31 @@ export async function start(deps: AppDeps): Promise<App> {
     });
   }
 
-  // Only the latest reload applies, so a slow read never undoes a newer one
-  let reloads = 0;
   let stopped = false;
+  function reloadIgnored(): void {
+    void readIgnored(lists, logger)
+      .then((read) => {
+        if (!stopped && refillIgnored(ignored, read)) {
+          capsules.refresh();
+          appPage?.render();
+        }
+      })
+      .catch((problem: unknown) => {
+        logger.error(problem);
+      });
+  }
+  // A page back from the bfcache may have missed a list change while it slept
+  const view = doc.defaultView;
+  function onPageShow(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      reloadIgnored();
+    }
+  }
+  view?.addEventListener("pageshow", onPageShow);
 
   return {
     progress,
-    reloadIgnored() {
-      const reload = ++reloads;
-      void readIgnored(lists, logger)
-        .then((read) => {
-          if (!stopped && reload === reloads && refillIgnored(ignored, read)) {
-            capsules.refresh();
-            appPage?.render();
-          }
-        })
-        .catch((problem: unknown) => {
-          logger.error(problem);
-        });
-    },
+    reloadIgnored,
     recheck() {
       const due = [capsules.recheck(), appPage?.recheck()].filter((each) => each !== undefined);
       progress.recheck(due.flatMap((each) => each.games));
@@ -318,6 +325,7 @@ export async function start(deps: AppDeps): Promise<App> {
     },
     stop() {
       stopped = true;
+      view?.removeEventListener("pageshow", onPageShow);
       cancelHeld?.();
       held.length = 0;
       scanner.stop();
