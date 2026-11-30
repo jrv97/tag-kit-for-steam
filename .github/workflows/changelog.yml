@@ -1,6 +1,6 @@
 # Fails a pull request that changes src/ without a changie fragment, unless it carries the
-# no-changelog-fragment label. A separate workflow, so adding or removing the label reruns only
-# this gate and not the whole CI.
+# no-changelog-fragment label. A separate workflow, so a label event reruns only this gate and
+# not the whole CI.
 name: changelog
 
 on:
@@ -15,10 +15,7 @@ permissions: {}
 jobs:
   changelog-fragment:
     name: changelog fragment
-    # A label event reruns the gate only for the label the gate reads.
-    if: >-
-      !contains(fromJSON('["labeled", "unlabeled"]'), github.event.action) ||
-      github.event.label.name == 'no-changelog-fragment'
+    # Every label event runs the gate: a skipped job reports success to the required check.
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -33,3 +30,5 @@ jobs:
           version: 2026.11.12
           install_args: python
       - run: mise run changelog-gate
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
