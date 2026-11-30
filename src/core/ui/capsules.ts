@@ -360,14 +360,8 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     const draws: Draw[] = [];
     for (const record of batch) {
       const { host, allowed, badged } = record;
-      // The store reused the element for another game. Its record may watch the same boxes now.
+      // The store reused the element for another game after this answer was asked for.
       if (records.get(host.element) !== record) {
-        unsized.delete(record);
-        for (const box of [host.anchor, record.labels]) {
-          if (box !== undefined && watched.get(box) === record) {
-            unwatch(box);
-          }
-        }
         continue;
       }
       if (!host.element.isConnected) {
@@ -528,6 +522,12 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
       }
       const found: HostRecord[] = [];
       for (const host of batch.found) {
+        // A reused element lets go of the boxes the game it showed before watched.
+        const previous = records.get(host.element);
+        if (previous !== undefined) {
+          unsized.delete(previous);
+          unwatchHost(previous);
+        }
         const record: HostRecord = {
           host,
           verdicts: undefined,

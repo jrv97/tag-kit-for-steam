@@ -418,6 +418,16 @@ describe("createCapsuleUi", () => {
     expect(watched.size).toBe(0);
   });
 
+  it("stops watching a host's image box when the store reuses the host", async () => {
+    const id = make.appId();
+    const { ui, flush, watched } = setup(new Map([[id, AI]]));
+    const { found } = imageHost(id, TEXT_TIER);
+    ui.render({ found: [found], changed: [] });
+    await flush();
+    ui.render({ found: [{ ...found, appId: make.appId() }], changed: [] });
+    expect(watched.size).toBe(0);
+  });
+
   it("draws a changed host again from its known verdict, without a new detection", async () => {
     const id = make.appId();
     const { ui, detect, views, flush } = setup(new Map([[id, NOT_DISCLOSED]]));
