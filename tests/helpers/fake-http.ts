@@ -151,9 +151,21 @@ export function timedHttp(routes: readonly Route[], clock: Clock): TimedHttp {
   return { http, sent, inner };
 }
 
+export interface WithheldHttp extends Http {
+  /** Every requested URL, in order. */
+  readonly calls: readonly string[];
+}
+
 /** An `Http` that withholds every request, like a throttle behind an open breaker. */
-export function withheldHttp(): Http {
-  return { get: () => Promise.resolve({ kind: "withheld" }) };
+export function withheldHttp(): WithheldHttp {
+  const calls: string[] = [];
+  return {
+    calls,
+    get(url) {
+      calls.push(url);
+      return Promise.resolve({ kind: "withheld" });
+    },
+  };
 }
 
 interface FetchCall {
