@@ -1,0 +1,54 @@
+# Store listing copy in Spanish
+
+Spanish text for the fields the Chrome Web Store and AMO translate: name, summary, short description and detailed description. It follows [Store listing copy](listing.mdx) line for line, and a change to the English text changes this file in the same pull request. The Chrome Web Store compares each translation with the English listing and delays the review when they differ. Tag names use the words of Steam's Spanish store, as in `src/locales/es/messages.json`. The limits are those of the English listing.
+
+## Name
+
+Tag Kit para Steam
+
+Short name: Tag Kit
+
+## Summary (manifest description, 132 characters at most; this text is 127)
+
+The Chrome Web Store reads it from `ext_description` in `src/locales/es/messages.json`.
+
+Etiqueta juegos con lo que informa Steam: aviso de IA, antitrampas, DRM, Steam Deck, Préstamo familiar y más. No recopila nada.
+
+## Short description for AMO (250 characters at most; this text is 250)
+
+Etiqueta juegos de Steam con lo que informan Steam y sus desarrolladores: IA, antitrampas, DRM, cuenta y ALUF de terceros, JcJ, compras, acceso anticipado, Steam Deck, Steam Machine y préstamo familiar. Los muestra, atenúa u oculta. No recopila nada.
+
+## Detailed description
+
+Tag Kit para Steam etiqueta los productos de la tienda de Steam con lo que informan Steam y los desarrolladores: Información sobre contenido generado por IA, antitrampas a nivel de kernel y software antitrampas, DRM de terceros, cuenta de terceros, ALUF de terceros, JcJ, compras dentro de la aplicación, acceso anticipado, préstamo familiar y las valoraciones de Valve para Steam Deck y Steam Machine.
+
+Lee los datos de la propia tienda de Steam. No envía informes, no recopila nada y no tiene servidor propio.
+
+Qué hace:
+
+- Pone una etiqueta breve en las cápsulas y filas de la búsqueda, la lista de deseados, la portada, las páginas de etiquetas y categorías, las rebajas, las páginas de desarrolladores, las de paquetes y las sugerencias de búsqueda. Al pasar el ratón por una etiqueta, o al enfocarla con el teclado, se abre una tarjeta con cada etiqueta en las palabras de Steam y su fuente.
+- Añade la sección "Etiquetas de Tag Kit para este producto" en la página de un juego, y un banner que cita palabra por palabra la información sobre IA del desarrollador.
+- Permite ajustar cada etiqueta por separado: activarla o no, su insignia, su entrada en el banner y un filtro de lista (Mostrar, Atenuar u Ocultar).
+- Cuenta los resultados que ocultó en la búsqueda y permite mostrarlos en esa página.
+- Permite ignorar un juego, un desarrollador o un distribuidor, para una etiqueta o para todas. Ignorar un juego cubre también su contenido descargable.
+- Permite reordenar las etiquetas arrastrándolas, escribir el texto de cada etiqueta y elegir los colores de las insignias.
+- Exporta e importa la configuración.
+- Está en inglés y en español.
+
+Qué significa cada etiqueta, en las palabras de Steam:
+
+- Información sobre contenido generado por IA: el desarrollador informó del uso de IA generativa. La etiqueta dice "IA".
+- Antitrampas a nivel de kernel y software antitrampas: el juego indica ese tipo de antitrampas.
+- DRM de terceros, cuenta de terceros y ALUF de terceros: el juego indica ese requisito.
+- JcJ y compras dentro de la aplicación: Steam los indica entre las características del juego. Ambas etiquetas empiezan desactivadas.
+- Steam Deck y Steam Machine: Valve valoró el juego como Verificado, Jugable o No compatible en ese dispositivo. Ambas etiquetas empiezan desactivadas, y se elige qué valoraciones etiquetar, al principio No compatible. Un juego que Valve no ha valorado no recibe etiqueta.
+- Préstamo familiar: Steam indica el préstamo familiar entre las características del juego, que calcula Valve. En un juego de pago cuya lista no lo incluye, la etiqueta dice "Sin préstamo familiar" y la tarjeta dice "Según las características que Steam indica para este juego". Los juegos gratuitos y los productos que no son juegos no muestran nada. Esta etiqueta empieza desactivada, y se elige cuál de las dos etiquetar, al principio "Sin préstamo familiar".
+- Acceso anticipado: el desarrollador marcó el estado de lanzamiento del juego como acceso anticipado, y Steam señala el juego. La etiqueta dice "Acceso anticipado", y la tarjeta muestra la nota del desarrollador, la fecha de lanzamiento y, en la página del propio juego, la fecha de la última publicación de actualización. Esta etiqueta empieza activada, sin entrada en el banner.
+
+La etiqueta de IA la declara el propio desarrollador y no dice cuánta IA usa un juego. Un juego sin etiqueta puede incluir IA igualmente: puede que el desarrollador no haya informado de nada, y Steam puede no tener la información de todos los productos.
+
+Privacidad: no se recopila nada. Para comprobar los productos de la página que se está viendo, sus ID de aplicación van a los servidores de Valve que ya usa el navegador (api.steampowered.com y store.steampowered.com), sin cookies. Los resultados y la configuración se quedan en el navegador. La política completa está en https://github.com/jrv97/tag-kit-for-steam/blob/main/PRIVACY.md
+
+Código abierto (MIT). Código y pasos de compilación: https://github.com/jrv97/tag-kit-for-steam
+
+Tag Kit para Steam es un proyecto independiente. No está afiliado, respaldado ni patrocinado por Valve Corporation. Steam y el logotipo de Steam son marcas comerciales de Valve Corporation.
