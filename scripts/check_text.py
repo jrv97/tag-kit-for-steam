@@ -1,6 +1,6 @@
 """Check repo text hygiene (AGENTS.md rules 8 and 15).
 
-- Every text file is ASCII, except non-English message catalogs.
+- Every text file is ASCII, except non-English message catalogs and store listings.
 - No "--" used as a dash in Markdown or MDX prose (code spans and fences are skipped).
 - Lines are at most 100 columns in files whose formatter cannot wrap them all (shell has no
   width option; long strings and comments survive the others). Markdown, MDX, message catalogs
@@ -34,6 +34,7 @@ WIDTH_SUFFIXES = {
     ".json",
 }
 CATALOG = re.compile(r"(^|/)locales/(?P<lang>[^/]+)/(messages|userscript)\.json$")
+LISTING = re.compile(r"^docs/store/listing\.(?P<lang>[a-z]{2}(-[A-Z]{2})?)\.mdx$")
 DASH = re.compile(r"(?:^|\s)--(?:\s|$)")
 INLINE_CODE = re.compile(r"`[^`]*`")
 
@@ -47,8 +48,8 @@ def skipped(path: str) -> bool:
     )
 
 
-def non_english_catalog(path: str) -> bool:
-    match = CATALOG.search(path)
+def non_english(path: str) -> bool:
+    match = CATALOG.search(path) or LISTING.match(path)
     return match is not None and match.group("lang") != "en"
 
 
@@ -71,7 +72,7 @@ def check(path: str) -> list[str]:
         return []
     problems: list[str] = []
     suffix = PurePosixPath(path).suffix.lower()
-    if not non_english_catalog(path):
+    if not non_english(path):
         for number, raw_line in enumerate(raw.split(b"\n"), start=1):
             column = next((i for i, byte in enumerate(raw_line) if byte > 0x7F), None)
             if column is not None:

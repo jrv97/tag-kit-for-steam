@@ -1,0 +1,49 @@
+---
+status: accepted
+date: 2026-11-30
+decision-makers: Jorge Rodriguez de la Vega
+---
+
+# Keep translated store listings in the repo
+
+## Context and problem statement
+
+The Chrome Web Store keeps a listing per language: name, summary and detailed description. The summary comes from the manifest, and both catalogs carry it. The Spanish detailed description lived only in the store dashboard. On 2026-11-30 the store flagged it as "Mismatching metadata" against the English one and delayed the review of release 2026.11.30. `docs/store/listing.mdx` held only the English text, and rule 8 keeps repo text ASCII outside non-English catalogs, which rules out Spanish copy with its accents. Where does the Spanish listing live?
+
+## Decision drivers
+
+- A change to the English listing reaches the Spanish one in the same pull request.
+- The Spanish copy is pasted into the store as written, accents included.
+- The tags keep Steam's Spanish words, as the catalog does.
+
+## Considered options
+
+1. One file per language, `docs/store/listing.<lang>.mdx`, exempt from the ASCII check like a non-English catalog (chosen).
+2. A Spanish section in `listing.mdx`, with the whole file exempt from the ASCII check.
+3. Spanish copy without accents in `listing.mdx`.
+4. The Spanish listing stays in the dashboard only.
+
+## Decision outcome
+
+Chosen option 1. `docs/store/listing.es.mdx` holds the fields the stores translate. `listing.mdx` keeps the English text and the fields that take no translation, and links the Spanish file. `scripts/check_text.py` skips the ASCII check for `docs/store/listing.<lang>.mdx` when the language is not English, and rule 8 names the exception.
+
+### Consequences
+
+- Good: a pull request that changes the English listing shows the Spanish file beside it, and a review catches one changed alone.
+- Good: the English file stays under the ASCII check.
+- Bad: nothing checks that the two files say the same thing. The review does.
+
+## Pros and cons of the options
+
+### 2. A Spanish section in `listing.mdx`
+
+- Good: one file to read.
+- Bad: the exemption covers the English text too, and a stray non-ASCII byte there passes.
+
+### 3. Spanish without accents
+
+- Bad: the text needs fixing by hand before each paste, and the store shows misspelled Spanish when it is pasted as is.
+
+### 4. The dashboard only
+
+- Bad: the copy drifts from the English text with no trace, which is what delayed the review.
