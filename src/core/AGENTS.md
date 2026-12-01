@@ -93,7 +93,7 @@ Every attribute core writes on a store node starts with `data-tks-`. The scheme 
 
 A host with several kinds takes the strongest filter without a rule for it: a hidden host ignores a dim, and a host that cannot hide dims for either mode. A kind the game is ignored for is left out of `data-tks-kinds` and gets no chip, so it counts as absent. For a DLC or a demo, "ignored for the game" includes its base or full game, and a game follows its developers and publishers: see "What an app is related to" below.
 
-The power switch ends the store page run and later starts a fresh one on the same page ([ADR 0036](../../docs/adr/0036-one-power-switch-for-store-pages.mdx)). Each part's `stop()` takes off the page every node and mark it wrote and drops its observers and timers, so a new mark or node needs its removal in the `stop()` of the part that writes it. The e2e power test fails on a node or a `data-tks-` mark left behind.
+The power switch ends the store page run and later starts a fresh one on the same page ([ADR 0036](../../docs/adr/0036-one-power-switch-for-store-pages.mdx)). The scanner's `stop()` clears every host it marked: the host marks, the anchor marks and the chips inside. Each other part's `stop()` takes off what it drew outside the hosts (banner, tag section, package summary, notice, hover card, root attributes) and drops its observers and timers. A new mark or node outside a host needs its removal in the `stop()` of the part that writes it. The e2e power test fails on a node or a `data-tks-` mark left behind.
 
 ### What an app is related to
 
