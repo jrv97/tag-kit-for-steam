@@ -1,5 +1,4 @@
-import { type Delay, timeout } from "../detect/retry";
-import { animationFrame, detach, pageTransitions } from "../dom";
+import { animationFrame, type Delay, detach, pageTransitions, timeout } from "../dom";
 import { KINDS } from "../kinds/registry";
 import type { MessageCatalog } from "../ports";
 import { HOST_FAILED, HOST_HIDEABLE, HOST_KINDS } from "../scan/marks";

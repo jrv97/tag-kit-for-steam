@@ -1,4 +1,5 @@
-"""Shared helpers for the scripts in this folder: repository paths, tool runs, Git, failures."""
+"""Shared helpers for the scripts in this folder: repository paths, tool runs, Git, failures and
+the GetItems request URL."""
 
 import base64
 import json

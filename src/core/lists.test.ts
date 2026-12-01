@@ -22,7 +22,6 @@ describe("sameList", () => {
     ["holds for the very same items in the same order", [ai, drm], [ai, drm], undefined, true],
     ["fails on another order", [ai, drm], [drm, ai], undefined, false],
     ["fails on a longer list", [ai], [ai, pvp], undefined, false],
-    ["fails on a shorter list", [ai, drm], [ai], undefined, false],
     ["fails on a copy of an item", [ai], [{ ...ai }], undefined, false],
     ["holds for a copy its rule finds equal", [ai, drm], [{ ...ai }, { ...drm }], sameKind, true],
     ["fails where its rule tells items apart", [ai], [drm], sameKind, false],

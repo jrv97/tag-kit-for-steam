@@ -3,6 +3,7 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { mountForm } from "../../../tests/helpers/settings-form";
+import { nextTask } from "../../../tests/helpers/tasks";
 import { encodeVerdicts } from "../cache/stored";
 import type { BareMessageKey } from "../i18n/t";
 import type { JsonValue } from "../json";
@@ -20,12 +21,6 @@ function entry(state: Parameters<typeof make.verdicts.uniform>[0]): readonly [st
 }
 
 /** Lets every promise the last action started settle. */
-function settle(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 /** Two answered games, one Steam never asked about a section for and two with no answer. */
 const ENTRIES = [
   entry("disclosed"),
@@ -44,7 +39,7 @@ const OTHERS: readonly (readonly [string, JsonValue])[] = [
 async function setup(entries: readonly (readonly [string, JsonValue])[] = ENTRIES) {
   const store = fake.countingStore(fake.store(new Map([...entries, ...OTHERS])));
   const { root } = await mountForm({ store });
-  await settle();
+  await nextTask();
   const card = root.querySelector('[aria-labelledby$="-lookups"]');
   const text = (selector: string): string | undefined => {
     const node = card?.querySelector(selector);
@@ -55,7 +50,7 @@ async function setup(entries: readonly (readonly [string, JsonValue])[] = ENTRIE
       each.textContent === i18n.t(key)
     );
     button?.click();
-    await settle();
+    await nextTask();
   };
   return { store, card, text, click };
 }

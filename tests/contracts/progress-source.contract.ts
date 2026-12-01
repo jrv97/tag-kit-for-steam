@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LoadProgress, ProgressSource } from "../../src/core/progress";
 import { make } from "../helpers/factory";
+import { nextTask } from "../helpers/tasks";
 
 /** A `ProgressSource` over a store page the test opens and drives by hand. */
 export interface ProgressSourceHarness {
@@ -14,12 +15,6 @@ export interface ProgressSourceHarness {
 }
 
 /** Lets pending promises and zero-delay timers settle. */
-function settled(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 /**
  * The behavior every `ProgressSource` must have (src/core/AGENTS.md, "The contract-test rule"):
  * the load strip reads the same progress and sends the same recheck whatever stands behind it.
@@ -37,7 +32,7 @@ export function progressSourceContract(name: string, harness: () => ProgressSour
     it("hears the open page's progress as it changes", async () => {
       const { open, send, heard } = listening();
       open(true);
-      await settled();
+      await nextTask();
       const sent = make.progress();
       send(sent);
       expect(heard.at(-1)).toStrictEqual(sent);
@@ -46,7 +41,7 @@ export function progressSourceContract(name: string, harness: () => ProgressSour
     it("hears no store page when none answers", async () => {
       const { open, heard } = listening();
       open(false);
-      await settled();
+      await nextTask();
       expect(heard).toStrictEqual([undefined]);
     });
 
@@ -54,7 +49,7 @@ export function progressSourceContract(name: string, harness: () => ProgressSour
       const { open, send, heard, unsubscribe } = listening();
       unsubscribe();
       open(true);
-      await settled();
+      await nextTask();
       send(make.progress());
       expect(heard).toStrictEqual([]);
     });
@@ -65,9 +60,9 @@ export function progressSourceContract(name: string, harness: () => ProgressSour
     ])("%s", async (_name, page, expected) => {
       const { source, open, rechecks } = listening();
       open(page);
-      await settled();
+      await nextTask();
       source.recheck();
-      await settled();
+      await nextTask();
       expect(rechecks()).toBe(expected);
     });
   });

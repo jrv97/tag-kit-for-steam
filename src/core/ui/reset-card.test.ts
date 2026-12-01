@@ -3,6 +3,7 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { mountForm } from "../../../tests/helpers/settings-form";
+import { nextTask } from "../../../tests/helpers/tasks";
 import { CREATOR_ROLES } from "../creator";
 import type { BareMessageKey } from "../i18n/t";
 import { createIgnoreLists } from "../ignored";
@@ -15,12 +16,6 @@ import { FIELD_ERROR } from "./element";
 const i18n = englishI18n();
 
 /** Lets every promise the last action started settle. */
-function settle(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 /** Every scope empty, as a list reads after Stop ignoring everything. */
 const NOTHING = perScope(() => new Map());
 
@@ -55,7 +50,7 @@ async function setup() {
   };
   const click = async (key: BareMessageKey): Promise<void> => {
     button(key).click();
-    await settle();
+    await nextTask();
   };
   /** The texts of the card's nodes that `selector` matches and no hidden parent holds. */
   const shown = (selector: string): readonly string[] =>

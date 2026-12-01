@@ -3,17 +3,12 @@ import { progressSourceContract } from "../../../tests/contracts/progress-source
 import { make } from "../../../tests/helpers/factory";
 import type { FakeTabPort } from "../../../tests/helpers/fake-progress";
 import { fake } from "../../../tests/helpers/fakes";
+import { nextTask } from "../../../tests/helpers/tasks";
 import type { LoadProgress } from "../../core/progress";
 import { RECHECK_MESSAGE, type TabPort } from "./progress-port";
 import { tabProgress } from "./tab-progress";
 
 /** Lets a pending connection settle. */
-function settled(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 progressSourceContract("tabProgress", () => {
   const port = fake.tabPort();
   let reach = (_port: TabPort | undefined): void => undefined;
@@ -57,7 +52,7 @@ describe("tabProgress", () => {
     const port = fake.tabPort();
     const heard: (LoadProgress | undefined)[] = [];
     tabProgress(() => connect(port)).subscribe((each) => heard.push(each));
-    await settled();
+    await nextTask();
     act(port);
     expect(heard).toStrictEqual(expected);
   });
@@ -75,7 +70,7 @@ describe("tabProgress", () => {
     const port = fake.tabPort();
     const heard: (LoadProgress | undefined)[] = [];
     tabProgress(() => reach(port)).subscribe((each) => heard.push(each));
-    await settled();
+    await nextTask();
     port.receive(message);
     expect(heard).toStrictEqual(expected);
   });
@@ -83,7 +78,7 @@ describe("tabProgress", () => {
   it("closes the port when the strip stops listening", async () => {
     const port = fake.tabPort();
     const unsubscribe = tabProgress(() => Promise.resolve(port)).subscribe(() => undefined);
-    await settled();
+    await nextTask();
     unsubscribe();
     expect(port.closed).toBe(true);
   });

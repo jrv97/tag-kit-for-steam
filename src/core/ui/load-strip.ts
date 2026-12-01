@@ -1,4 +1,4 @@
-import { type Delay, timeout } from "../detect/retry";
+import { type Delay, timeout } from "../dom";
 import { intlLocale } from "../i18n/intl";
 import type { MessageCatalog } from "../ports";
 import type { LoadProgress, ProgressSource } from "../progress";

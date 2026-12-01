@@ -1,6 +1,6 @@
 import { failedForGood } from "../cache/ttl";
-import { createTransientRetry, type Delay } from "../detect/retry";
-import { animationFrame, type FramePhases, framePhases, pageTransitions } from "../dom";
+import { createTransientRetry } from "../detect/retry";
+import { animationFrame, type Delay, type FramePhases, framePhases, pageTransitions } from "../dom";
 import type { KindId } from "../kinds/id";
 import { KINDS, perKind } from "../kinds/registry";
 import { type KindVerdicts, recheckIds, type Relations, UNKNOWN_KINDS } from "../kinds/verdicts";

@@ -9,9 +9,8 @@ import { createChainDetector } from "./detect/chain";
 import { createDedupingDetector } from "./detect/dedupe";
 import { createFullGameDetector } from "./detect/full-game";
 import { createGetItemsDetector } from "./detect/getitems";
-import { timeout } from "./detect/retry";
 import { createThrottledHttp } from "./detect/throttle";
-import { animationFrame, framePhases } from "./dom";
+import { animationFrame, framePhases, timeout } from "./dom";
 import type { Catalogs } from "./i18n/catalog";
 import {
   DEFAULT_STEAM_LANGUAGE,

@@ -6,7 +6,7 @@ describe("dateFormat", () => {
   it.each([
     ["pt_BR", "pt-BR"],
     ["xx", DEFAULT_LOCALE],
-  ])("formats %s dates in %s, as messages format their numbers", (locale, tag) => {
+  ])("formats %s dates in %s, English when Intl lacks the locale", (locale, tag) => {
     expect(dateFormat(locale).resolvedOptions().locale).toBe(tag);
   });
 });

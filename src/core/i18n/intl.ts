@@ -5,7 +5,10 @@ export function languageTag(locale: string): string {
   return locale.replaceAll("_", "-");
 }
 
-/** The tag `Intl` formats a catalog locale with: its own when `Intl` has it, else English. */
+/**
+ * The tag `Intl` formats a catalog locale with: its own when `Intl` has it, else English. Plural
+ * rules stand in for every `Intl` service, since browsers ship one set of locale data for all.
+ */
 export function intlLocale(locale: string): string {
   const tag = languageTag(locale);
   return Intl.PluralRules.supportedLocalesOf(tag).length > 0 ? tag : DEFAULT_LOCALE;

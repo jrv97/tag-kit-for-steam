@@ -37,6 +37,7 @@ export interface ActionButtons<A extends string> {
   readonly actionOf: (target: EventTarget | null) => A | undefined;
 }
 
+/** The buttons of a card whose actions are `actions`, named in `attribute`. */
 export function actionButtons<A extends string>(
   doc: Document,
   i18n: MessageCatalog,

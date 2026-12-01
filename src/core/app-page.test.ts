@@ -13,6 +13,7 @@ import { englishI18n } from "../../tests/helpers/i18n";
 import { writeSettings } from "../../tests/helpers/settings";
 import { readKey } from "../../tests/helpers/store-read";
 import { loadPage } from "../../tests/helpers/surfaces";
+import { nextTask } from "../../tests/helpers/tasks";
 import { T0 } from "../../tests/helpers/timer-clock";
 import { type App, start } from "./app";
 import { type AppPage, startAppPage } from "./app-page";
@@ -403,13 +404,12 @@ describe("startAppPage", () => {
     });
     return { page, progress, sink };
   }
-  const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
   const MALFORMED = make.verdicts.uniform("malformed");
   const GAME = make.appId();
 
   it("counts its game as unknown and logs it when the lookup fails", async () => {
     const { page, progress, sink } = startOver(fake.rejectingDetector());
-    await settled();
+    await nextTask();
     page.stop();
     expect(progress.snapshot()).toStrictEqual({ total: 1, answered: 1, unknown: 1, failed: 1 });
     expect(sink.error).toHaveBeenCalledOnce();
@@ -452,7 +452,7 @@ describe("startAppPage", () => {
     }, {}],
   ])("takes to recheck %s", async (_name, answer, arrange, expected) => {
     const { page } = startOver(fake.turnDetector([answer]));
-    await settled();
+    await nextTask();
     arrange(page);
     const taken = page.recheck();
     page.stop();
@@ -466,9 +466,9 @@ describe("startAppPage", () => {
   it("looks its game up once more for a taken recheck", async () => {
     const detector = fake.turnDetector([MALFORMED, make.verdicts.full()]);
     const { page, progress } = startOver(detector);
-    await settled();
+    await nextTask();
     page.recheck()?.lookUp();
-    await settled();
+    await nextTask();
     page.stop();
     expect(detector.calls).toHaveLength(2);
     expect(progress.snapshot()).toStrictEqual({ total: 1, answered: 1, unknown: 0, failed: 0 });

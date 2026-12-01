@@ -1,5 +1,4 @@
-import { type Delay, timeout } from "../detect/retry";
-import { animationFrame, detach, isClipped } from "../dom";
+import { animationFrame, type Delay, detach, isClipped, timeout } from "../dom";
 import { dateFormat } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
 import { KIND_BY_ID } from "../kinds/registry";
@@ -168,6 +167,7 @@ export function createHoverCard(
   options: HoverCardOptions = {},
 ): HoverCard {
   const view = doc.defaultView;
+  // A document without a window never opens the card
   const delay = options.delay ?? (view === null ? () => () => undefined : timeout);
   const overflows = options.overflows ?? isClipped;
   const frame = options.frame ?? animationFrame(doc);

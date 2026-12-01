@@ -69,7 +69,7 @@ const ALLOW_MOVE: Move = { from: LEGACY_ALLOW_KEY, to: ALLOW_KEY, convert: allow
 
 const MOVES: readonly Move[] = [SETTINGS_MOVE, ALLOW_MOVE];
 
-/** Whether a stored v2 value is usable: an object, of which readers take every valid field. */
+/** Whether the v2 value under `key` is usable: an object whose valid fields readers take. */
 async function usableValue(store: KeyValueStore, key: string): Promise<boolean> {
   return isPlainObject((await store.get([key])).get(key));
 }

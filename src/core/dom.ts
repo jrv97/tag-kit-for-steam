@@ -7,6 +7,17 @@ export function detach(node: ChildNode | undefined): void {
   node?.parentNode?.removeChild(node);
 }
 
+/** Runs a callback after a delay and returns its cancel. */
+export type Delay = (callback: () => void, ms: number) => () => void;
+
+/** The `Delay` over `setTimeout`. */
+export function timeout(callback: () => void, ms: number): () => void {
+  const id = setTimeout(callback, ms);
+  return () => {
+    clearTimeout(id);
+  };
+}
+
 /** Schedules a callback for the next animation frame, or runs it now in a document without one. */
 export function animationFrame(doc: Document): (callback: () => void) => void {
   return (callback) => {
