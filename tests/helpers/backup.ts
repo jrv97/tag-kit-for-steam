@@ -1,3 +1,4 @@
+import type { RestoreReport } from "../../src/core/backup/backup";
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupContents } from "../../src/core/backup/format";
 import type { CreatorKey } from "../../src/core/creator";
 import type { PickedFile } from "../../src/core/ports";
@@ -6,7 +7,14 @@ import { DEFAULT_SETTINGS } from "../../src/core/settings/settings";
 import sampleConfig from "../fixtures/backup/sample-config.json?raw";
 import { appId } from "./app-ids";
 import { keyOf } from "./creators";
-import { freshAppId, freshClanId, freshCreator, freshName, freshTime } from "./sequence";
+import {
+  freshAppId,
+  freshClanId,
+  freshCount,
+  freshCreator,
+  freshName,
+  freshTime,
+} from "./sequence";
 
 /** A full backup of every kind, kept current; load it to try the settings by hand. */
 export const SAMPLE_CONFIG = sampleConfig;
@@ -72,6 +80,11 @@ export function backupText(overrides: Readonly<Record<string, unknown>> = {}): s
     ignored: {},
     ...overrides,
   });
+}
+
+/** What a restore reports, with fresh counts; overrides win. */
+export function restoreReport(overrides: Partial<RestoreReport> = {}): RestoreReport {
+  return { added: freshCount(), skipped: freshCount(), ...overrides };
 }
 
 /** A file the person picked; `size` defaults to the byte length of the text. */

@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { type RestoreReport, RestoreReportSchema } from "../../core/backup/backup";
 import { readSettingsI18n } from "../../core/i18n/settings-i18n";
 import type { BareMessageKey, I18n } from "../../core/i18n/t";
 import { createIgnoreLists } from "../../core/ignored";
@@ -109,6 +110,10 @@ async function main(): Promise<void> {
   fillText(document, i18n);
 
   const initialTab = page ? parseTabHash(location.hash) : undefined;
+  // A restore that changes the language reloads the page; its report rides in the history entry.
+  const kept = v.safeParse(RestoreReportSchema, history.state);
+  history.replaceState(null, "");
+  let restoring: RestoreReport | undefined;
   const optionsUrl = extensionUrl(OPTIONS_PAGE);
   const form = await mountSettingsForm(document.body, {
     i18n,
@@ -127,7 +132,14 @@ async function main(): Promise<void> {
     // A file chooser can close the toolbar popup before the file arrives, so backup is page only
     ...(page
       ? {
-        backup: { files: createFileTransfer(document.body), clock },
+        backup: {
+          files: createFileTransfer(document.body),
+          clock,
+          ...(kept.success ? { restored: kept.output } : {}),
+          onRestoring: (report) => {
+            restoring = report;
+          },
+        },
         store,
         goBack: createGoBack({
           tabs: browserTabs,
@@ -151,6 +163,7 @@ async function main(): Promise<void> {
   // The page's own copy follows a new language on the next load; reload now.
   settings.subscribe((value) => {
     if (parseSettings(value).locale !== setting) {
+      history.replaceState(restoring ?? null, "");
       location.reload();
     }
   });

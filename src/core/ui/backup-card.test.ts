@@ -3,6 +3,7 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { nextTask } from "../../../tests/helpers/tasks";
+import type { RestoreReport } from "../backup/backup";
 import { BACKUP_VERSION, encodeBackup, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
 import type { BareMessageKey } from "../i18n/t";
 import { createIgnoreLists } from "../ignored";
@@ -10,7 +11,7 @@ import type { PickedFile } from "../ports";
 import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
 import { createSettingsSource } from "../settings/settings-source";
 import { FIELD_ERROR } from "./element";
-import { mountSettingsForm } from "./settings-form";
+import { mountSettingsForm, type SettingsFormDeps } from "./settings-form";
 import { createUiState } from "./ui-state";
 
 const i18n = englishI18n();
@@ -22,8 +23,11 @@ type Games = NonNullable<Parameters<typeof make.allow.games>[0]>;
 /** One fresh row of an ignored games list. */
 const game = () => [make.appId(), make.text.name(), make.time()] as const;
 
+/** The page's side of a restore report that it keeps across a reload. */
+type KeptReport = Pick<NonNullable<SettingsFormDeps["backup"]>, "restored" | "onRestoring">;
+
 /** The full page form over one store, with a fake file transfer and these games ignored. */
-async function setup(games: Games = {}) {
+async function setup(games: Games = {}, kept: KeptReport = {}) {
   const store = fake.countingStore(fake.store());
   const clock = fake.clock(make.backup.time);
   const settings = createSettingsSource(store);
@@ -40,7 +44,7 @@ async function setup(games: Games = {}) {
     context: "page",
     layout: "tabs",
     locales: ["en"],
-    backup: { files, clock },
+    backup: { files, clock, ...kept },
   });
   const button = (key: BareMessageKey): HTMLButtonElement => {
     const found = [...root.querySelectorAll("button")].find((each) =>
@@ -68,7 +72,7 @@ async function setup(games: Games = {}) {
     await nextTask();
   };
   const stored = async () => parseSettings(await settings.read());
-  return { root, store, files, lists, card, button, shown, pick, click, stored };
+  return { root, store, settings, files, lists, card, button, shown, pick, click, stored };
 }
 
 type Card = Awaited<ReturnType<typeof setup>>;
@@ -216,6 +220,34 @@ describe("confirming a restore", () => {
       [
         i18n.plural("notice_backup_restored", 0),
         i18n.plural("notice_backup_skipped", broken.length),
+      ].join(" "),
+    );
+  });
+
+  it("holds its report for the page while the restored settings land", async () => {
+    let holding: RestoreReport | undefined;
+    const atSettings: (RestoreReport | undefined)[] = [];
+    const { settings, pick, click } = await setup({}, {
+      onRestoring: (report) => {
+        holding = report;
+      },
+    });
+    settings.subscribe(() => {
+      atSettings.push(holding);
+    });
+    await pick(backupFile({ all: [game()] }));
+    await click("options_backup_confirm");
+    expect(atSettings).toStrictEqual([make.backup.report({ added: 1, skipped: 0 })]);
+    expect(holding).toBeUndefined();
+  });
+
+  it("shows the report the page kept across its reload", async () => {
+    const report = make.backup.report();
+    const { shown } = await setup({}, { restored: report });
+    expect(shown(".tks-card-status")).toBe(
+      [
+        i18n.plural("notice_backup_restored", report.added),
+        i18n.plural("notice_backup_skipped", report.skipped),
       ].join(" "),
     );
   });

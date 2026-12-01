@@ -17,7 +17,7 @@ import {
 } from "../kinds/kind-settings";
 import { sameOrder } from "../kinds/order";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
-import type { Clock, FileTransfer, KeyValueStore, MessageCatalog } from "../ports";
+import type { KeyValueStore, MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
 import { ALLOW_ALL, type AllowScope, parseGameKey } from "../settings/allow-data";
 import {
@@ -39,7 +39,7 @@ import {
   SCOPE_ATTRIBUTE,
 } from "./allow-view";
 import { announce, liveRegion } from "./announce";
-import { createBackupCard } from "./backup-card";
+import { type BackupCardDeps, createBackupCard } from "./backup-card";
 import { ownText } from "./badge";
 import { type ActionCard, cardButton } from "./card-parts";
 import { createChipFields } from "./chip-fields";
@@ -121,11 +121,11 @@ export interface SettingsFormDeps {
   readonly progress?: ProgressSource;
 }
 
-/** The download and file chooser of the Backup card, and the clock that dates a backup. */
-interface BackupFormDeps {
-  readonly files: FileTransfer;
-  readonly clock: Clock;
-}
+/**
+ * The download and file chooser of the Backup card, the clock that dates a backup, and the
+ * restore report a page keeps across its reload.
+ */
+type BackupFormDeps = Pick<BackupCardDeps, "files" | "clock" | "restored" | "onRestoring">;
 
 export interface SettingsForm {
   /** Reads the ignore lists again, after another tab changed one. */
