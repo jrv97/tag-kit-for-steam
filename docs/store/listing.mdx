@@ -1,8 +1,8 @@
 # Store listing copy
 
-Source text for the Chrome Web Store and addons.mozilla.org (AMO) listings of "Tag Kit for Steam" (short name "Tag Kit"). This file holds the English listing and the fields that take no translation. [Store listing copy in Spanish](listing.es.mdx) holds the Spanish name, summary, short description and detailed description, and changes with this file. The userscript's Greasy Fork listing (https://greasyfork.org/en/scripts/604708-tag-kit-for-steam) takes its name and summary from the `@name` and `@description` in the userscript header, which come from the same message catalog as the manifests.
+Source text for the Chrome Web Store and addons.mozilla.org (AMO) listings of "Tag Kit for Steam" (short name "Tag Kit"). This file holds the English listing and the fields that take no translation. [Store listing copy in Spanish](listing.es.mdx) holds the Spanish name, summary, short description, detailed description and screenshot captions, and changes with this file. The userscript's Greasy Fork listing (https://greasyfork.org/en/scripts/604708-tag-kit-for-steam) takes its name and summary from the `@name` and `@description` in the userscript header, which come from the same message catalog as the manifests.
 
-This copy describes the release that includes pull requests 85 to 91: the Family Sharing tag, the tag order, the chip text and colors, and the settings tabs. All of them are merged on main as of 2026-10-27, and no earlier release matches it.
+This copy describes release 2026.11.30, the first with capsule chips in the style of the store's deal labels.
 
 Wording follows the project's semantics rule: the AI chip says "AI" and the card gives the developer's own words, since developers report their AI use themselves.
 
@@ -30,10 +30,11 @@ It reads Steam's own store data. It sends no reports, collects nothing and has n
 
 What it does:
 
-- Puts a short chip on capsules and rows in search, wishlist, home, tag and category hubs, sale pages, developer pages, package pages and search suggestions. Hovering a chip, or focusing it with the keyboard, opens a card with each tag in Steam's own words and its source.
+- Puts a short chip on capsules and rows in search, wishlist, home, tag and category hubs, sale pages, developer pages, package pages and search suggestions, and at the end of Steam's own hover card for a game. Hovering a chip, or focusing it with the keyboard, opens a card with each tag in Steam's own words and its source.
 - Adds a section "Tag Kit tags for this product" on a game's page, and a banner that quotes the developer's AI disclosure word for word.
 - Lets you set each tag on its own: on or off, the badge, its entry in the banner and a list filter (Show, Dim or Hide).
 - Counts the results it hid in search and lets you reveal them on that page.
+- Shows in the toolbar popup how many games on the open store page have their tags loaded.
 - Lets you ignore a game, a developer or a publisher, for one tag or for all tags. Ignoring a game also covers its DLC.
 - Lets you reorder the tags by drag and drop, word your own chip text and pick badge colors.
 - Exports and imports your settings.
@@ -94,19 +95,20 @@ The extension requests no host permissions and makes no network request other th
 
 ## Screenshots
 
-`docs/store/screenshots/` holds the listing screenshots, 1280 x 800 PNG, in upload order. The Chrome Web Store takes the first five; AMO takes all nine, each with the caption below. `mise run screenshots` takes them again from `docs/store/sample-config.json`; the runbook is [Store screenshots](screenshots.mdx).
+`docs/store/screenshots/` holds the listing screenshots, 1280 x 800 PNG, in upload order. The Chrome Web Store takes the first five; AMO takes all ten, each with the caption below. [Store listing copy in Spanish](listing.es.mdx) holds the Spanish captions. `mise run screenshots` takes them again from `docs/store/sample-config.json`; the runbook is [Store screenshots](screenshots.mdx).
 
-| File              | AMO caption                                                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `01-search.png`   | Search results with a chip for each tag Steam lists for a game. Dimmed games fade, and the panel on a chip gives Steam's words and the developer's own. |
-| `02-app.png`      | A game's page: the tag row under Steam's tags, and the banner above the purchase box with the developer's note in their own words.                      |
-| `03-home.png`     | The store home with chips on game images, and the toolbar popup with Show, Dim and Hide for each tag.                                                   |
-| `04-settings.png` | Settings, General tab: the tag order decides which tags fit on small game images and rows.                                                              |
-| `05-tag.png`      | A tag's own settings: which values to tag, the badge and banner switches, your own chip text and a preview.                                             |
-| `06-queue.png`    | The discovery queue with chips beside each game it shows.                                                                                               |
-| `07-wishlist.png` | The wishlist with chips after each game's name; dimmed games fade.                                                                                      |
-| `08-calendar.png` | The store home's personal calendar and recommendations with chips on game images.                                                                       |
-| `09-deck.png`     | The store home's Steam Deck, wishlist and DLC rows with chips on game images.                                                                           |
+| File              | AMO caption                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-search.png`   | Search results with a chip for each tag Steam lists for a game. Dimmed games fade, and the panel on a chip gives Steam's words and the developer's own.     |
+| `02-app.png`      | A game's page: the tag row under Steam's tags, and the banner with the developer's note in their own words.                                                 |
+| `03-home.png`     | The store home with chips on game images, and the toolbar popup with how many games on the page have their tags loaded and Show, Dim and Hide for each tag. |
+| `04-settings.png` | Settings, General tab: the tag order decides which tags fit on small game images and rows.                                                                  |
+| `05-tag.png`      | A tag's own settings: which values to tag, the badge and banner switches, your own chip text and a preview.                                                 |
+| `06-queue.png`    | The discovery queue with chips beside each game it shows.                                                                                                   |
+| `07-wishlist.png` | The wishlist with chips after each game's name; dimmed games fade.                                                                                          |
+| `08-calendar.png` | The store home's personal calendar and recommendations with chips on game images.                                                                           |
+| `09-deck.png`     | The store home's Steam Deck, wishlist and DLC rows with chips on game images.                                                                               |
+| `10-hover.png`    | Steam's own hover card for a game ends with a chip for every tag the game carries, under Steam's user tags.                                                 |
 
 Prices show in euros because of the capture location, and the store pages show the account that took them.
 

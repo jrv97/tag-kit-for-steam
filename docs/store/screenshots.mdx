@@ -7,14 +7,15 @@ The listing screenshots for AMO and the Chrome Web Store live in `docs/store/scr
 | File              | Shows                                                                                                                      |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `01-search.png`   | The search results frame with the most chips, dimmed games and a hover card                                                |
-| `02-app.png`      | A game page: the tag row under Steam's tags and the banner                                                                 |
-| `03-home.png`     | The store home with badges on capsules, and the toolbar popup                                                              |
+| `02-app.png`      | A page for a game the account does not own: the tag row under Steam's tags and the banner                                  |
+| `03-home.png`     | The store home with badges on capsules, and the toolbar popup with the load count of that page                             |
 | `04-settings.png` | Settings, General tab, at Tag order, with Go back                                                                          |
 | `05-tag.png`      | Settings, one tag's tab: values, switches, chip text and its preview                                                       |
 | `06-queue.png`    | The first discovery queue game with chips; games skipped to reach it count as seen in the account's queue (signed in only) |
 | `07-wishlist.png` | The wishlist frame with the most chips (signed in only)                                                                    |
 | `08-calendar.png` | The home page's personal calendar (signed in only)                                                                         |
 | `09-deck.png`     | The home page's Steam Deck, wishlist and DLC rows (signed in only, to keep the set without gaps)                           |
+| `10-hover.png`    | Steam's own hover card for the search row with the most chips, ending with its chips (signed in only, as 09)               |
 
 The numbered files are the upload order. The Chrome Web Store takes the first five, AMO and the README take them all. `docs/store/listing.mdx` holds their captions. A Spanish set, if one is ever taken, goes to `docs/store/screenshots/es/`.
 
@@ -47,8 +48,8 @@ The task builds the extension, copies the profile to a temporary folder, runs th
 
 Variants:
 
-- `TKS_SCREENSHOT_FRESH=1 mise run screenshots` runs on a new, signed-out profile and takes 01 to 05 only. The queue, wishlist and calendar need a sign-in, and 09 alone after them would leave a gap.
-- `mise run screenshots -- -t 01-search` retakes one shot; the arguments go to vitest.
+- `TKS_SCREENSHOT_FRESH=1 mise run screenshots` runs on a new, signed-out profile and takes 01 to 05 only. The queue, wishlist and calendar need a sign-in, and 09 and 10 alone after them would leave a gap.
+- `mise run screenshots -- -t 01-search` retakes one shot; the arguments go to vitest. On Windows, retake one name per run: the shell reads a `|` in the pattern as a pipe.
 - `TKS_SCREENSHOT_LOCALE=es mise run screenshots` captures with Spanish Steam pages and settings into `es/`.
 - `TKS_E2E_HEADED=1` shows the browser window, for debugging only.
 
@@ -62,7 +63,7 @@ Variants:
 
 Then look at each image before committing it:
 
-- the signed-in pages show the account's name, wishlist and cart counts, and friends; blur any of them by hand where they matter;
+- every shot blurs the avatars of the account and its friends, and hides a game page's "relevant to you" box and its wishlist, follow and ignore controls; the signed-in pages still show the account's wishlist and cart counts, so blur anything else personal by hand where it matters;
 - the hover card, notice, banner and popup are fully drawn, with no Steam cookie banner or tooltip over them;
 - chips use Steam's words or the sample config's chip text, and nothing in the frame claims more about a game than Steam does.
 

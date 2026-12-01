@@ -58,19 +58,23 @@ The AI badge marks what the developer chose to report and claims nothing more. A
 
 ### On the store
 
-![Steam search results where rows carry chips such as IAP, EULA, PvP and Early Access after the game's name, dimmed rows are faded, and a panel under one row names its tags in Steam's words](docs/store/screenshots/01-search.png)
+![Steam search results where rows carry chips such as No Family Sharing, Account, EULA and +1 after the game's name, dimmed rows are faded, and a panel under one row names its tags in Steam's words](docs/store/screenshots/01-search.png)
 
 In search results, a row carries a chip for each of its tags after the game's name, three at most, and a +N chip for the rest. Rows whose tags are set to Dim fade. Hovering or tabbing to a chip opens a panel in the style of Steam's game hover, with the developer's own text, any AI service they named and a line in Steam's words for each other tag the game carries.
 
-![A game's store page with a tag row under Steam's tags and a purple banner that quotes the developer's AI Generated Content Disclosure and lists the game's other tags, each with an Ignore button](docs/store/screenshots/02-app.png)
+![A game's store page with a tag row under Steam's tags and a purple banner that quotes the developer's AI Generated Content Disclosure, lists the game's other tags and ends with an Ignore tags for this game button](docs/store/screenshots/02-app.png)
 
 On a game's page, a row of chips sits under Steam's own tags, and a banner above the purchase box quotes the developer's report in their own words and lists the game's other tags. The page's DLC rows get badges too. "Ignore this game" stops the badges and the banner for that game in this extension and does not touch Steam's own Ignore button.
 
-![The store home's personal calendar and a recommendation row, where game images carry compact chips such as EULA, EA, PvP and SD Unsupported in their corner](docs/store/screenshots/08-calendar.png)
+![The store home's personal calendar and a recommendation row, where game images carry compact chips such as EULA, EA, PvP and Account in their corner](docs/store/screenshots/08-calendar.png)
 
 ![The store home's Top Played on Steam Deck, Your Wishlist and DLC for Your Games rows with compact chips on the game images](docs/store/screenshots/09-deck.png)
 
-The home page, sale pages such as Next Fest, and tag and category hubs get compact chips on the game's image, two at most.
+The home page, sale pages such as Next Fest, and tag and category hubs get compact chips on the game's image, two at most, in the style of Steam's own deal labels.
+
+![Steam's own hover card for a game in search results, ending with chips for EULA and PvP under the user tags](docs/store/screenshots/10-hover.png)
+
+Steam's own hover card for a game, which opens over search results, tag hubs and sale pages, ends with a chip for every tag the game carries.
 
 ![The discovery queue player opened from the store home, with chips beside the game in its right column](docs/store/screenshots/06-queue.png)
 
@@ -88,13 +92,13 @@ The Tag order card ranks the tags for badges, the banner, summaries, the tabs an
 
 In a tag's tab you can also name its chips in your own words, with a shorter text for small game images and a preview as you type, and pick its badge color (experimental) with the color square or a hex code. Your text names the chips only. The tabs, the Tag order card and the popup keep the short names, and the hover panel, the banner's headings and screen readers keep Steam's words: a screen reader reads your text first, then Steam's.
 
-![A wishlist where rows carry chips such as EULA, Account, No Family Sharing and Steam Deck Unsupported, and the rows whose tags are set to Dim are faded](docs/store/screenshots/07-wishlist.png)
+![A wishlist where rows carry chips such as EULA, No Family Sharing, Account and Early Access, and the rows whose tags are set to Dim are faded](docs/store/screenshots/07-wishlist.png)
 
 With the list filter on Dim, badged games fade in lists and come back on hover. Hide removes them from lists; on search results one line says how many it hid, and its button shows them again, dimmed, until you reload. Show, the default, leaves lists as they are.
 
-![The store home with the toolbar popup open over it, listing every tag with its Show, Dim and Hide control and its on or off switch](docs/store/screenshots/03-home.png)
+![The store home with the toolbar popup open over it: a line that counts the games whose tags loaded, then every tag with its Show, Dim and Hide control and its on or off switch](docs/store/screenshots/03-home.png)
 
-The toolbar popup lists every tag by its short name, with its Show, Dim and Hide control and its on or off switch. A tag's name opens its tab on the options page, and the gear at the top opens all settings. The userscript opens the same tabs in a dialog from the script manager's menu.
+The toolbar popup opens with a line that counts the games on the store page whose tags have loaded, over a bar that fills as Steam answers. Below it, it lists every tag by its short name, with its Show, Dim and Hide control and its on or off switch. A tag's name opens its tab on the options page, and the gear at the top opens all settings. The userscript opens the same tabs in a dialog from the script manager's menu.
 
 ### Known gaps
 

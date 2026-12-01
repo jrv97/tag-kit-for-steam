@@ -6,7 +6,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "puppeteer-core";
+import type { ElementHandle, Page } from "puppeteer-core";
 import * as v from "valibot";
 import { readBackup } from "../../src/core/backup/format";
 import {
@@ -150,6 +150,31 @@ export async function rejectCookies(page: Page): Promise<void> {
   }
 }
 
+/** The avatars of the signed-in account and its friends, wherever Steam shows them. */
+const AVATARS = "img[id^='friend_avatar_img_'], .playerAvatar img";
+/**
+ * What a game page shows of the account itself: the "relevant to you" box and its heading (play
+ * time, friends), and the wishlist, follow and ignore controls with their state.
+ */
+const ACCOUNT_PARTS =
+  ".recommendation_reasons, .responsive_apppage_details_right.heading, #queueActionsCtn";
+
+/** Blurs the account's and friends' avatars and hides the parts of a page about the account. */
+async function hideAccount(page: Page): Promise<void> {
+  await page.evaluate(
+    (avatars, parts) => {
+      for (const avatar of document.querySelectorAll<HTMLElement>(avatars)) {
+        avatar.style.filter = "blur(4px)";
+      }
+      for (const part of document.querySelectorAll<HTMLElement>(parts)) {
+        part.style.display = "none";
+      }
+    },
+    AVATARS,
+    ACCOUNT_PARTS,
+  );
+}
+
 /**
  * Opens a store page in the capture locale at the store size, answers the cookie banner, and
  * resolves once the page and the extension's requests have gone quiet.
@@ -167,6 +192,8 @@ export async function storePage(
   await page.waitForNetworkIdle(IDLE);
   await rejectCookies(page);
   await page.waitForNetworkIdle(IDLE);
+  // Hidden before a shot scrolls, so the frame it picks stays put.
+  await hideAccount(page);
   return page;
 }
 
@@ -296,6 +323,35 @@ export async function wheelUntil(page: Page, selector: string, steps: number): P
   }
 }
 
+/** How many pointer moves a hover makes before it fails, and how long each waits for its card. */
+const HOVER_MOVES = 40;
+const HOVER_WAIT = { timeout: 250, visible: true } as const;
+
+/**
+ * Rests the pointer on `target` until `card` shows, shadow roots included through `>>>`. Steam
+ * drops a hover that lands right after a scroll and closes its own card once the pointer stops,
+ * so the pointer keeps moving by a pixel.
+ */
+export async function hoverUntil(
+  page: Page,
+  target: ElementHandle | null,
+  card: string,
+): Promise<void> {
+  const box = await target?.boundingBox();
+  if (box === null || box === undefined) {
+    throw new Error(card);
+  }
+  // The pointer leaves the page first, so the hover is a fresh mouseover on the target itself.
+  await page.mouse.move(0, 0);
+  for (let move = 0; move < HOVER_MOVES; move += 1) {
+    await page.mouse.move(box.x + box.width / 2 + (move % 2), box.y + box.height / 2);
+    if (await page.waitForSelector(card, HOVER_WAIT).then(() => true, () => false)) {
+      return;
+    }
+  }
+  throw new Error(card);
+}
+
 /** Scrolls `selector` to the top of the frame, just below Steam's sticky store bar. */
 export async function revealBelowNav(page: Page, selector: string): Promise<void> {
   await reveal(page, selector, "start");
@@ -331,7 +387,7 @@ export async function overlayPopup(page: Page, png: string): Promise<void> {
   }, png);
 }
 
-/** Saves the viewport as screenshot `name` for `locale`, with no cookie banner over it. */
+/** Saves the viewport as screenshot `name` for `locale`, with no cookie banner and no avatar. */
 export async function save(page: Page, locale: CaptureLocale, name: string): Promise<void> {
   // Steam can show its cookie banner late, after the page went quiet.
   await rejectCookies(page);
@@ -339,6 +395,8 @@ export async function save(page: Page, locale: CaptureLocale, name: string): Pro
   if (wrong.length > 0) {
     throw new Error(wrong.join(", "));
   }
+  // A hover card can open after the page loaded, with friends in it.
+  await hideAccount(page);
   const path = screenshotPath(locale, name);
   // A locale folder such as es/ does not exist until its first capture.
   await mkdir(dirname(path), { recursive: true });

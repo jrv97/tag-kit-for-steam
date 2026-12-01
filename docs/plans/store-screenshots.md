@@ -2,7 +2,7 @@
 title: "Store screenshots: five images for AMO and the Chrome Web Store, captured by a mise task"
 status: active
 issue: none
-updated: 2026-11-09
+updated: 2026-11-30
 ---
 
 # Store screenshots
@@ -16,7 +16,7 @@ Replace the 2026-10-22 screenshots, which show the old single "AI use reported" 
 - Chrome Web Store: one to five screenshots, 1280x800 or 640x400, full bleed with square corners. Screenshots can differ per locale.
 - AMO: PNG or JPEG up to 4 MiB, 1280x800 recommended, one set for every locale, captions of up to 280 characters per locale.
 - Both: five PNG files at 1280x800, 24-bit RGB with no alpha, under 4 MiB each. English images, with English and Spanish captions on AMO.
-- Open risk: AMO's `content-optimization` switch, when on, asks for 4:3 and at least 1000x750. A signed-in look at the devhub media form settles it. If the switch is on, the task also writes a 1280x960 set from the same scenes.
+- Open risk: AMO's `content-optimization` switch, when on, asks for 4:3 and at least 1000x750. A signed-in look at the devhub media form settles it. If the switch is on, the task also writes a 1280x960 set from the same scenes. Checked again on 2026-11-30: Extension Workshop still recommends 1280x800, and the 4:3 check in addons-server still sits behind the switch, whose state on addons.mozilla.org no public page shows.
 
 ## Shot list
 
