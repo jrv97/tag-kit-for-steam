@@ -540,6 +540,10 @@
   border-color: var(--tks-toggle-track-on);
 }
 
+.tks-power[data-tks-size="compact"] .tks-power-button:enabled:hover {
+  border-color: var(--tks-accent-300);
+}
+
 .tks-power[data-tks-size="compact"] .tks-icon {
   inline-size: 16px;
   block-size: 16px;
