@@ -11,8 +11,8 @@ import {
 } from "./candidates";
 import { createHostFinder } from "./hosts";
 import { layerParent, sameLayer } from "./layers";
-import { HOST_APPID, HOST_HIDEABLE, HOST_KINDS, isInTksNode, isTksNode, TKS_NODE } from "./marks";
-import { placeHost, type Placement, PLACEMENTS } from "./placements";
+import { HOST_APPID, HOST_HIDEABLE, HOST_MARKS, isInTksNode, isTksNode, TKS_NODE } from "./marks";
+import { placeHost, type Placement } from "./placements";
 import type { CapsuleHost, CapsuleRenderer } from "./renderer";
 
 /** Quiet time after the last mutation before a scan. */
@@ -35,8 +35,6 @@ export interface ScanReport {
 export interface ScannerOptions {
   readonly document: Document;
   readonly renderer: CapsuleRenderer;
-  /** Defaults to `PLACEMENTS`. */
-  readonly placements?: readonly Placement[];
   readonly onReport?: (report: ScanReport) => void;
 }
 
@@ -73,7 +71,6 @@ interface ScanPlan {
  */
 export function createScanner(options: ScannerOptions): Scanner {
   const { document, renderer, onReport } = options;
-  const placements = options.placements ?? PLACEMENTS;
   const view = document.defaultView;
   const hosts = new WeakMap<Element, HostRecord>();
   const observer = new MutationObserver(onMutations);
@@ -241,7 +238,7 @@ export function createScanner(options: ScannerOptions): Scanner {
       if (enclosedByFresh(element, appId, fresh) || holdsKnownHost(element, appId, replaced)) {
         continue;
       }
-      const placed = placeHost(element, placements);
+      const placed = placeHost(element);
       if (placed !== undefined) {
         found.push({ element, appId, placement: placed.placement, anchor: placed.anchor });
       }
@@ -273,9 +270,9 @@ export function createScanner(options: ScannerOptions): Scanner {
   function write(plan: ScanPlan): void {
     for (const element of plan.stale) {
       hosts.delete(element);
-      element.removeAttribute(HOST_APPID);
-      element.removeAttribute(HOST_KINDS);
-      element.removeAttribute(HOST_HIDEABLE);
+      for (const mark of HOST_MARKS) {
+        element.removeAttribute(mark);
+      }
       for (const copy of element.querySelectorAll(TKS_NODE)) {
         detach(copy);
       }
