@@ -83,18 +83,19 @@ body {
   margin-block-start: var(--chip-gap);
 }
 
-/* The full badge: the store's deal label look with our violet edge, scaled by --k. */
+/* The full badge: the store's deal label look with our violet edge. Zoom scales every token by
+   --k, the shadow included. */
 .chip {
   display: inline-flex;
   align-items: center;
-  padding: calc(var(--tks-chip-pad-block) * var(--k)) calc(var(--tks-chip-pad-inline) * var(--k));
-  border: calc(1px * var(--k)) solid var(--tks-chip-edge);
-  border-radius: calc(var(--tks-chip-radius) * var(--k));
+  padding: var(--tks-chip-pad-block) var(--tks-chip-pad-inline);
+  border: var(--tks-chip-edge-width) solid var(--tks-chip-edge);
+  border-radius: var(--tks-chip-radius);
   background: var(--tks-chip-bg);
+  box-shadow: var(--tks-chip-shadow);
   color: var(--tks-chip-fg);
-  font-size: calc(var(--tks-size-xs) * var(--k));
-  font-weight: var(--tks-weight-medium);
-  line-height: calc(13px * var(--k));
+  font: var(--tks-chip-font-full);
   text-transform: uppercase;
   white-space: nowrap;
+  zoom: var(--k);
 }

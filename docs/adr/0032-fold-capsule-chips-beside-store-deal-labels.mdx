@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, amended by ADR-0034
 date: 2026-11-27
 decision-makers: Jorge Rodriguez de la Vega
 ---
@@ -41,7 +41,7 @@ Chosen option 1.
 - A new reach or a new size tier draws the group again from the allowance, `OVERLAY_CHIPS`. A new width alone keeps the group: a wider image draws a folded group again from the allowance, and any other new width checks the group again with `data-tks-fit="check"`, which leaves it in view while it folds. The chip text follows the window's width, which can cut a chip on a wider image too.
 - One `ResizeObserver` watches the images of compact hosts that show chips, and each host's label box, `.CapsuleDecorators` (`STORE_LABEL_BOX`), which sits on every sale capsule, empty and of no size until a label shows. It draws a host again when either box takes a layout width other than the last one read: a label that shows late, a font swap that widens one, a window resize. Widths come from `offsetWidth`, which leaves transforms out as the observer's border box does: a hover scale draws nothing. A box that loses its size, as in a hidden tab, keeps its chips until it has a size again. The watch drops a host's boxes when the host loses its chips or leaves the page. A host that leaves while its image has no size goes at the next size report or draw. A page restored from the back-forward cache draws its known hosts again, which watches their boxes again.
 - The look comes from `docs/design/tokens.css`: `--tks-compact-bg`, `--tks-compact-fg`, `--tks-compact-border` (accent-400, replaced by the kind's own color), `--tks-compact-font` with `--tks-size-compact` and `--tks-leading-compact`, `--tks-compact-shadow`, `--tks-compact-radius`, the insets and the gap. The large tier, an image of 400 by 150 or more, takes 12px text.
-- The classic hover card's chips keep their solid light-ground look through `--tks-badge-solid-bg` and `--tks-badge-solid-fg`. They read the compact tokens before.
+- The classic hover card's chips keep their solid light-ground look through `--tks-badge-solid-bg` and `--tks-badge-solid-fg`. They read the compact tokens before. (Replaced on 2026-12-01 by [ADR 0034](./0034-give-every-chip-the-store-deal-label-look.mdx): the classic hover card's chips take the deal label look of every other chip, and both tokens are gone.)
 
 ### Library check (rule 12)
 

@@ -293,7 +293,9 @@
 
   /* Sizes */
 
-  /* Full badge cap. English needs about 90px; past the cap the label ends in an ellipsis. */
+  /* Full chip cap. Measured on the store on 2026-12-01, the "No Family Sharing" chip is 124px wide
+     and "Sin prestamo familiar" 147px. A Steam Machine value chip such as "Steam Machine
+     Unsupported" (189px) runs past the cap and ends in an ellipsis. */
   --tks-chip-full-max-inline-size: 180px;
   /* A row title keeps room for about this much before its chips wrap to a second line. */
   --tks-row-title-basis: 8em;
@@ -342,8 +344,10 @@
 
   /* Line heights */
 
-  /* Pairs with tks-size-xs: the banner button. Full badges set their own 13px. */
+  /* Pairs with tks-size-xs: the banner button. Full chips take tks-chip-leading-full. */
   --tks-leading-xs: 14px;
+  /* The full chip tier's line: with the chip padding and edge, the store's 19px tag-chip height. */
+  --tks-chip-leading-full: 13px;
   /* Both compact tiers, as the store's deal labels: 12.5px to 15px, so a chip is 18.5px to 21px. */
   --tks-leading-compact: 1.25;
   /* Pairs with tks-size-sm. */
@@ -372,6 +376,8 @@
 
   /* Focus ring width. */
   --tks-focus-width: 2px;
+  /* Every chip's edge, as the store's deal labels. */
+  --tks-chip-edge-width: 1px;
 
   /* Opacity */
 
@@ -411,7 +417,8 @@
 
   /* Chip tiers. Full: a 13px line, 2px padding and a 1px edge make the store's 19px tag-chip
      height. Text and large: the store's deal labels, 18.5px to 21px tall. */
-  --tks-chip-font-full: var(--tks-weight-medium) var(--tks-size-xs) / 13px var(--tks-font-page);
+  --tks-chip-font-full: var(--tks-weight-medium) var(--tks-size-xs) / var(--tks-chip-leading-full)
+    var(--tks-font-page);
   --tks-chip-font-text: var(--tks-weight-medium) var(--tks-size-compact) /
     var(--tks-leading-compact) var(--tks-font-page);
   --tks-chip-font-large: var(--tks-weight-medium) var(--tks-size-sm) / var(--tks-leading-compact)

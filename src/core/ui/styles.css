@@ -147,11 +147,6 @@
   font: var(--tks-summary-tag-font);
 }
 
-.tks-tag-section .tks-badge:focus-visible {
-  outline: var(--tks-focus-width) solid var(--tks-focus-color);
-  outline-offset: var(--tks-focus-offset);
-}
-
 /* Package summary: the tag section's label over one line per tag, above the included games */
 
 .tks-summary {
@@ -423,16 +418,6 @@
 .tks-list-notice-button:focus-visible {
   outline: var(--tks-focus-width) solid var(--tks-focus-color);
   outline-offset: var(--tks-focus-offset);
-}
-
-@media (forced-colors: active) {
-  .tks-badge,
-  .tks-compact {
-    border: 1px solid CanvasText;
-    forced-color-adjust: none;
-    background: Canvas;
-    color: CanvasText;
-  }
 }
 
 /* The card keeps system colors; only its edge needs adding once the shadow is gone */

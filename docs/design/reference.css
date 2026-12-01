@@ -70,7 +70,7 @@
   align-items: center;
   min-inline-size: 0;
   padding: var(--tks-chip-pad-block) var(--tks-chip-pad-inline);
-  border: 1px solid var(--tks-tag-edge, var(--tks-chip-edge));
+  border: var(--tks-chip-edge-width) solid var(--tks-tag-edge, var(--tks-chip-edge));
   border-radius: var(--tks-chip-radius);
   background: var(--tks-chip-bg);
   box-shadow: var(--tks-chip-shadow);
@@ -80,12 +80,13 @@
   white-space: nowrap;
 }
 
-/* The label is the part that gives way to a long translation */
+/* The label is the part that gives way to a long translation. It clips only inline, so accented
+   capitals above its line still show. */
 .tks-badge-label,
 .tks-compact-label {
   display: block;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -688,10 +689,15 @@
 @media (forced-colors: active) {
   .tks-badge,
   .tks-compact {
-    border: 1px solid CanvasText;
+    border: var(--tks-chip-edge-width) solid CanvasText;
     forced-color-adjust: none;
     background: Canvas;
+    box-shadow: none;
     color: CanvasText;
+  }
+
+  .tks-tag-section .tks-badge:focus-visible {
+    outline-color: Highlight;
   }
 
   /* The wash disappears in forced colors; an edge keeps the banner and its menu distinct */

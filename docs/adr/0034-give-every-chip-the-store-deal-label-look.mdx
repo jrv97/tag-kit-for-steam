@@ -8,7 +8,7 @@ decision-makers: Jorge Rodriguez de la Vega
 
 ## Context and problem statement
 
-Since [ADR 0032](./0032-fold-capsule-chips-beside-store-deal-labels.mdx) the chips on capsule images copy the store's deal labels: a near-black fill at 88 percent, white uppercase Motiva Sans at weight 500, a 1px edge in the kind's color, a 3px radius, `2px 6px` padding and a soft shadow. Every other chip kept the older look of decision 26 in `docs/design/decisions.mdx`, modeled on the store's `.app_tag`: a violet tint at 20 percent with accent 200 text, a 2px radius and no edge. That look covers search, wishlist and DLC rows, search suggestions, the discovery queue player, both store hover cards and the tag section on the app page. On the classic hover card's light ground the tint failed, so that card had a third look of its own: an accent 900 surface with accent 100 text.
+Since [ADR 0032](./0032-fold-capsule-chips-beside-store-deal-labels.mdx) the chips on capsule images copy the store's deal labels: a near-black fill at 88 percent, white uppercase Motiva Sans at weight 500, a 1px edge in the kind's color, a 3px radius, `2px 6px` padding and a soft shadow. Every other chip kept the older look of decision 26 in `docs/design/decisions.mdx`, modeled on the store's `.app_tag`: a violet tint at 20 percent with accent 200 text, a 2px radius and no edge. That look covers search, wishlist and DLC rows, search suggestions, the discovery queue player, both store hover cards and the tag section on the app page. On the classic hover card's light ground the tint failed: accent 200 text on it stood 1.04:1 to 1.15:1 against the card's `#e3eaef` to `#c7d5e0`. That card had a third look of its own, an accent 900 surface with accent 100 text.
 
 A person who sees a game on a sale capsule and then in a search row sees two different marks for one tag. Should every chip share one look, and which one?
 
@@ -18,6 +18,7 @@ A person who sees a game on a sale capsule and then in a search row sees two dif
 - Rule 4: chip text and accessible names stay as the catalog or the person wrote them. Uppercase stays a CSS `text-transform`.
 - Rule 11: one token set and one rule for the look, with sizes as tiers.
 - Rows keep their height, so search and DLC rows do not shift.
+- Principle 4 (feel native): a chip sits beside store marks it resembles, such as Steam's user tags.
 - Rule 13: the bundles do not grow.
 
 ## Considered options
@@ -25,23 +26,24 @@ A person who sees a game on a sale capsule and then in a search row sees two dif
 1. The deal label look on every chip, in three size tiers (chosen).
 2. Keep both looks: the tinted pill on rows, cards and the tag section, the deal label look on capsules.
 3. The deal label look everywhere except the tag section on the app page, which keeps the tinted pill beside Steam's user tags.
+4. The tinted pill on every chip, capsules included.
 
 ## Decision outcome
 
 Chosen option 1.
 
-- `.tks-badge` and `.tks-compact` share one rule in `src/core/ui/chips.css`: `--tks-chip-bg`, `--tks-chip-fg`, a 1px edge in `--tks-tag-edge` or `--tks-chip-edge` (accent 400), `--tks-chip-radius`, `--tks-chip-shadow`, `--tks-chip-pad-block` and `--tks-chip-pad-inline`. The labels of both turn uppercase through `text-transform`.
-- The tiers differ only in type and width. Full: `--tks-chip-font-full`, 11px medium on a 13px line, which with the padding and the edge gives 19px, the old height. The cap stays 180px as `--tks-chip-full-max-inline-size`. Text and large: `--tks-chip-font-text` and `--tks-chip-font-large`, as ADR 0032 set them.
+- `.tks-badge` and `.tks-compact` share one rule in `src/core/ui/chips.css`: `--tks-chip-bg`, `--tks-chip-fg`, an edge of `--tks-chip-edge-width` (1px) in `--tks-tag-edge` or `--tks-chip-edge` (accent 400), `--tks-chip-radius`, `--tks-chip-shadow`, `--tks-chip-pad-block` and `--tks-chip-pad-inline`. The labels of both turn uppercase through `text-transform`.
+- The tiers differ only in type and width. Full: `--tks-chip-font-full`, 11px medium on a 13px line (`--tks-chip-leading-full`), which with the padding and the edge gives 19px, the old height. The cap stays 180px as `--tks-chip-full-max-inline-size`. Text and large: `--tks-chip-font-text` and `--tks-chip-font-large`, as ADR 0032 set them.
 - A tag's own color reaches the edge alone, on every chip. The tint, light and solid shades of a custom color go, with `--tks-kind-mix-tint`, `--tks-kind-mix-light` and `--tks-kind-mix-solid`. The hover card title keeps its text shade and reads `--tks-hovercard-title-fg` (accent 200) by default.
 - The classic hover card's variant goes. The near-black fill stands 10.5:1 or more against the card's light ground, assumed as `#e3eaef` to `#c7d5e0`, and the white label holds 15.19:1 on it. `--tks-badge-solid-bg`, `--tks-badge-solid-fg` and accent 900 go with it.
 - The tag section's chips drop the store's tag font (`--tks-summary-tag-font`) and take the full tier. The section's heading keeps that font.
 - Chip text, accessible names, catalog keys, placements and the fold logic of ADR 0032 stay as they are.
 
-This amends decision 26 in `docs/design/decisions.mdx`.
+This supersedes decision 26 and amends decision 49 in `docs/design/decisions.mdx`. It also replaces the outcome bullet of [ADR 0032](./0032-fold-capsule-chips-beside-store-deal-labels.mdx) that kept the classic hover card's chips on `--tks-badge-solid-bg` and `--tks-badge-solid-fg`.
 
 ### Library check (rule 12)
 
-Nothing to adopt. The change is a token rename and a CSS rule merge.
+Nothing to adopt. The change merges two CSS rules and removes tokens.
 
 ### Consequences
 
@@ -49,15 +51,16 @@ Nothing to adopt. The change is a token rename and a CSS rule merge.
 - Good: one token set and one CSS rule draw every chip. The tokens file loses the tint, the solid variant, three mix shares, accent 900 and the full badge's own height, padding, radius and font.
 - Good: the white label holds 18.8:1 or more on every dark store ground, against 5.21:1 for accent 200 on the tint over the store's row hover.
 - Good: rows keep their height. A full chip is 19px tall, as before.
-- Good: the bundles shrink. `content.js` goes from 264,820 to 264,515 bytes, `options.js` from 264,730 to 263,735 and the userscript from 458,748 to 456,576. No budget changes.
-- Neutral: on dark rows the fill blends into the ground (1.18:1 to 1.94:1), and the violet edge carries the chip's boundary: 4.2:1 or more on the page, React pages and search rows, 2.74:1 on the store's row hover. The chip sits inside the row link there, and its white label names it.
-- Bad: the tag section on the app page no longer matches Steam's user tags right above it. Steam's row is blue tinted pills in Arial 11; ours are near-black uppercase chips in Motiva with a violet edge. The block reads less like part of Steam's tag row and more like a separate set of labels.
-- Bad: uppercase text runs wider than the same words in sentence case, so a long translation on a row reaches the 180px cap and its ellipsis sooner.
+- Good: the bundles shrink. `content.js` goes from 264,820 to 264,515 bytes, `options.js` from 264,730 to 264,309 and the userscript from 458,748 to 457,298. No budget changes.
+- Neutral: on dark rows the fill blends into the ground (1.18:1 to 1.94:1), and the violet edge carries the chip's boundary: 4.2:1 or more on the page, React pages and search rows.
+- Bad: the tag section on the app page no longer matches Steam's user tags right above it. Steam's row is blue tinted pills in Arial 11; ours are near-black uppercase chips in Motiva with a violet edge. The block reads as a separate set of labels.
+- Bad: on the store's row hover the violet edge stands 2.74:1, under the 3:1 target for non-text contrast. The chip sits inside the row link there, and its white label names it.
+- Bad: uppercase text runs wider than the same words in sentence case. A long label on a row reaches the 180px cap and its ellipsis sooner: the "Steam Machine Unsupported" chip measures 189px.
 - Bad: the store screenshots and promotional graphics show the old look until they are taken again.
 
 ### Confirmation
 
-`styles.test.ts` checks that both tiers draw from the chip tokens, each tier with its own font, that only the labels turn uppercase, and that no rule gives one surface a chip look of its own. The tag color tests check that a custom color reaches the chip edge and the hover card title, and no other shade of a chip. The build check holds the bundle budgets.
+`styles.test.ts` checks that one rule names `.tks-badge` and `.tks-compact` and draws the chip fill and label color, that one rule turns both labels uppercase, and that each tier reads its own font token. It checks that the full tier's line, padding and edge tokens add up to 19px. In the store page and settings stylesheets, it checks that no rule besides the shared rule and the tier rules sets a chip's background, color, border, shadow or font, and that the forced colors rules come after the rules they override. The tag color tests check that the chip edge reads `--tks-tag-edge` with `--tks-chip-edge` as its fallback. The build check holds the bundle budgets.
 
 ## Pros and cons of the options
 
@@ -78,3 +81,9 @@ Nothing to adopt. The change is a token rename and a CSS rule merge.
 - Good: the tag section keeps matching Steam's user tags right above it.
 - Bad: the app page shows the tinted pill in the tag section and the deal label look on the capsules of the same page, two marks for one tag again.
 - Bad: the tinted pill's tokens, its custom color shade and its rule stay for one surface.
+
+### 4. The tinted pill on every chip
+
+- Good: one mark per tag, and rows and the tag section keep matching Steam's tag chips.
+- Bad: on capsules its ground is the art, which decision 4 in `docs/design/decisions.mdx` rules out: a translucent surface's contrast depends on the art.
+- Bad: the classic hover card's light ground still needs a variant.

@@ -78,7 +78,7 @@ Every text pair meets WCAG 2.2 AA on the grounds its token's note names; see the
 - Animate only color and opacity, with `tks-duration-fast` (120ms) or `tks-duration-base` (180ms) and `tks-ease`, and never on many elements at once. `prefers-reduced-motion: reduce` sets both durations to 0ms.
 - The banner's collapse does not animate: a jump is calmer than a fake slide.
 - Focus is a solid `tks-focus-width` (2px) ring in `tks-focus-color` at `tks-focus-offset` (2px), on `:focus-visible` only. It holds 3.69:1 or more on every ground, the banner wash included. Badges are not focusable; they ride inside the store's own link, whose focus opens the hover card (section 15).
-- Forced colors: badges switch to `Canvas` and `CanvasText` with a visible border; the banner, whose wash disappears, gets a `CanvasText` edge.
+- Forced colors: chips switch to `Canvas` and `CanvasText` with a visible border and no shadow, and a focused chip in the tag section takes a `Highlight` ring; the banner, whose wash disappears, gets a `CanvasText` edge.
 
 ## Longer translations and direction
 
@@ -129,7 +129,7 @@ Each kind's settings (`kinds.<id>`: `enabled`, `badge`, `banner`, `filter` and, 
 
 **A tag's own color**
 
-- The color is stored as `kinds.<id>.color`, a validated `#rrggbb`, and written on the root element as the custom property `--tks-kind-color-<id>`, one write per kind and none when it is unset (the property is removed). Chips, hover card entries and the banner carry `data-tks-kind`; one rule per kind reads that kind's property into `--tks-kind-color`, and a single rule derives the shades (`--tks-tag-edge`, `-tint`, `-text`, `-light`, `-solid`, `-wash-start`, `-wash-end`) from it. Each surface reads its shade with the violet token as the fallback, so a kind with no color renders exactly as before. Custom properties inherit into the banner's and the dialog's shadow roots, so they follow a change without a redraw.
+- The color is stored as `kinds.<id>.color`, a validated `#rrggbb`, and written on the root element as the custom property `--tks-kind-color-<id>`, one write per kind and none when it is unset (the property is removed). Chips, hover card entries and the banner carry `data-tks-kind`; one rule per kind reads that kind's property into `--tks-kind-color`, and a single rule derives the shades (`--tks-tag-edge`, `-text`, `-wash-start`, `-wash-end`) from it. Each surface reads its shade with the violet token as the fallback, so a kind with no color renders exactly as before. Custom properties inherit into the banner's and the dialog's shadow roots, so they follow a change without a redraw.
 - Only a validated `HexColor` is ever written; it never reaches CSS as typed text. Nothing is written on a chip, and a store node is never touched.
 
 **Style isolation**
@@ -178,8 +178,8 @@ Preview: `previews/Badge.html`.
 
 The compact badge's look (section 2), the store's deal labels, at a size that suits rows (ADR 0034).
 
-- `tks-chip-fg` (white) on `tks-chip-bg`, a 1px edge in `tks-chip-edge` (accent 400) or the tag's own color (`tks-tag-edge`), `tks-chip-radius` (3px), `tks-chip-shadow`, and `tks-chip-pad-block` (2px) by `tks-chip-pad-inline` (6px) of padding.
-- Label in `tks-chip-font-full`: 11px medium in the page font on a 13px line, uppercase through `text-transform` alone. With the padding and the edge the chip is 19px tall, the height of the store's tag chips, so a row keeps its height.
+- `tks-chip-fg` (white) on `tks-chip-bg`, a `tks-chip-edge-width` (1px) edge in `tks-chip-edge` (accent 400) or the tag's own color (`tks-tag-edge`), `tks-chip-radius` (3px), `tks-chip-shadow`, and `tks-chip-pad-block` (2px) by `tks-chip-pad-inline` (6px) of padding.
+- Label in `tks-chip-font-full`: 11px medium in the page font on a 13px line (`tks-chip-leading-full`), uppercase through `text-transform` alone. With the padding and the edge the chip is 19px tall, the height of the store's tag chips, so a row keeps its height.
 - No icon. The violet edge and the wording set it apart from the store's labels and blue tags, and it never sits in the store's tag row.
 - Capped at `tks-chip-full-max-inline-size` (180px). A longer translation ends in an ellipsis and keeps its full name in the DOM.
 - The group sets its chips `tks-space-0` (2px) apart, like the store's own tag chips.

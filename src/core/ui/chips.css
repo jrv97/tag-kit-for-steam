@@ -1,7 +1,7 @@
 /*
- * The chip look: the full badge, the compact badge and their labels. Imported by styles.css for
- * the store page and by settings.css for the live preview of a tag's chip text, so both draw the
- * same chip. Placement, the reset against store CSS and pointer rules stay in styles.css.
+ * The chip look: both badges, their labels and their forced colors. styles.css imports it for the
+ * store page and settings.css for the live chip text preview, so both draw the same chip.
+ * Placement, the reset against store CSS and the pointer rules of linked chips stay in styles.css.
  */
 
 /* Every chip: the store's deal label look. Only the edge takes a tag's own color, so the chips
@@ -12,7 +12,7 @@
   align-items: center;
   min-inline-size: 0;
   padding: var(--tks-chip-pad-block) var(--tks-chip-pad-inline);
-  border: 1px solid var(--tks-tag-edge, var(--tks-chip-edge));
+  border: var(--tks-chip-edge-width) solid var(--tks-tag-edge, var(--tks-chip-edge));
   border-radius: var(--tks-chip-radius);
   background: var(--tks-chip-bg);
   box-shadow: var(--tks-chip-shadow);
@@ -22,12 +22,13 @@
   white-space: nowrap;
 }
 
-/* The label is the part that gives way to a long translation */
+/* The label is the part that gives way to a long translation. It clips only inline, so accented
+   capitals above its line still show. */
 .tks-badge-label,
 .tks-compact-label {
   display: block;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -61,4 +62,26 @@
 /* The "+N" chip, the one without a kind, stays whole; the kind chips before it give way */
 .tks-compact:not([data-tks-kind]) {
   flex: none;
+}
+
+/* A tag section chip takes focus. Its ring comes before the forced colors rule that recolors it. */
+.tks-tag-section .tks-badge:focus-visible {
+  outline: var(--tks-focus-width) solid var(--tks-focus-color);
+  outline-offset: var(--tks-focus-offset);
+}
+
+/* In forced colors the chip opts out and draws itself in system colors, with no shadow */
+@media (forced-colors: active) {
+  .tks-badge,
+  .tks-compact {
+    border: var(--tks-chip-edge-width) solid CanvasText;
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: none;
+    color: CanvasText;
+  }
+
+  .tks-tag-section .tks-badge:focus-visible {
+    outline-color: Highlight;
+  }
 }
