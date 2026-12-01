@@ -31,48 +31,24 @@ Once I got that working in place, I thought "why not also flag all the other ann
 
 ## What it does
 
-Tag Kit adds chips to Steam store items for the tags you switch on. Hovering or tabbing to a chip opens a card that names each tag in Steam's words and says who reported it. Each tag also has a list filter that can dim or hide the games that carry it.
+Tag Kit adds chips to Steam store items for the tags you switch on. Hovering or tabbing to a chip opens a card that names each tag in Steam's words and names its source. Each tag also has a list filter that can dim or hide the games that carry it.
 
-| Tag, in Steam's words                  | Chip                                        | Reported by | Tag starts | Banner entry starts |
-| -------------------------------------- | ------------------------------------------- | ----------- | ---------- | ------------------- |
-| AI Generated Content Disclosure        | AI                                          | Developer   | On         | On                  |
-| Early Access Game                      | Early Access                                | Developer   | On         | Off                 |
-| Family Sharing                         | Family Sharing, No Family Sharing           | Valve       | Off        | Off                 |
-| In-App Purchases                       | IAP                                         | Developer   | Off        | On                  |
-| Incorporates 3rd-party DRM             | DRM                                         | Developer   | On         | On                  |
-| PvP                                    | PvP                                         | Developer   | Off        | On                  |
-| Requires 3rd-Party Account             | Account                                     | Developer   | On         | On                  |
-| Requires agreement to a 3rd-party EULA | EULA                                        | Developer   | On         | On                  |
-| Steam Deck Compatibility               | Deck and the rating, as in Deck Unsupported | Valve       | Off        | Off                 |
-| Steam Machine Compatibility            | Steam Machine and the rating                | Valve       | Off        | Off                 |
-| Uses Anti-Cheat Software               | Anti-Cheat                                  | Developer   | On         | On                  |
-| Uses Kernel Level Anti-Cheat           | KLAC                                        | Developer   | On         | On                  |
+| Tag, in Steam's words                  | Chip                                        | Source    | Starts               |
+| -------------------------------------- | ------------------------------------------- | --------- | -------------------- |
+| AI Generated Content Disclosure        | AI                                          | Developer | On                   |
+| Early Access Game                      | Early Access                                | Developer | On, no banner entry  |
+| Family Sharing                         | Family Sharing, No Family Sharing           | Valve     | Off, no banner entry |
+| In-App Purchases                       | IAP                                         | Developer | Off                  |
+| Incorporates 3rd-party DRM             | DRM                                         | Developer | On                   |
+| PvP                                    | PvP                                         | Developer | Off                  |
+| Requires 3rd-Party Account             | Account                                     | Developer | On                   |
+| Requires agreement to a 3rd-party EULA | EULA                                        | Developer | On                   |
+| Steam Deck Compatibility               | Deck and the rating, as in Deck Unsupported | Valve     | Off, no banner entry |
+| Steam Machine Compatibility            | Steam Machine and the rating                | Valve     | Off, no banner entry |
+| Uses Anti-Cheat Software               | Anti-Cheat                                  | Developer | On                   |
+| Uses Kernel Level Anti-Cheat           | KLAC                                        | Developer | On                   |
 
-A chip marks what Steam's data says and claims nothing more. A game without the AI chip carries no claim either way: developers report their AI use themselves.
-
-### Where chips show
-
-- Search, wishlist and DLC rows: up to three chips after the game's name, then a +N chip for the rest.
-- Game images on the home page, sale pages such as Next Fest, tag and category hubs, and developer and publisher pages: up to two chips in the corner, in the style of Steam's deal labels.
-- Search suggestions: up to two chips.
-- Steam's own hover card for a game: a chip for every tag the game carries.
-- The discovery queue: chips beside the game, next to Steam's own details.
-- A game's store page: a row of chips under Steam's tags, and a banner that quotes the developer's AI report and lists the game's other tags.
-- A package page: one line per tag at the top, such as "AI Generated Content Disclosure: 2 of 5 games".
-
-### For each tag you choose
-
-- Whether the tag is on, and whether it shows a chip and a banner entry.
-- Its list filter. Show leaves lists as they are, Dim fades the games that carry the tag, and Hide removes them. When a game carries several tags, the strongest filter wins.
-- Its chip text in your own words, with a shorter one for game images, and its chip color (experimental).
-- For Steam Deck and Steam Machine, the one rating to tag, Unsupported at first.
-- For Family Sharing, which value to tag, "Family Sharing not Available" at first.
-
-### More
-
-- A demo shows the tags of its full game, marked "Declared for the full game". A tag the demo declares itself shows as its own. DLC keep their own tags.
-- You can ignore a game you consider a false flag, for one tag or for all tags, and its DLC follow it. You can also ignore a developer or a publisher from the banner, and undo it in the settings.
-- A JSON backup holds your settings and ignore lists. One file works in the extension and the userscript.
+"No Family Sharing" shows only for a paid game whose feature list leaves Family Sharing out, and its card names that list as the source. A chip shows what Steam's data says. A game without the AI chip carries no claim either way: developers report their AI use themselves.
 
 <details>
 <summary>Tag details</summary>
@@ -84,46 +60,63 @@ A chip marks what Steam's data says and claims nothing more. A game without the 
 
 </details>
 
+### Where chips show
+
+- Search, wishlist and DLC rows: up to three chips after the game's name, then a +N chip for the rest.
+- Game images on the home page, sale pages such as Next Fest, tag and category hubs, and developer and publisher pages: up to two chips in the corner, then +N, in the style of Steam's deal labels.
+- Search suggestions: up to two chips.
+- Steam's own hover card for a game: a chip for every tag the game carries.
+- The discovery queue: chips beside the game, next to Steam's own details.
+- A game's store page: a row of chips under Steam's tags, and a banner that quotes the developer's AI report and lists the game's other tags.
+- A package or bundle page: a line at the top for each tag, for example "AI Generated Content Disclosure: 2 of 5 games".
+
+### For each tag you choose
+
+- Whether the tag is on, and whether it shows a chip and a banner entry.
+- Its list filter, Show at first. Show leaves lists as they are, Dim fades the games that carry the tag, and Hide removes them. When a game carries several tags, the strongest filter wins.
+- Its chip text in your own words, with a shorter one for game images narrower than 400 pixels.
+- Its color (experimental) for the chip, the banner entry and the hover card.
+- For Steam Deck and Steam Machine, the one rating to tag, Unsupported at first. Its chips and list filter act on that rating only.
+- For Family Sharing, which values to tag, only "Family Sharing not Available" at first.
+
+### Demos, ignoring and backup
+
+- A demo shows the tags of its full game, marked "Declared for the full game", or "For the full game" for what Valve states. A tag the demo declares itself shows as its own. DLC keep their own tags.
+- You can ignore a game you consider a false flag, for one tag or for all tags, and its DLC follow it. You can also ignore a developer or a publisher from the banner, each role on its own, and undo it in the settings.
+- A JSON backup file on your device holds your settings and ignore lists and restores them after you confirm, from the options page or the userscript dialog. One file works in both.
+
 ### On the store
 
 ![Steam search results where rows carry chips such as No Family Sharing, Account, EULA and +1 after the game's name, dimmed rows are faded, and a panel under one row names its tags in Steam's words](docs/store/screenshots/01-search.png)
 
-In search results, each row carries up to three chips after the game's name. Hovering or tabbing to a chip opens a panel in the style of Steam's game hover.
+Hovering or tabbing to a chip in search results opens a panel in the style of Steam's game hover.
 
 ![A game's store page with a tag row under Steam's tags and a purple banner that quotes the developer's AI Generated Content Disclosure, lists the game's other tags and ends with an Ignore tags for this game button](docs/store/screenshots/02-app.png)
 
-On a game's page, a row of chips sits under Steam's tags. A banner above the purchase box quotes the developer's report and lists the game's other tags. "Ignore this game" stops the chips and the banner for that game and leaves Steam's own Ignore button alone.
+"Ignore this game" in the banner stops the chips and the banner for that game and leaves Steam's own Ignore button alone.
 
 ![The store home's personal calendar and a recommendation row, where game images carry compact chips such as EULA, EA, PvP and Account in their corner](docs/store/screenshots/08-calendar.png)
 
 ![The store home's Top Played on Steam Deck, Your Wishlist and DLC for Your Games rows with compact chips on the game images](docs/store/screenshots/09-deck.png)
 
-Game images on the home page, sale pages and hubs get up to two chips in the corner.
-
 ![Steam's own hover card for a game in search results, ending with chips for EULA and PvP under the user tags](docs/store/screenshots/10-hover.png)
 
-Steam's own hover card ends with a chip for every tag the game carries.
-
 ![The discovery queue player opened from the store home, with chips beside the game in its right column](docs/store/screenshots/06-queue.png)
-
-In the discovery queue, the chips sit beside the game in the column with Steam's own details.
 
 ### Settings
 
 ![The settings page on its General tab, with the tag tabs on the left and the Tag order card listing every tag with a drag handle](docs/store/screenshots/04-settings.png)
 
-- The options page has a General tab and a tab for each tag, in the tag order.
-- A tag's tab holds its switches, its list filter, its chip text and color, and what you ignored for that tag.
-- The General tab picks the language, lists what you ignored for all tags, and holds the backup, Lookup results and Reset.
+- The options page has a General tab and a tab for each tag, in the tag order: alphabetical by Steam's words until you reorder them.
+- A tag's tab holds the choices above and what you ignored for that tag.
+- The General tab picks the language (automatic follows the store page), lists what you ignored for all tags, and holds the backup, Lookup results and Reset.
 - The Tag order card ranks the tags for chips, the banner, summaries, the tabs and the popup. Drag a tag by its handle, or use Space and the arrow keys. The first tags win where space runs short.
 
 ![The settings tab of the Steam Deck tag: the switch for the tag, the rating to tag, the badge and banner switches, custom chip texts and their preview](docs/store/screenshots/05-tag.png)
 
-Your chip text replaces the chip's words only. The hover card, the banner's headings and screen readers keep Steam's words, and a screen reader reads your text first, then Steam's.
+Your chip text replaces the words on the chip. The tabs, the Tag order card and the popup keep the short names. The hover card and the banner's headings keep Steam's words, and a screen reader reads your text first, then Steam's.
 
 ![A wishlist where rows carry chips such as EULA, No Family Sharing, Account and Early Access, and the rows whose tags are set to Dim are faded](docs/store/screenshots/07-wishlist.png)
-
-With the list filter on Dim, games with the tag fade in lists and come back on hover.
 
 ![The store home with the toolbar popup open over it: a line that counts the games whose tags loaded, then every tag with its Show, Dim and Hide control and its on or off switch](docs/store/screenshots/03-home.png)
 
@@ -132,10 +125,10 @@ The toolbar popup counts the games on the page whose tags have loaded, then list
 <details>
 <summary>More on the settings</summary>
 
-- In Tag order, clicking one handle and then another swaps the two tags. Dashed lines mark the cuts: game images and search suggestions show the first two tags, rows the first three.
-- A tag's tab in the rail shows its short name in bold and whether it is on, with Steam's heading on a quieter line below. Its panel keeps Steam's heading as the title.
-- Lookup results counts the games whose results are kept on your device, and clears them all or only those Steam gave no answer for.
-- Reset puts every setting back to its default or stops ignoring everything, each after a check.
+- In Tag order, clicking a tag's handle and then the handle at another place moves the tag there. Dashed lines mark the cuts: game images and search suggestions show the first two tags, and search, wishlist and DLC rows the first three.
+- A tag's tab in the tab list shows its short name in bold and whether it is on, with Steam's heading or a plain description on a quieter line below. Its panel keeps Steam's heading as the title.
+- Lookup results counts the games kept on your device and clears them.
+- Reset all settings puts every tag, chip text, badge color and the tag order back to their defaults, and keeps your language and ignore lists. Stop ignoring everything empties the ignore lists. Each asks you to confirm first.
 - "Go back" returns to the store tab the popup opened the settings from and closes the settings tab. Without such a tab, it closes the settings tab when the window holds other tabs, and otherwise opens the store home.
 - The page remembers the last tab, and a link to `options.html#tab=drm` opens the DRM tab.
 
@@ -230,13 +223,13 @@ Developers write the Early Access note in Steam's formatting (BBCode), and the h
 <details>
 <summary><strong>Does the extension send my data anywhere?</strong></summary>
 
-Only app IDs and the page's language, and only to Valve. The [Privacy](#privacy) section has the details.
+Only app IDs, the page's language and a fixed country code, and only to Valve. The [Privacy](#privacy) section has the details.
 
 </details>
 
 ## Privacy
 
-Nothing is collected. Only app IDs and the page's language leave your browser, and only to Valve's own hosts, which you are already using. The app IDs of the games on the page go there without cookies to look up their tags. Nothing goes to the developer of this extension or to any other host. Your settings and lookup results stay in your browser. [PRIVACY.md](PRIVACY.md) has the details.
+Nothing is collected. The app IDs of the games on the page, the page's language and a fixed country code (`US`, the same for everyone) go without cookies to Valve's own hosts, which you are already using, to look up their tags. Nothing goes to the developer of this extension or to any other host. Your settings and lookup results stay in your browser. [PRIVACY.md](PRIVACY.md) has the details.
 
 ## Contributing
 
@@ -255,7 +248,7 @@ However, I require contributors to understand what they push. I won't spend time
 ## Development
 
 <details>
-<summary>Show the development guide</summary>
+<summary>Development guide</summary>
 
 Requirements: [mise](https://mise.jdx.dev) and Git. mise installs every other tool at the pinned version (Node, pnpm, Python, uv, dprint, ruff, mypy, shellcheck, shfmt, actionlint, zizmor, changie, gh, web-ext), and pnpm installs the JavaScript libraries (esbuild, TypeScript, oxlint, knip, valibot, vitest) and the test DOM (happy-dom) from the lockfile. On Windows, use Git for Windows; see `mise.local.toml.example` for putting Git Bash ahead of WSL's `bash` when running tasks from PowerShell.
 
@@ -304,7 +297,7 @@ Run `mise run ci` before trusting a package. It adds the reproducibility check a
 ## Build from source
 
 <details>
-<summary>Show the build steps</summary>
+<summary>Build steps</summary>
 
 For store reviewers and anyone who wants to reproduce a release. The build runs on Linux, macOS and Windows; releases are built on Ubuntu 24.04. The source archive in each release (`tag-kit-for-steam-source-<version>.zip`) holds everything below needs, including the lockfiles. It leaves out `docs/` apart from `docs/design/tokens.css`, which the build reads.
 
@@ -319,7 +312,7 @@ For store reviewers and anyone who wants to reproduce a release. The build runs 
 ## Releasing
 
 <details>
-<summary>Show the release process</summary>
+<summary>Release process</summary>
 
 [ADR 0005](docs/adr/0005-release-pipeline.mdx) records the design. Versions are unpadded CalVer: `2026.10.21`, and `2026.10.21.1` for a recut on the same day. The `package.json` version holds the last release, and feature pull requests never edit it.
 
