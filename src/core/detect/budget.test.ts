@@ -5,6 +5,7 @@ import type { Reply } from "../../../tests/helpers/fake-http";
 import { fake } from "../../../tests/helpers/fakes";
 import type { HttpResult } from "../ports";
 import { createBudgetedHttp } from "./budget";
+import { WITHHELD } from "./throttle";
 
 httpContract("createBudgetedHttp", (routes) => createBudgetedHttp(fake.http(routes)));
 
@@ -23,6 +24,14 @@ describe("createBudgetedHttp", () => {
       "withheld",
     ]);
     expect(inner.calls).toHaveLength(limit);
+  });
+
+  it("withholds as a pause while a request is out, and as spent once none is", async () => {
+    const url = make.text.url();
+    const http = createBudgetedHttp(fake.http([[url, { status: 200 }]]), 1);
+    const [, overlapping] = await Promise.all([http.get(url), http.get(url)]);
+    expect(overlapping).toStrictEqual(WITHHELD);
+    expect(await http.get(url)).toStrictEqual({ kind: "withheld", by: "budget" });
   });
 
   it("gives back the slot of a request the inner Http withheld", async () => {

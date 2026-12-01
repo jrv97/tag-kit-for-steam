@@ -26,6 +26,7 @@ import {
   parseGetItems,
   planBatches,
 } from "./getitems";
+import { WITHHELD } from "./throttle";
 
 const URL_FOR_TESTS = `${GETITEMS_URL}?input_json=%7B%7D`;
 const { app } = make.fixture;
@@ -445,7 +446,7 @@ describe("parseGetItems edge cases", () => {
       ERROR,
     ]),
     ["a failed request", make.http.result("network-error", URL_FOR_TESTS), ERROR],
-    ["a withheld request", { kind: "withheld" }, RATE_LIMITED],
+    ["a withheld request", WITHHELD, RATE_LIMITED],
   ])("maps %s to its unknown reason", (_name, result, expected) => {
     expect(parseGetItems([ID], result, "english")).toStrictEqual(new Map([[ID, expected]]));
   });

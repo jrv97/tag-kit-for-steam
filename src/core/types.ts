@@ -34,7 +34,8 @@ export type VerdictSource = v.InferOutput<typeof VerdictSourceSchema>;
  * Why a verdict is unknown. `gated`: the app page hid the store content (age gate, sign-in,
  * redirect). `missing`: Steam returned no usable item. `malformed`: a field the kind reads came in
  * the wrong shape. `error`: the request or its answer was broken. `rate-limited`: a breaker held
- * the request back. `unrequested`: the request left out a GetItems section the kind reads.
+ * the request back. `over-budget`: the page view's budget of app page requests was spent.
+ * `unrequested`: the request left out a GetItems section the kind reads.
  * Unknown is never shown as not disclosed.
  */
 export type UnknownReason =
@@ -43,6 +44,7 @@ export type UnknownReason =
   | "malformed"
   | "error"
   | "rate-limited"
+  | "over-budget"
   | "unrequested";
 
 /**
@@ -73,6 +75,7 @@ export const UNKNOWN: Readonly<Record<UnknownReason, UnknownVerdict>> = {
   "malformed": { state: "unknown", reason: "malformed" },
   "error": { state: "unknown", reason: "error" },
   "rate-limited": { state: "unknown", reason: "rate-limited" },
+  "over-budget": { state: "unknown", reason: "over-budget" },
   "unrequested": { state: "unknown", reason: "unrequested" },
 };
 

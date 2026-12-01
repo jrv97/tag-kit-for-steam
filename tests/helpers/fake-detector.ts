@@ -1,3 +1,4 @@
+import { withheldVerdicts } from "../../src/core/detect/app-page";
 import { type KindVerdicts, UNKNOWN_KINDS } from "../../src/core/kinds/verdicts";
 import type { Detector, Http, HttpResult } from "../../src/core/ports";
 import type { AppId } from "../../src/core/types";
@@ -90,14 +91,14 @@ export const PAGE_URL = "https://store.steampowered.com/app/";
 /** The verdicts `pageDetector` gives for one page result. */
 function pageVerdicts(result: HttpResult | undefined, answer: KindVerdicts): KindVerdicts {
   if (result?.kind === "withheld") {
-    return UNKNOWN_KINDS["rate-limited"];
+    return withheldVerdicts(result);
   }
   return result?.kind === "response" && result.status === 200 ? answer : UNKNOWN_KINDS.error;
 }
 
 /**
  * A stand-in for the HTML fallback detector: one app page request per distinct ID, all sent at
- * once (the worst case for pacing). A 200 answers `answer`; a withheld request is rate-limited.
+ * once (the worst case for pacing). A 200 answers `answer`; a withheld one answers as the app page.
  */
 export function pageDetector(http: Http, answer: KindVerdicts): Detector {
   return {

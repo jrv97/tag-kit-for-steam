@@ -6,6 +6,8 @@ import type { Reply, Route } from "../../../tests/helpers/fake-http";
 import { fake } from "../../../tests/helpers/fakes";
 import type { AiVerdict } from "../kinds/ai";
 import { KINDS } from "../kinds/registry";
+import type { KindVerdicts } from "../kinds/verdicts";
+import type { HttpWithheld } from "../ports";
 import type { AppId, Verdict } from "../types";
 import { createAppPageDetector, parseAppPage, parseLiveAppPage } from "./app-page";
 
@@ -175,6 +177,14 @@ describe("createAppPageDetector", () => {
     expect(found.get(aiWithService)).toBe(open.verdicts);
     expect(found.get(noBlock)?.ai.state).toBe("not-disclosed");
     expect(http.calls).toStrictEqual([APP(noBlock)]);
+  });
+
+  it.each<readonly [HttpWithheld["by"], KindVerdicts]>([
+    ["breaker", make.verdicts.uniform("rate-limited")],
+    ["budget", make.verdicts.uniform("over-budget")],
+  ])("answers an app page the %s held back as unknown", async (by, expected) => {
+    const found = await createAppPageDetector(fake.withheldHttp(by)).detect([noBlock]);
+    expect(found.get(noBlock)).toBe(expected);
   });
 
   it("answers the AI kind only: the other kinds stay unknown", async () => {

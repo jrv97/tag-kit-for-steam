@@ -7,7 +7,7 @@ import {
   type KindVerdicts,
   UNKNOWN_KINDS,
 } from "../kinds/verdicts";
-import type { Detector, Http, HttpResult } from "../ports";
+import type { Detector, Http, HttpResult, HttpWithheld } from "../ports";
 import { appIdFromHref } from "../scan/appid";
 import { type AppId, UNKNOWN } from "../types";
 import { trimNotes } from "./notes";
@@ -71,8 +71,13 @@ function verdictsOf(result: HttpResult, id: AppId, parser: DOMParser): KindVerdi
     case "failed":
       return UNKNOWN_KINDS.error;
     case "withheld":
-      return UNKNOWN_KINDS["rate-limited"];
+      return withheldVerdicts(result);
   }
+}
+
+/** The verdicts of an app page request that was never sent. */
+export function withheldVerdicts(result: HttpWithheld): KindVerdicts {
+  return UNKNOWN_KINDS[result.by === "budget" ? "over-budget" : "rate-limited"];
 }
 
 /** The app page the visitor has open: its verdicts are in the document, so no request is needed. */

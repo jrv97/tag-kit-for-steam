@@ -16,7 +16,7 @@ const HTTP_SERVER_ERROR = 500;
 const HTTP_MAX_STATUS = 599;
 const MS_PER_SECOND = 1000;
 
-export interface Backoff {
+interface Backoff {
   /** The fixed part of the pause. */
   readonly baseMs: number;
   /** The most random jitter added to it, so tabs and users do not retry in step. */
@@ -24,6 +24,9 @@ export interface Backoff {
 }
 
 export const DEFAULT_BACKOFF: Backoff = { baseMs: 60_000, jitterMs: 10_000 };
+
+/** The longest pause the breaker sets. */
+export const LONGEST_PAUSE_MS = DEFAULT_BACKOFF.baseMs + DEFAULT_BACKOFF.jitterMs;
 
 /**
  * Whether a result trips the breaker: a 429, a 5xx, or no readable answer. A failed request counts
@@ -66,7 +69,6 @@ export interface BreakerOptions {
   readonly logger: Logger;
   /** The storage key, `API_BREAKER_KEY` or `HTML_BREAKER_KEY`. */
   readonly key: string;
-  readonly backoff?: Backoff;
   /** A number in [0, 1); `Math.random` unless a test fixes it. */
   readonly random?: () => number;
 }
@@ -79,9 +81,7 @@ export interface BreakerOptions {
  */
 export function createBreaker(options: BreakerOptions): Breaker {
   const { store, clock, logger, key } = options;
-  const backoff = options.backoff ?? DEFAULT_BACKOFF;
   const random = options.random ?? Math.random;
-  const longest = backoff.baseMs + backoff.jitterMs;
   /** This tab's own pause, which holds even when storage cannot be read or written. */
   let localUntil = 0;
   /** The latest pause this tab knows of, its own or the stored one it last read. */
@@ -105,7 +105,9 @@ export function createBreaker(options: BreakerOptions): Breaker {
     }
     reads.worked();
     const parsed = v.safeParse(StoredBreakerSchema, stored);
-    return parsed.success && parsed.output.until <= now + longest ? parsed.output.until : 0;
+    return parsed.success && parsed.output.until <= now + LONGEST_PAUSE_MS
+      ? parsed.output.until
+      : 0;
   }
 
   return {
@@ -126,8 +128,9 @@ export function createBreaker(options: BreakerOptions): Breaker {
         return;
       }
       const now = clock.now();
-      const pauseMs = backoff.baseMs + Math.floor(random() * backoff.jitterMs);
-      const until = Math.max(localUntil, now + pauseMs);
+      const pauseMs = DEFAULT_BACKOFF.baseMs + Math.floor(random() * DEFAULT_BACKOFF.jitterMs);
+      // Keeps a longer pause another tab stored before this read.
+      const until = Math.max(localUntil, await storedUntil(now), now + pauseMs);
       localUntil = until;
       knownUntil = Math.max(knownUntil, until);
       open = true;

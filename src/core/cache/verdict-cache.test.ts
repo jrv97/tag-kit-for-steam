@@ -149,6 +149,15 @@ describe("VerdictCache", () => {
     }
   });
 
+  it("forgets a failed answer in storage after it left memory", async () => {
+    const { cache, another } = setup(1);
+    const [failed, later] = [make.appId(), make.appId()];
+    await cache.save(new Map([[failed, ai(make.verdict.unknown("malformed"))]]));
+    await cache.save(new Map([[later, notDisclosed()]]));
+    await cache.forgetFailed([failed]);
+    expect(await another().lookup([failed])).toStrictEqual(new Map());
+  });
+
   it.each<readonly [string, KindVerdicts, boolean]>([
     ["holds the section", { ...FULL, sections: ["basic_info", "platforms"] }, true],
     ["lacks the section", { ...FULL, sections: ["basic_info"] }, false],
@@ -188,6 +197,7 @@ describe("VerdictCache", () => {
     it.each<readonly [string, AiVerdict]>([
       ["unknown error", make.verdict.unknown("error")],
       ["unknown rate-limited", make.verdict.unknown("rate-limited")],
+      ["unknown over-budget", make.verdict.unknown("over-budget")],
     ])("%s: page memory only, for a short while", async (_name, verdict) => {
       const { cache, another, store, clock } = setup();
       const id = make.appId();

@@ -121,6 +121,7 @@ export const UNKNOWN_KINDS: Readonly<Record<UnknownReason, KindVerdicts>> = {
   "malformed": allUnknown("malformed"),
   "error": allUnknown("error"),
   "rate-limited": allUnknown("rate-limited"),
+  "over-budget": allUnknown("over-budget"),
   "unrequested": allUnknown("unrequested"),
 };
 

@@ -9,7 +9,7 @@ import type { KindVerdicts } from "../kinds/verdicts";
 import type { Clock, HttpResult, KeyValueStore } from "../ports";
 import { API_BREAKER_KEY, createBreaker, DEFAULT_BACKOFF } from "./breaker";
 import { createGetItemsDetector, DEFAULT_BATCH_LIMITS, GETITEMS_URL } from "./getitems";
-import { createThrottledHttp, DEFAULT_SPACING_MS } from "./throttle";
+import { createThrottledHttp, DEFAULT_SPACING_MS, WITHHELD } from "./throttle";
 
 const API = `${GETITEMS_URL}?input_json=%7B%7D`;
 const SPACING = DEFAULT_SPACING_MS;
@@ -88,11 +88,9 @@ describe("createThrottledHttp", () => {
     expect((await after(0, http.get(API))).kind).toBe(kind);
     // Queued behind the trip, and asked for during the pause: all withheld, none sent.
     const queued = http.get(API);
-    expect(await after(SPACING, queued)).toStrictEqual({ kind: "withheld" });
-    expect(await after(PAUSE / 2, http.get(API))).toStrictEqual({ kind: "withheld" });
-    expect(await after(PAUSE / 2 - 2 * SPACING, http.get(API))).toStrictEqual({
-      kind: "withheld",
-    });
+    expect(await after(SPACING, queued)).toStrictEqual(WITHHELD);
+    expect(await after(PAUSE / 2, http.get(API))).toStrictEqual(WITHHELD);
+    expect(await after(PAUSE / 2 - 2 * SPACING, http.get(API))).toStrictEqual(WITHHELD);
     expect(sent).toHaveLength(1);
     // The base pause after the trip (random 0, so no jitter) the next request goes out.
     await vi.advanceTimersByTimeAsync(SPACING);
@@ -105,7 +103,7 @@ describe("createThrottledHttp", () => {
     const pause = PAUSE / 6;
     const store = fake.store(new Map([[API_BREAKER_KEY, { until: T0 + pause }]]));
     const { http, at } = setup([[API, { status: 200 }]], store);
-    expect(await after(0, http.get(API))).toStrictEqual({ kind: "withheld" });
+    expect(await after(0, http.get(API))).toStrictEqual(WITHHELD);
     await vi.advanceTimersByTimeAsync(pause);
     expect((await after(0, http.get(API))).kind).toBe("response");
     expect(at()).toStrictEqual([pause]);
