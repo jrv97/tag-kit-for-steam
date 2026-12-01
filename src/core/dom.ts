@@ -7,6 +7,17 @@ export function detach(node: ChildNode | undefined): void {
   node?.parentNode?.removeChild(node);
 }
 
+/** Runs a callback after a delay and returns its cancel. */
+export type Delay = (callback: () => void, ms: number) => () => void;
+
+/** The `Delay` over `setTimeout`. */
+export function timeout(callback: () => void, ms: number): () => void {
+  const id = setTimeout(callback, ms);
+  return () => {
+    clearTimeout(id);
+  };
+}
+
 /** Schedules a callback for the next animation frame, or runs it now in a document without one. */
 export function animationFrame(doc: Document): (callback: () => void) => void {
   return (callback) => {
@@ -16,6 +27,41 @@ export function animationFrame(doc: Document): (callback: () => void) => void {
     } else {
       view.requestAnimationFrame(callback);
     }
+  };
+}
+
+/** Whether a clamped box hides part of what it holds. */
+export function isClipped(box: HTMLElement): boolean {
+  return box.scrollHeight > box.clientHeight;
+}
+
+/** The `pagehide` and `pageshow` listeners of a module that pauses while the page sleeps. */
+export interface PageTransitions {
+  /** Adds the listeners; adding them again changes nothing. */
+  listen(): void;
+  unlisten(): void;
+}
+
+/** Calls `pause` on `pagehide`, and `resume` when the page comes back from the bfcache. */
+export function pageTransitions(
+  view: Window | null,
+  pause: () => void,
+  resume: () => void,
+): PageTransitions {
+  function onPageShow(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      resume();
+    }
+  }
+  return {
+    listen() {
+      view?.addEventListener("pagehide", pause);
+      view?.addEventListener("pageshow", onPageShow);
+    },
+    unlisten() {
+      view?.removeEventListener("pagehide", pause);
+      view?.removeEventListener("pageshow", onPageShow);
+    },
   };
 }
 

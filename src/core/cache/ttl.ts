@@ -1,9 +1,7 @@
-import { DAY_MS, HOUR_MS, type KindTtl } from "../kinds/kind-ttl";
+import { HOUR_MS, type KindTtl } from "../kinds/kind-ttl";
 import { KINDS } from "../kinds/registry";
 import type { KindVerdicts } from "../kinds/verdicts";
 import type { UnknownReason, Verdict } from "../types";
-
-export { DAY_MS };
 
 /**
  * How long a stored unknown verdict (`gated`, `missing`, `malformed`) stays fresh. `unrequested`

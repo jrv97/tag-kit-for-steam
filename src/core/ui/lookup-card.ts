@@ -1,16 +1,16 @@
 import { countVerdicts, isUnanswered, removeVerdicts } from "../cache/maintenance";
 import { UNKNOWN_TTL_MS } from "../cache/ttl";
+import { intlLocale } from "../i18n/intl";
 import { DAY_MS, HOUR_MS } from "../kinds/kind-ttl";
 import { KINDS } from "../kinds/registry";
 import type { KeyValueStore, MessageCatalog } from "../ports";
 import {
+  actionButtons,
   type ActionCard,
-  actionCard,
-  actionOf,
   cardActions,
-  cardButton,
   cardHelp,
   createCardReport,
+  titledCard,
 } from "./card-parts";
 import { createElement } from "./element";
 
@@ -42,19 +42,11 @@ function longestTtl(): number {
  */
 export function createLookupCard(doc: Document, deps: LookupCardDeps): ActionCard {
   const { i18n, store, idPrefix } = deps;
-  const numbers = new Intl.NumberFormat(i18n.locale.replaceAll("_", "-"));
+  const numbers = new Intl.NumberFormat(intlLocale(i18n.locale));
 
-  function button(action: Action, label: "options_lookups_clear" | "options_lookups_recheck") {
-    const node = cardButton(
-      doc,
-      i18n.t(label),
-      action === "clear" ? "brush-cleaning" : "refresh-cw",
-    );
-    node.setAttribute(ACTION_ATTRIBUTE, action);
-    return node;
-  }
+  const { button, actionOf } = actionButtons(doc, i18n, ACTION_ATTRIBUTE, ACTIONS);
 
-  const section = actionCard(doc, i18n.t("options_section_lookups"), `${idPrefix}lookups`);
+  const { section } = titledCard(doc, i18n.t("options_section_lookups"), `${idPrefix}lookups`);
   const count = createElement(doc, "p", "tks-card-help");
   const { nodes, report } = createCardReport(doc, deps.announce);
   section.append(
@@ -67,8 +59,8 @@ export function createLookupCard(doc: Document, deps: LookupCardDeps): ActionCar
     ),
     count,
     cardActions(doc, [
-      button("clear", "options_lookups_clear"),
-      button("recheck", "options_lookups_recheck"),
+      button("clear", "options_lookups_clear", "brush-cleaning"),
+      button("recheck", "options_lookups_recheck", "refresh-cw"),
     ]),
     ...nodes,
   );
@@ -111,7 +103,7 @@ export function createLookupCard(doc: Document, deps: LookupCardDeps): ActionCar
   }
 
   function handle(target: EventTarget | null): boolean {
-    const action = actionOf(target, ACTION_ATTRIBUTE, ACTIONS);
+    const action = actionOf(target);
     if (action !== undefined && !busy) {
       void run(action);
     }

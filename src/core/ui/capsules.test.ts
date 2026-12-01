@@ -4,6 +4,7 @@ import { make } from "../../../tests/helpers/factory";
 import type { HeldDetector } from "../../../tests/helpers/fake-detector";
 import { fake } from "../../../tests/helpers/fakes";
 import { pageTransition } from "../../../tests/helpers/surfaces";
+import { nextTask } from "../../../tests/helpers/tasks";
 import { createGetItemsDetector, DEFAULT_BATCH_LIMITS } from "../detect/getitems";
 import { MAX_RETRIES } from "../detect/retry";
 import { framePhases } from "../dom";
@@ -584,9 +585,9 @@ describe("createCapsuleUi", () => {
       logger: fake.logger().logger,
     });
     const answer = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTask();
       http.answerNext();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTask();
       frames.run();
     };
     ui.render({ found: hosts, changed: [] });
@@ -619,7 +620,7 @@ describe("createCapsuleUi", () => {
       logger,
     });
     ui.render({ found: [host(make.appId())], changed: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTask();
     frames.run();
     expect(progress.snapshot()).toStrictEqual({ total: 1, answered: 1, unknown: 1, failed: 1 });
     expect(viewAt(views, -1)).toMatchObject({ verdicts: UNKNOWN_KINDS.error, pending: false });
@@ -654,14 +655,12 @@ describe("createCapsuleUi", () => {
         progress,
         logger: fake.logger().logger,
       });
-      /** Lets the pending lookup answer, without drawing. */
-      const landed = () => new Promise((resolve) => setTimeout(resolve, 0));
       /** Lets the pending lookup answer, then draws. */
       const answered = async () => {
-        await landed();
+        await nextTask();
         frames.run();
       };
-      return { ui, detector, timers, views, landed, answered, progress };
+      return { ui, detector, timers, views, answered, progress };
     }
 
     // After the calls: whether the last draw shows chips and waits for a retry, then how many
@@ -805,9 +804,9 @@ describe("createCapsuleUi", () => {
       }],
       [
         "before the reuse and the next frame",
-        async ({ detector, reuse, landed, answered, timers }) => {
+        async ({ detector, reuse, answered, timers }) => {
           detector.release();
-          await landed();
+          await nextTask();
           reuse();
           detector.release();
           await answered();

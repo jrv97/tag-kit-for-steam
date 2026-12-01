@@ -1,4 +1,5 @@
-import { type Delay, timeout } from "../detect/retry";
+import { type Delay, timeout } from "../dom";
+import { intlLocale } from "../i18n/intl";
 import type { MessageCatalog } from "../ports";
 import type { LoadProgress, ProgressSource } from "../progress";
 import { createElement, quietButton } from "./element";
@@ -100,7 +101,7 @@ export function createLoadStrip(
 ): LoadStrip {
   const now = options.now ?? (() => Date.now());
   const delay = options.delay ?? timeout;
-  const numbers = new Intl.NumberFormat(i18n.locale.replaceAll("_", "-"));
+  const numbers = new Intl.NumberFormat(intlLocale(i18n.locale));
 
   const element = createElement(doc, "div", "tks-load");
   const line = createElement(doc, "div", "tks-load-line");

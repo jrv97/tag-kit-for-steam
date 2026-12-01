@@ -1,4 +1,5 @@
 import { isTransient } from "../cache/ttl";
+import { type Delay, timeout } from "../dom";
 import type { KindVerdicts } from "../kinds/verdicts";
 import { LONGEST_PAUSE_MS } from "./breaker";
 
@@ -11,17 +12,6 @@ const RETRY_MARGIN_MS = 1000;
  * page memory entry of the transient answer (`TRANSIENT_TTL_MS`) has expired.
  */
 export const RETRY_DELAY_MS = LONGEST_PAUSE_MS + RETRY_MARGIN_MS;
-
-/** Runs a callback after a delay and returns its cancel. */
-export type Delay = (callback: () => void, ms: number) => () => void;
-
-/** The `Delay` over `setTimeout`. */
-export function timeout(callback: () => void, ms: number): () => void {
-  const id = setTimeout(callback, ms);
-  return () => {
-    clearTimeout(id);
-  };
-}
 
 /** Asks again, in rounds, about what came back transient: a failed or withheld lookup. */
 export interface TransientRetry<Item extends WeakKey> {

@@ -1,8 +1,11 @@
+import { intlLocale } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
 import { KIND_IDS, type KindId } from "../kinds/id";
-import { OVERLAY_CHIPS, ROW_CHIPS, sameOrder, SUGGESTION_CHIPS } from "../kinds/order";
+import { OVERLAY_CHIPS, ROW_CHIPS, SUGGESTION_CHIPS } from "../kinds/order";
 import { KIND_BY_ID } from "../kinds/registry";
+import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
+import { titledCard } from "./card-parts";
 import { createElement, plainButton, quietButton } from "./element";
 import { parseIcon } from "./icon";
 import { keyDescription, keyText } from "./kind-keys";
@@ -83,7 +86,7 @@ function cuts(i18n: MessageCatalog): readonly Cut[] {
       surfaces.set(chips, [...(surfaces.get(chips) ?? []), i18n.t(word)]);
     }
   }
-  const list = new Intl.ListFormat(i18n.locale, { type: "conjunction" });
+  const list = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" });
   return [...surfaces].sort(([a], [b]) => a - b).map(([after, words]) => ({
     after,
     text: i18n.plural("options_order_cut", after, { surfaces: list.format(words) }),
@@ -121,11 +124,7 @@ interface Drag {
  */
 export function createOrderCard(doc: Document, deps: OrderCardDeps): OrderCard {
   const { i18n, idPrefix } = deps;
-  const section = createElement(doc, "section", "tks-card");
-  const title = createElement(doc, "h3", "tks-card-title", i18n.t("options_order_title"));
-  title.id = `${idPrefix}order`;
-  title.tabIndex = -1;
-  section.setAttribute("aria-labelledby", title.id);
+  const { section } = titledCard(doc, i18n.t("options_order_title"), `${idPrefix}order`);
   const how = createElement(doc, "p", "tks-field-help", i18n.t("options_order_how"));
   how.id = `${idPrefix}order-how`;
   const list = createElement(doc, "ul", "tks-order-list");
@@ -165,7 +164,6 @@ export function createOrderCard(doc: Document, deps: OrderCardDeps): OrderCard {
   const reset = quietButton(doc, i18n.t("options_order_reset"));
   reset.setAttribute(RESET_ATTRIBUTE, "");
   section.append(
-    title,
     createElement(doc, "p", "tks-field-help", i18n.t("options_order_help")),
     spokenCuts,
     how,
@@ -243,7 +241,7 @@ export function createOrderCard(doc: Document, deps: OrderCardDeps): OrderCard {
     const spoken = i18n.t("options_order_dropped", { name: nameOf(held), ...positionText() });
     state = reorder(state, { type: "drop" });
     place();
-    if (sameOrder(state.order, before)) {
+    if (sameList(state.order, before)) {
       deps.announce(spoken);
     } else {
       deps.save(state.order, spoken);

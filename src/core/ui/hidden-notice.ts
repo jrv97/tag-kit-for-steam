@@ -1,4 +1,4 @@
-import { animationFrame, detach } from "../dom";
+import { animationFrame, type Delay, detach, pageTransitions, timeout } from "../dom";
 import { KINDS } from "../kinds/registry";
 import type { MessageCatalog } from "../ports";
 import { HOST_FAILED, HOST_HIDEABLE, HOST_KINDS } from "../scan/marks";
@@ -26,7 +26,7 @@ export interface HiddenNoticeOptions {
   /** Schedules the read-then-write pass; `requestAnimationFrame` by default. */
   readonly frame?: (callback: () => void) => void;
   /** Runs a callback after a delay and returns its cancel; `setTimeout` by default. */
-  readonly delay?: (callback: () => void, ms: number) => () => void;
+  readonly delay?: Delay;
 }
 
 export interface HiddenNotice {
@@ -102,12 +102,7 @@ export function createHiddenNotice(options: HiddenNoticeOptions): HiddenNotice {
   const view = doc.defaultView;
   const root = doc.documentElement;
   const frame = options.frame ?? animationFrame(doc);
-  const delay = options.delay ?? ((callback: () => void, ms: number) => {
-    const id = setTimeout(callback, ms);
-    return () => {
-      clearTimeout(id);
-    };
-  });
+  const delay = options.delay ?? timeout;
   const observer = new MutationObserver((records) => {
     if (records.some(concernsCount)) {
       schedule();
@@ -237,26 +232,20 @@ export function createHiddenNotice(options: HiddenNoticeOptions): HiddenNotice {
     hide();
   }
 
-  function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) {
-      connect();
-    }
-  }
+  const transitions = pageTransitions(view, disconnect, connect);
 
   return {
     start() {
       disconnect();
       button.addEventListener("click", onClick);
-      view?.addEventListener("pagehide", disconnect);
-      view?.addEventListener("pageshow", onPageShow);
+      transitions.listen();
       connect();
     },
     stop() {
       disconnect();
       detach(box);
       button.removeEventListener("click", onClick);
-      view?.removeEventListener("pagehide", disconnect);
-      view?.removeEventListener("pageshow", onPageShow);
+      transitions.unlisten();
     },
   };
 }

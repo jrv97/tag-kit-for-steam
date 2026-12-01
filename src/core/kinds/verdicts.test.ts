@@ -6,11 +6,9 @@ import { KIND_IDS } from "./id";
 import { KINDS, perKind } from "./registry";
 import { BASE_SECTIONS, SECTIONS } from "./sections";
 import {
-  type AnyDisclosed,
   type FoundRelations,
   isKindVerdicts,
   kindsFromGetItems,
-  sameVerdicts,
   UNKNOWN_KINDS,
   withRelations,
 } from "./verdicts";
@@ -55,23 +53,6 @@ describe("withRelations", () => {
       expect(related[id]).toBe(UNKNOWN_KINDS.missing[id]);
     }
     expect(isKindVerdicts(related)).toBe(true);
-  });
-});
-
-describe("sameVerdicts", () => {
-  const ai = make.verdict.disclosed("ai");
-  const drm = make.verdict.disclosed("drm");
-  const pvp = make.verdict.disclosed("pvp");
-
-  it.each<readonly [string, readonly AnyDisclosed[], readonly AnyDisclosed[], boolean]>([
-    ["holds for two empty lists", [], [], true],
-    ["holds for the very same verdicts in the same order", [ai, drm], [ai, drm], true],
-    ["fails on another order", [ai, drm], [drm, ai], false],
-    ["fails on a longer list", [ai], [ai, pvp], false],
-    ["fails on a shorter list", [ai, drm], [ai], false],
-    ["fails on a copy of a verdict", [ai], [{ ...ai }], false],
-  ])("%s", (_name, a, b, same) => {
-    expect(sameVerdicts(a, b)).toBe(same);
   });
 });
 

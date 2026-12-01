@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { languageTag } from "../../core/i18n/intl";
 import { readSettingsI18n } from "../../core/i18n/settings-i18n";
 import type { BareMessageKey, I18n } from "../../core/i18n/t";
 import { createIgnoreLists } from "../../core/ignored";
@@ -52,7 +53,7 @@ function pageContext(): SettingsContext {
 }
 
 function fillText(doc: Document, i18n: I18n): void {
-  doc.documentElement.lang = i18n.locale.replaceAll("_", "-");
+  doc.documentElement.lang = languageTag(i18n.locale);
   for (const node of doc.querySelectorAll("[data-i18n]")) {
     const key = v.safeParse(PageKeySchema, node.getAttribute("data-i18n"));
     if (key.success) {

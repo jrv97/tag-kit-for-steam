@@ -33,9 +33,8 @@ import urllib.request
 from html.parser import HTMLParser
 from typing import NoReturn
 
-from repo import fail, summary
+from repo import fail, getitems_url, summary
 
-GETITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1"
 APP_PAGE_URL = "https://store.steampowered.com/app/{appid}/?l=english"
 USER_AGENT = "tag-kit-for-steam-canary (+https://github.com/jrv97/tag-kit-for-steam)"
 TIMEOUT_SECONDS = 30
@@ -148,20 +147,6 @@ def get(url: str) -> Response:
     if response.status == NO_ANSWER:
         report([f"{url}: request failed: {response.body}"])
     return response
-
-
-def getitems_url(ids: tuple[int, ...]) -> str:
-    request = {
-        "ids": [{"appid": appid} for appid in ids],
-        "context": {"language": "english", "country_code": "US"},
-        "data_request": {
-            "include_extra_details": True,
-            "include_basic_info": True,
-            "include_platforms": True,
-            "include_release": True,
-        },
-    }
-    return f"{GETITEMS_URL}?input_json={urllib.parse.quote(json.dumps(request), safe='')}"
 
 
 def as_object(value: object) -> dict[str, object] | None:
@@ -660,7 +645,9 @@ def app_page_problems(
 
 def main() -> None:
     children = tuple(appid for _, appid, _, _ in CHILDREN)
-    problems, by_id = parse_items(get(getitems_url((*SAMPLE, *children))))
+    ids = [{"appid": appid} for appid in (*SAMPLE, *children)]
+    sections = ("include_platforms", "include_release")
+    problems, by_id = parse_items(get(getitems_url(ids, "english", "US", sections)))
     problems += getitems_problems(by_id)
     problems += child_problems(by_id)
     declared_pages = 0

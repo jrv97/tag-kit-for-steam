@@ -5,12 +5,13 @@ import {
   type CreatorRole,
   toCreatorKey,
 } from "../creator";
-import { animationFrame, detach as detachNode } from "../dom";
+import { animationFrame, detach as detachNode, isClipped } from "../dom";
 import type { BareMessageKey } from "../i18n/t";
 import type { KindId } from "../kinds/id";
 import type { ChipWords } from "../kinds/kind-settings";
 import { KIND_BY_ID } from "../kinds/registry";
 import type { AnyDisclosed } from "../kinds/verdicts";
+import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
 import { ALLOW_ALL, type AllowScope, toAllowScope } from "../settings/allow-data";
 import { announce, liveRegion } from "./announce";
@@ -121,10 +122,6 @@ function parseRole(value: string | null): CreatorRole | undefined {
   return CREATOR_ROLES.find((role) => role === value);
 }
 
-function defaultOverflows(quote: HTMLElement): boolean {
-  return quote.scrollHeight > quote.clientHeight;
-}
-
 /** The id of a part of an entry or note, unique in the banner. */
 function partId(scope: string, part: string): string {
   return `tks-banner-${scope}-${part}`;
@@ -148,21 +145,17 @@ function rowSignature(row: BannerCreator): string {
   return [row.role, row.creator.key, ...ignored].join("|");
 }
 
-function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((each, index) => each === b[index]);
-}
-
 /** Whether two lists hold the same creators in the same order, with the same ignored scopes. */
 function sameCreators(a: readonly BannerCreator[], b: readonly BannerCreator[]): boolean {
   return sameList(a.map(rowSignature), b.map(rowSignature));
 }
 
 function sameNotes(a: readonly CreatorNote[], b: readonly CreatorNote[]): boolean {
-  return a.length === b.length && a.every((note, index) => {
-    const other = b[index];
-    return other !== undefined && note.role === other.role && note.key === other.key
-      && note.scope === other.scope;
-  });
+  return sameList(
+    a,
+    b,
+    (x, y) => x.role === y.role && x.key === y.key && x.scope === y.scope,
+  );
 }
 
 function sameView(a: BannerView, b: BannerView): boolean {
@@ -189,7 +182,7 @@ export function createBanner(
   options: BannerOptions = {},
 ): Banner {
   const frame = options.frame ?? animationFrame(doc);
-  const overflows = options.overflows ?? defaultOverflows;
+  const overflows = options.overflows ?? isClipped;
   const element = elementFactory(doc);
 
   const host = element("div", "tks-banner-host");

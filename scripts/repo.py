@@ -1,4 +1,5 @@
-"""Shared helpers for the scripts in this folder: repository paths, tool runs, Git, failures."""
+"""Shared helpers for the scripts in this folder: repository paths, tool runs, Git, failures and
+the GetItems request URL."""
 
 import base64
 import json
@@ -6,6 +7,7 @@ import os
 import struct
 import subprocess
 import sys
+import urllib.parse
 from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple, NoReturn
@@ -14,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 ARTIFACTS = ROOT / "artifacts"
 REPO_URL = "https://github.com/jrv97/tag-kit-for-steam"
+GETITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1"
 ISSUES_URL = f"{REPO_URL}/issues"
 SLUG = "tag-kit-for-steam"
 # The extension builds, named after their browser engines: dist/<target>, manifest.<target>.json.
@@ -27,6 +30,25 @@ USERSCRIPT_ICON = ICONS_DIR / "icon-48.png"
 VALIBOT_LICENSE = ROOT / "node_modules" / "valibot" / "LICENSE.md"
 PNG_SIGNATURE = bytes([137, 80, 78, 71, 13, 10, 26, 10])
 PNG_HEADER_SIZE = 24
+
+
+def getitems_url(
+    ids: list[dict[str, int]],
+    language: str,
+    country: str,
+    sections: tuple[str, ...] = (),
+) -> str:
+    """The request the extension sends; `sections` are the flags of the kinds that are on, such as
+    `include_platforms` for a Steam Deck or Machine tag and `include_release` for Early Access."""
+    flags = {"include_extra_details": True, "include_basic_info": True}
+    for section in sections:
+        flags[section] = True
+    request = {
+        "ids": ids,
+        "context": {"language": language, "country_code": country},
+        "data_request": flags,
+    }
+    return f"{GETITEMS_URL}?input_json={urllib.parse.quote(json.dumps(request), safe='')}"
 
 
 def valibot_notice() -> str:

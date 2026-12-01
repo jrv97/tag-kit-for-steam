@@ -1,4 +1,5 @@
 import { type Catalog, type Catalogs, DEFAULT_LOCALE, type Params, substitute } from "./catalog";
+import { intlLocale } from "./intl";
 import type { MessageParams, PluralParams } from "./keys.gen";
 
 /** Maps each key of a catalog schema to the placeholders its message takes. */
@@ -38,8 +39,7 @@ const NO_PARAMS: Params = {};
 
 /** Plural rules and number format for a catalog locale, or English ones when `Intl` lacks it. */
 function intlFor(locale: string): IntlPair {
-  const tag = locale.replaceAll("_", "-");
-  const supported = Intl.PluralRules.supportedLocalesOf(tag).length > 0 ? tag : DEFAULT_LOCALE;
+  const supported = intlLocale(locale);
   return { rules: new Intl.PluralRules(supported), numbers: new Intl.NumberFormat(supported) };
 }
 

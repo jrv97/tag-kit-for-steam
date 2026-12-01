@@ -5,7 +5,7 @@ import { fake } from "../../../tests/helpers/fakes";
 import { disclosedList } from "../../../tests/helpers/fixture-verdicts";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { the } from "../../../tests/helpers/surfaces";
-import { dateFormat } from "../i18n/date-format";
+import { dateFormat } from "../i18n/intl";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import { KIND_BY_ID } from "../kinds/registry";
 import type { AnyDisclosed, KindVerdicts } from "../kinds/verdicts";

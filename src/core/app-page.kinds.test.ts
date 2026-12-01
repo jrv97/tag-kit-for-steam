@@ -12,7 +12,7 @@ import { writeSettings } from "../../tests/helpers/settings";
 import { readKey } from "../../tests/helpers/store-read";
 import { loadPage } from "../../tests/helpers/surfaces";
 import { type App, start } from "./app";
-import { dateFormat } from "./i18n/date-format";
+import { dateFormat } from "./i18n/intl";
 import { SHIPPED_CATALOGS } from "./i18n/shipped";
 import type { JsonValue } from "./json";
 import type { KindSettings } from "./kinds/kind-settings";

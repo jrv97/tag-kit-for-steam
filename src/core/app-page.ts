@@ -1,7 +1,8 @@
 import { failedForGood } from "./cache/ttl";
 import { type Creator, CREATOR_ROLES, type CreatorKey, type CreatorRole } from "./creator";
 import { withLastUpdate } from "./detect/early-access-update";
-import { createTransientRetry, type Delay } from "./detect/retry";
+import { createTransientRetry } from "./detect/retry";
+import type { Delay } from "./dom";
 import type { SteamLanguage } from "./i18n/locale";
 import { type Ignored, type IgnoreLists, isIgnored } from "./ignored";
 import { taggedView } from "./kinds/facets";

@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "../creator";
 import { releaseNotesUrl } from "../feedback-links";
-import { dateFormat } from "../i18n/date-format";
+import { dateFormat, languageTag } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
 import type { IgnoreLists } from "../ignored";
 import { type HexColor, readTypedColor } from "../kinds/color";
@@ -15,8 +15,8 @@ import {
   type TaggedFacets,
   taggedFacets,
 } from "../kinds/kind-settings";
-import { sameOrder } from "../kinds/order";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
+import { sameList } from "../lists";
 import type { KeyValueStore, MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
 import { ALLOW_ALL, type AllowScope, parseGameKey } from "../settings/allow-data";
@@ -41,7 +41,7 @@ import {
 import { announce, liveRegion } from "./announce";
 import { type BackupCardDeps, createBackupCard } from "./backup-card";
 import { ownText } from "./badge";
-import { type ActionCard, cardButton } from "./card-parts";
+import { type ActionCard, cardButton, titledCard } from "./card-parts";
 import { createChipFields } from "./chip-fields";
 import { elementFactory, errorLine, FIELD_ERROR, newTabLink, quietButton } from "./element";
 import { facetChoiceKey } from "./facet-choices";
@@ -232,11 +232,6 @@ interface ScopeCard {
 
 let mounts = 0;
 
-/** A BCP 47 tag for a catalog locale code (`pt_BR` to `pt-BR`). */
-function languageTag(locale: string): string {
-  return locale.replaceAll("_", "-");
-}
-
 /** The locale's name in its own language, or the code when `Intl` does not know it. */
 function autonym(locale: string): string {
   const tag = languageTag(locale);
@@ -302,20 +297,8 @@ export async function mountSettingsForm(
     return errorLine(doc, FIELD_ERROR, i18n.t("error_settings_save"));
   }
 
-  /** The title of a card; focus lands on it after a restore, so it takes focus but is no stop. */
-  function cardTitle(title: string, id: string, level: "h2" | "h3"): HTMLElement {
-    const heading = element(level, "tks-card-title", title);
-    heading.id = prefix + id;
-    heading.tabIndex = -1;
-    return heading;
-  }
-
   function card(title: string, id: string, level: "h2" | "h3" = "h3"): HTMLElement {
-    const section = element("section", "tks-card");
-    const heading = cardTitle(title, id, level);
-    section.setAttribute("aria-labelledby", heading.id);
-    section.append(heading);
-    return section;
+    return titledCard(doc, title, prefix + id, level).section;
   }
 
   /** The header, then the intro on a popup's first open. */
@@ -653,11 +636,9 @@ export async function mountSettingsForm(
 
   /** The card of what is ignored in a scope, drawn by `renderScope` from the lists. */
   function scopeCard(of: AllowScope, title: BareMessageKey): ScopeCard {
-    const section = element("section", "tks-card");
-    const heading = cardTitle(i18n.t(title), `allow-${of}`, "h3");
+    const { section, heading } = titledCard(doc, i18n.t(title), `${prefix}allow-${of}`);
     const body = element("div");
-    section.setAttribute("aria-labelledby", heading.id);
-    section.append(heading, body);
+    section.append(body);
     return { of, section, title: heading, body };
   }
 
@@ -935,7 +916,7 @@ export async function mountSettingsForm(
 
   /** Puts the tabs, or the popup's rows, in the person's tag order when it changed. */
   function arrange(): void {
-    if (sameOrder(arranged, current.order)) {
+    if (sameList(arranged, current.order)) {
       return;
     }
     arranged = current.order;

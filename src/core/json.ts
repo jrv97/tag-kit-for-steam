@@ -9,6 +9,11 @@ export type JsonValue =
   | readonly JsonValue[]
   | { readonly [key: string]: JsonValue; };
 
+/** Whether a value is an object that a schema reads field by field: not null, not an array. */
+export function isPlainObject(value: unknown): value is object {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /**
  * Parses JSON text without trusting it: the result stays `unknown` until a validation schema turns
  * it into a typed value. The only place allowed to call `JSON.parse` (see lint/restricted-syntax).

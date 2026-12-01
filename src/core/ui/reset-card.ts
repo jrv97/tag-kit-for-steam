@@ -6,17 +6,15 @@ import { defaultsPatch } from "../settings/settings";
 import type { StoredSettings } from "../settings/settings-source";
 import type { AllowSource } from "./allow-view";
 import {
+  actionButtons,
   type ActionCard,
-  actionCard,
-  actionOf,
   cardActions,
-  cardButton,
   cardHelp,
   type ConfirmBox,
   createCardReport,
   createConfirmBox,
+  titledCard,
 } from "./card-parts";
-import type { LucideName } from "./lucide";
 
 /** What the Reset card changes, and the form's one read of the ignore lists it counts. */
 export interface ResetCardDeps {
@@ -42,7 +40,6 @@ const ACTIONS = [
   "confirm-lists",
   "cancel",
 ] as const;
-type Action = (typeof ACTIONS)[number];
 
 /** The two resets: what each changes is listed in its check. */
 const RESETS = ["settings", "lists"] as const;
@@ -63,11 +60,7 @@ const SETTINGS_LINES = [
 export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard {
   const { i18n, idPrefix } = deps;
 
-  function button(action: Action, label: BareMessageKey, icon?: LucideName): HTMLButtonElement {
-    const node = cardButton(doc, i18n.t(label), icon);
-    node.setAttribute(ACTION_ATTRIBUTE, action);
-    return node;
-  }
+  const { button, actionOf } = actionButtons(doc, i18n, ACTION_ATTRIBUTE, ACTIONS);
 
   const openers: Readonly<Record<Reset, HTMLButtonElement>> = {
     settings: button("settings", "options_reset_settings", "rotate-ccw"),
@@ -89,7 +82,7 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
       cancel: button("cancel", "options_backup_cancel"),
     }),
   };
-  const section = actionCard(doc, i18n.t("options_section_reset"), `${idPrefix}reset`);
+  const { section } = titledCard(doc, i18n.t("options_section_reset"), `${idPrefix}reset`);
   const { nodes, report } = createCardReport(doc, deps.announce);
   section.append(
     cardHelp(doc, i18n.t("options_reset_help")),
@@ -198,7 +191,7 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
   }
 
   function handle(target: EventTarget | null): boolean {
-    const action = actionOf(target, ACTION_ATTRIBUTE, ACTIONS);
+    const action = actionOf(target);
     if (action !== undefined && busy) {
       return true;
     }

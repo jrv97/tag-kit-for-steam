@@ -7,8 +7,9 @@ import {
   mergeKindSettings,
   parseKindSettings,
 } from "../kinds/kind-settings";
-import { parseOrder, sameOrder } from "../kinds/order";
+import { parseOrder } from "../kinds/order";
 import { KINDS, perKind } from "../kinds/registry";
+import { sameList } from "../lists";
 
 /** The `locale` setting that follows the store page's language (see `resolveLocale`). */
 export const AUTO_LOCALE = "auto";
@@ -70,7 +71,7 @@ export function encodeSettings(settings: Settings): JsonValue {
   }
   // The registry order is not stored, so a new kind lands last for one who never moved a tag
   const { locale, debug, order } = settings;
-  return { locale, debug, kinds, ...(sameOrder(order, KIND_IDS) ? {} : { order }) };
+  return { locale, debug, kinds, ...(sameList(order, KIND_IDS) ? {} : { order }) };
 }
 
 /** A change to the settings: only the fields it names, so it leaves every other one alone. */
