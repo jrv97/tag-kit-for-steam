@@ -21,7 +21,7 @@ export interface UserscriptEnv {
   readonly browserLang?: string;
   /** `GM_addStyle`; absent, CSS goes in through core's own `style` fallback. */
   readonly addStyle: ((css: string) => unknown) | undefined;
-  /** `GM_addValueChangeListener`; absent, settings apply on the next page load. */
+  /** `GM_addValueChangeListener`; absent, other tabs' changes wait for a reload. */
   readonly watchValue: WatchValue | undefined;
   /** `GM.registerMenuCommand`; absent, the settings dialog has no way to open. */
   readonly registerMenuCommand: ((caption: string, run: () => void) => void) | undefined;

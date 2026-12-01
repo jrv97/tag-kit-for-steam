@@ -199,7 +199,7 @@ In the General tab of the settings, Lookup results shows how many games are kept
 
 Chrome, Edge and other Chromium browsers run userscripts only after you allow it for the script manager. Open `chrome://extensions` (`edge://extensions` in Edge), choose Details on Tampermonkey or Violentmonkey and turn on "Allow User Scripts" (before Chrome 138, Developer mode on the extensions page). Then reload the store page.
 
-The userscript opens its settings from the script manager's menu, under "Settings". Changes apply on the open page without a reload. Other open store tabs pick them up at once, unless the script manager lacks `GM_addValueChangeListener`. Then those tabs apply them on their next page load, and the dialog says so.
+The userscript opens its settings from the script manager's menu, under "Settings". Changes apply on the open page without a reload, apart from the language, which applies on the next page load. Other open store tabs pick them up at once, unless the script manager lacks `GM_addValueChangeListener`. Then those tabs apply them on their next page load, and the dialog says so.
 
 </details>
 

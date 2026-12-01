@@ -1814,7 +1814,7 @@
     "description": "Button that closes the userscript settings dialog."
   },
   "userscript_reload_note": {
-    "message": "Changes apply on the next page load.",
-    "description": "Shown under the settings in the userscript dialog when the script manager cannot apply a change to other open store tabs at once."
+    "message": "Other open store pages apply these changes when you reload them.",
+    "description": "Shown under the settings in the userscript dialog when the script manager cannot tell other open store pages about a change."
   }
 }

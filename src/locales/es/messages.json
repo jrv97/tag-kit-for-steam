@@ -1814,7 +1814,7 @@
     "description": "Button that closes the userscript settings dialog."
   },
   "userscript_reload_note": {
-    "message": "Los cambios se aplicarán al recargar la página.",
-    "description": "Shown under the settings in the userscript dialog when the script manager cannot apply a change to other open store tabs at once."
+    "message": "Las demás páginas de la tienda abiertas aplicarán estos cambios cuando las recargues.",
+    "description": "Shown under the settings in the userscript dialog when the script manager cannot tell other open store pages about a change."
   }
 }

@@ -23,7 +23,7 @@ export interface SettingsDialogDeps {
   readonly store: KeyValueStore;
   /** Dates a backup. */
   readonly clock: Clock;
-  /** False when the manager cannot tell other tabs about a change, so it applies on reload. */
+  /** False when the manager cannot tell other tabs about a change; they apply it on reload. */
   readonly live: boolean;
   /** The running app's load progress, which the dialog shows live above the tabs. */
   readonly progress: ProgressSource;

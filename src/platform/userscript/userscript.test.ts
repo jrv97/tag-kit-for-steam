@@ -113,7 +113,7 @@ describe("startUserscript", () => {
     await expect.poll(() => document.querySelector(".tks-dialog-host")).not.toBeNull();
     const dialog = document.querySelector(".tks-dialog-host")?.shadowRoot?.querySelector("dialog");
     expect(dialog?.open).toBe(true);
-    // No value change listener here, so the dialog says settings apply on reload
+    // No value change listener here, so the dialog notes that other tabs apply changes on reload
     expect(dialog?.querySelector(".tks-dialog-note")).not.toBeNull();
   });
 

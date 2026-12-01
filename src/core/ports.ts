@@ -75,8 +75,8 @@ export interface SettingsSource {
   /** The stored settings value, or undefined when none is stored. */
   read(): Promise<unknown>;
   /**
-   * Calls `listener` with the new stored value when the settings change in any tab. Where the
-   * platform cannot observe changes, it never calls it, and settings apply on the next page load.
+   * Calls `listener` with the new stored value when this context changes the settings.
+   * It also hears another tab's change that the platform reports. Others wait for a reload.
    */
   subscribe(listener: (value: unknown) => void): Unsubscribe;
 }
