@@ -12,7 +12,8 @@
     "mise": "2026.11.14"
   },
   "internalChecksFilter": "strict",
-  "separateMinorPatch": true,
+  "schedule": ["* * * * 1"],
+  "prHourlyLimit": 0,
   "automergeType": "pr",
   "automergeStrategy": "squash",
   "platformAutomerge": true,
@@ -92,7 +93,8 @@
     {
       "description": "mise is pinned in workflows, min_version and constraints; one PR moves all",
       "matchDepNames": ["jdx/mise"],
-      "groupName": "mise"
+      "groupName": "mise",
+      "schedule": ["* * 1 * *"]
     },
     {
       "description": "Node moves along LTS lines only",
