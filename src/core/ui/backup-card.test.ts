@@ -12,6 +12,7 @@ import { createSettingsSource } from "../settings/settings-source";
 import type { BackupCardDeps, RestoreReport } from "./backup-card";
 import { FIELD_ERROR } from "./element";
 import { mountSettingsForm } from "./settings-form";
+import { BACKUPS_TAB } from "./tab-id";
 import { createUiState } from "./ui-state";
 
 const i18n = englishI18n();
@@ -44,7 +45,7 @@ async function setup(games: Games = {}, kept: KeptReport = {}) {
   const files = fake.fileTransfer();
   const root = document.createElement("main");
   document.body.append(root);
-  await mountSettingsForm(root, {
+  const form = await mountSettingsForm(root, {
     i18n,
     settings,
     lists,
@@ -54,8 +55,13 @@ async function setup(games: Games = {}, kept: KeptReport = {}) {
     locales: ["en"],
     backup: { files, clock, ...kept },
   });
+  // The card sits in the Backups tab, which a person opens to use it
+  form.selectTab(BACKUPS_TAB);
+  /** The Backup card, which its title names. */
+  const card = (): Element | null => root.querySelector('[aria-labelledby$="-backup"]');
+  /** A button of the card; another card may carry the same word, such as Cancel. */
   const button = (key: BareMessageKey): HTMLButtonElement => {
-    const found = [...root.querySelectorAll("button")].find((each) =>
+    const found = [...(card()?.querySelectorAll("button") ?? [])].find((each) =>
       each.textContent === i18n.t(key)
     );
     if (found === undefined) {
@@ -63,8 +69,6 @@ async function setup(games: Games = {}, kept: KeptReport = {}) {
     }
     return found;
   };
-  /** The Backup card, which its title names. */
-  const card = (): Element | null => root.querySelector('[aria-labelledby$="-backup"]');
   /** The text of a node of the Backup card, or undefined while it or a parent is hidden. */
   const shown = (selector: string): string | undefined => {
     const node = card()?.querySelector(selector);

@@ -12,6 +12,7 @@ import { perScope } from "../settings/allow-data";
 import { DEFAULT_SETTINGS, parseSettings, wholePatch } from "../settings/settings";
 import { createSettingsSource } from "../settings/settings-source";
 import { FIELD_ERROR } from "./element";
+import { DATA_TAB } from "./tab-id";
 
 const i18n = englishI18n();
 
@@ -37,7 +38,9 @@ async function setup() {
     make.allow.games({ all: [make.allow.gameRow()], drm: [make.allow.gameRow()] }),
   );
   await lists.creators.developer.merge(make.allow.creators({ all: [make.allow.clanRow()] }));
-  const { root } = await mountForm({ settings, lists, store });
+  const { root, form } = await mountForm({ settings, lists, store });
+  // The card sits in the Data tab, which a person opens to use it
+  form.selectTab(DATA_TAB);
   const card = root.querySelector('[aria-labelledby$="-reset"]');
   const button = (key: BareMessageKey): HTMLButtonElement => {
     const found = [...(card?.querySelectorAll("button") ?? [])].find((each) =>

@@ -1,5 +1,8 @@
 import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { SHIPPED_CATALOGS } from "../../src/core/i18n/shipped";
+import { createI18n } from "../../src/core/i18n/t";
+import { toChipText } from "../../src/core/kinds/chip-text";
 import type { KindId } from "../../src/core/kinds/id";
 import type { Settings, SettingsPatch } from "../../src/core/settings/settings";
 import { GENERAL_TAB, tabHash } from "../../src/core/ui/tab-id";
@@ -83,6 +86,12 @@ const WISHLIST_CHIPS = 3;
 const locale = captureLocale();
 const signedOut = captureProfile() === undefined;
 const { queueWidget, calendarWidget } = locale;
+
+/** The chip text that shot's preview shows, as a person would type it into the fields. */
+const KIND_TAB_CHIP = {
+  chip: toChipText("chip", createI18n(SHIPPED_CATALOGS, locale.setting).t("kind_deck_key")),
+  chipCompact: toChipText("chipCompact", "SD"),
+};
 let browser: ExtensionBrowser;
 let base: Settings;
 
@@ -228,7 +237,7 @@ it("04-settings: General with the tag order", async () => {
 });
 
 it("05-tag: a tag's own tab with its values and chip text", async () => {
-  await use();
+  await use({ kinds: { [KIND_TAB]: KIND_TAB_CHIP } });
   const page = await settingsPage(browser, `options.html${tabHash(KIND_TAB)}`);
   await reveal(page, CHIP_PREVIEW, "end");
   await save(page, locale, "05-tag");

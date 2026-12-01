@@ -107,9 +107,9 @@ Hovering or tabbing to a chip in search results opens a panel in the style of St
 
 ![The settings page on its General tab, with the tag tabs on the left and the Tag order card listing every tag with a drag handle](docs/store/screenshots/04-settings.png)
 
-- The options page has a General tab and a tab for each tag, in the tag order: alphabetical by Steam's words until you reorder them.
+- The options page has General, Backups and Data tabs and a tab for each tag, in the tag order: alphabetical by Steam's words until you reorder them.
 - A tag's tab holds the choices above and what you ignored for that tag.
-- The General tab picks the language (automatic follows the store page), lists what you ignored for all tags, and holds the backup, Lookup results and Reset.
+- The General tab opens with sample settings to download or apply, picks the language (automatic follows the store page) and lists what you ignored for all tags. Backups holds the backup file, and Data holds Lookup results and Reset.
 - The Tag order card ranks the tags for chips, the banner, summaries, the tabs and the popup. Drag a tag by its handle, or use Space and the arrow keys. The first tags win where space runs short.
 
 ![The settings tab of the Steam Deck tag: the switch for the tag, the rating to tag, the badge and banner switches, custom chip texts and their preview](docs/store/screenshots/05-tag.png)
@@ -190,7 +190,7 @@ A lookup fails when a request breaks, Steam limits requests or Steam's answer do
 
 The toolbar popup and the userscript dialog say "Tags loaded for 46 games. 2 could not be checked" and offer a Check again button. It asks Steam again for those games only, up to 50 games per request, without a reload. While Steam limits requests, it waits for the pause to end and then asks.
 
-In the General tab of the settings, Lookup results shows how many games are kept on your device and clears them, all of them or only those Steam gave no answer for.
+In the Data tab of the settings, Lookup results shows how many games are kept on your device and clears them, all of them or only those Steam gave no answer for.
 
 </details>
 

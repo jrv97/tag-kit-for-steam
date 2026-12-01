@@ -9,6 +9,7 @@ import type { BareMessageKey } from "../i18n/t";
 import type { JsonValue } from "../json";
 import { META_KEY, SETTINGS_KEY, verdictKey } from "../storage-keys";
 import { FIELD_ERROR } from "./element";
+import { DATA_TAB } from "./tab-id";
 
 const i18n = englishI18n();
 
@@ -38,7 +39,9 @@ const OTHERS: readonly (readonly [string, JsonValue])[] = [
 /** The full page over a store holding `entries`, with the card's parts by role. */
 async function setup(entries: readonly (readonly [string, JsonValue])[] = ENTRIES) {
   const store = fake.countingStore(fake.store(new Map([...entries, ...OTHERS])));
-  const { root } = await mountForm({ store });
+  const { root, form } = await mountForm({ store });
+  // The card sits in the Data tab, which a person opens to use it
+  form.selectTab(DATA_TAB);
   await nextTask();
   const card = root.querySelector('[aria-labelledby$="-lookups"]');
   const text = (selector: string): string | undefined => {

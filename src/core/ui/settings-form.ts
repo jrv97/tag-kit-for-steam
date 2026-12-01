@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { readSample } from "../backup/sample";
 import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "../creator";
 import { releaseNotesUrl } from "../feedback-links";
 import { dateFormat, languageTag } from "../i18n/intl";
@@ -55,8 +56,20 @@ import { createLookupCard } from "./lookup-card";
 import { createOrderCard, type OrderCard } from "./order-card";
 import type { ReleaseNotice } from "./release-notice";
 import { createResetCard } from "./reset-card";
+import { createSampleCard } from "./sample-card";
 import { adoptStyles, SETTINGS_CSS, TOKENS_CSS } from "./styles";
-import { GENERAL_TAB, TAB_IDS, tabHash, type TabId, tabsInOrder, toTabId } from "./tab-id";
+import {
+  BACKUPS_TAB,
+  DATA_TAB,
+  GENERAL_TAB,
+  GENERAL_TABS,
+  type GeneralTabId,
+  TAB_IDS,
+  tabHash,
+  type TabId,
+  tabsInOrder,
+  toTabId,
+} from "./tab-id";
 import { createTabs, type Tabs } from "./tabs";
 import type { UiState } from "./ui-state";
 
@@ -162,6 +175,13 @@ const KindIdSchema = v.picklist(KIND_IDS);
 
 /** The switches of a kind, which `data-tks-setting` names as the kind setting they flip. */
 type SwitchField = "enabled" | "badge" | "banner";
+
+/** What names each tab that is no tag's, on the tab and as the heading over its cards. */
+const GENERAL_TAB_TITLES: Readonly<Record<GeneralTabId, BareMessageKey>> = {
+  general: "options_tab_general",
+  backups: "options_tab_backups",
+  data: "options_tab_data",
+};
 
 const FILTER_LABELS: Readonly<Record<ListFilter, BareMessageKey>> = {
   off: "options_filter_off",
@@ -669,7 +689,7 @@ export async function mountSettingsForm(
   );
   const sources: readonly AllowSource[] = [gameSource, ...creatorSources];
 
-  // General, then one tab per kind; `arrange` puts them in the person's tag order
+  // The general tabs, then one tab per kind; `arrange` puts them in the person's tag order
   const tabs = deps.layout === "list"
     ? undefined
     : createTabs({
@@ -678,7 +698,7 @@ export async function mountSettingsForm(
       idPrefix: prefix,
       label: i18n.t("options_tabs_label"),
       onActivate: show,
-      group: { after: GENERAL_TAB, caption: i18n.t("options_tabs_group_tags") },
+      group: { after: DATA_TAB, caption: i18n.t("options_tabs_group_tags") },
     });
   const scopes = new Map<AllowScope, ScopeCard>();
   const live = liveRegion(doc, "div");
@@ -695,7 +715,7 @@ export async function mountSettingsForm(
   }
   const built = tabs === undefined ? undefined : tabbedBody(tabs);
 
-  /** General, then a tab per kind with its settings and what is ignored for it. */
+  /** The general tabs, then a tab per kind with its settings and what is ignored for it. */
   function tabbedBody(tabs: Tabs<TabId>): {
     readonly frame: HTMLElement;
     readonly picker: HTMLSelectElement;
@@ -704,10 +724,13 @@ export async function mountSettingsForm(
     readonly cards: readonly ActionCard[];
   } {
     const general = tabs.panel(GENERAL_TAB);
-    // General stands apart from the tags: it has a style of its own and no state
-    tabs.tab(GENERAL_TAB).classList.add("tks-tab-general");
-    tabs.tab(GENERAL_TAB).textContent = i18n.t("options_tab_general");
-    general.append(element("h2", "tks-panel-title", i18n.t("options_tab_general")));
+    // These stand apart from the tags: a style of their own, a heading over the cards and no state
+    for (const id of GENERAL_TABS) {
+      const title = i18n.t(GENERAL_TAB_TITLES[id]);
+      tabs.tab(id).classList.add("tks-tab-general");
+      tabs.tab(id).textContent = title;
+      tabs.panel(id).append(element("h2", "tks-panel-title", title));
+    }
 
     for (const kind of KINDS) {
       const state = element("span", "tks-tab-state");
@@ -720,8 +743,32 @@ export async function mountSettingsForm(
       tabs.panel(kind.id).append(kindCard(kind, state), ignored.section);
     }
 
-    // General: language, color help, what is ignored for all tags, the tag order, backup, lookup
-    // results, reset and privacy
+    // The cards of buttons, which the root's click listener serves, wherever they sit
+    const say = (text: string): void => {
+      if (mounted) {
+        announce(doc, live, text);
+      } else {
+        unsaid = text;
+      }
+    };
+    const { backup, store } = deps;
+    const cards: ActionCard[] = [];
+
+    // General: the sample settings, language, color help, what all tags ignore, the tag order
+    const sample = readSample();
+    if (backup !== undefined && sample !== undefined) {
+      const sampleCard = createSampleCard(doc, {
+        i18n,
+        settings,
+        sample,
+        files: backup.files,
+        idPrefix: prefix,
+        announce: say,
+      });
+      cards.push(sampleCard);
+      general.append(sampleCard.section);
+    }
+
     const languageCard = card(i18n.t("options_section_language"), "language");
     const languageField = element("div", "tks-field");
     languageField.setAttribute("data-tks-layout", "stacked");
@@ -777,42 +824,38 @@ export async function mountSettingsForm(
     });
     general.append(order.section);
 
-    // Backup, Lookup results and Reset: cards of buttons, which the root's click listener serves
-    const say = (text: string): void => {
-      if (mounted) {
-        announce(doc, live, text);
-      } else {
-        unsaid = text;
-      }
-    };
-    const { backup, store } = deps;
-    const cards: readonly ActionCard[] = [
-      ...(backup === undefined ? [] : [
-        createBackupCard(doc, {
-          ...backup,
-          settings,
-          lists,
-          i18n,
-          dates,
-          idPrefix: prefix,
-          announce: say,
-          onRestored: refreshAllowList,
-        }),
-      ]),
-      ...(store === undefined ? [] : [
-        createLookupCard(doc, { i18n, store, idPrefix: prefix, announce: say }),
-        createResetCard(doc, {
-          i18n,
-          settings,
-          games: gameSource,
-          creators: creatorSources,
-          idPrefix: prefix,
-          announce: say,
-          onCleared: refreshAllowList,
-        }),
-      ]),
-    ];
-    general.append(...cards.map((each) => each.section));
+    // Backups: the file of the settings and the ignore lists
+    if (backup !== undefined) {
+      const backupCard = createBackupCard(doc, {
+        ...backup,
+        settings,
+        lists,
+        i18n,
+        dates,
+        idPrefix: prefix,
+        announce: say,
+        onRestored: refreshAllowList,
+      });
+      cards.push(backupCard);
+      tabs.panel(BACKUPS_TAB).append(backupCard.section);
+    }
+
+    // Data: what this build keeps on the device, and on the page what it never sends
+    const data = tabs.panel(DATA_TAB);
+    if (store !== undefined) {
+      const lookups = createLookupCard(doc, { i18n, store, idPrefix: prefix, announce: say });
+      const reset = createResetCard(doc, {
+        i18n,
+        settings,
+        games: gameSource,
+        creators: creatorSources,
+        idPrefix: prefix,
+        announce: say,
+        onCleared: refreshAllowList,
+      });
+      cards.push(lookups, reset);
+      data.append(lookups.section, reset.section);
+    }
 
     if (context === "page") {
       const privacy = card(i18n.t("options_section_privacy"), "privacy");
@@ -825,7 +868,7 @@ export async function mountSettingsForm(
       ];
       bullets.append(...keys.map((key) => element("li", "", i18n.t(key))));
       privacy.append(bullets);
-      general.append(privacy);
+      data.append(privacy);
     }
 
     const frame = element("div", "tks-tabs");

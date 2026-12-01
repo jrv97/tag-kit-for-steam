@@ -12,7 +12,7 @@ const i18n = englishI18n();
 it.each(ENGINES)("%s: a restore that changes the language keeps its report", async (engine) => {
   const contents = make.backup.contents({ settings: make.settings({ locale: "es" }) });
   await withBrowser(engine, async (browser) => {
-    const page = await browser.open(`options.html${tabHash("general")}`);
+    const page = await browser.open(`options.html${tabHash("backups")}`);
     await page.locator('button[data-tks-backup="pick"]').click();
     const input = await page.waitForSelector("input[type=file]");
     expect(input).not.toBeNull();
@@ -27,7 +27,10 @@ it.each(ENGINES)("%s: a restore that changes the language keeps its report", asy
     // Only the reloaded page speaks Spanish, so the poll waits out the reload
     await expect
       .poll(
-        () => page.evaluate(() => document.querySelector(".tks-card-status")?.textContent),
+        () =>
+          page.evaluate(() =>
+            document.querySelector('[aria-labelledby$="-backup"] .tks-card-status')?.textContent
+          ),
         WAIT,
       )
       .toBe(spanishI18n().plural("notice_backup_restored", 0));

@@ -114,7 +114,15 @@ function wholeKinds(settings: Settings): NonNullable<SettingsPatch["kinds"]> {
   });
 }
 
+/**
+ * A patch that sets every tag and the tag order to `settings`, and names no other field, so the
+ * language and debug stay as they are. An unset color or chip text is cleared.
+ */
+export function tagsPatch(settings: Settings): SettingsPatch {
+  return { kinds: wholeKinds(settings), order: settings.order };
+}
+
 /** Puts every tag and the tag order back to the defaults; language and debug stay. */
 export function defaultsPatch(): SettingsPatch {
-  return { kinds: wholeKinds(DEFAULT_SETTINGS), order: DEFAULT_SETTINGS.order };
+  return tagsPatch(DEFAULT_SETTINGS);
 }

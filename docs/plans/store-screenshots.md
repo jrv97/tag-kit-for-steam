@@ -32,7 +32,7 @@ README extra: `wishlist.png`, chips on the signed-in wishlist.
 
 ## Settings
 
-`docs/store/sample-config.json` is a backup made with the settings page's Download backup: the enabled tags, their colors, the tag order, chip text and the ignore lists. The capture restores it through Restore from a backup before the first shot. Each shot may add a settings patch in code, such as the filter modes of the search shot, and sets the extension's language to the capture locale.
+`src/core/backup/sample-config.json` is the sample the build ships, made with the settings page's Download backup: the enabled tags, their colors, the tag order and the ignore lists. The capture restores it through Restore from a backup in the Backups tab before the first shot. Each shot may add a settings patch in code, such as the filter modes of the search shot, and sets the extension's language to the capture locale.
 
 ## Steps
 
@@ -41,7 +41,7 @@ README extra: `wishlist.png`, chips on the signed-in wishlist.
 3. `tests/screenshots/`: helpers and one test per shot, each checking that what it shows is on the page before it saves. `vitest.screenshots.config.ts` runs them.
 4. `scripts/screenshots.py`: copies the Chromium profile to a temporary folder (Chromium must be closed), runs the capture, deletes the copy. `scripts/check_screenshots.py` checks the set; `mise run check` runs it too.
 5. `mise run screenshots`, local only.
-6. One-time prep, outside the repo: uBlock Origin and uBO Lite in both dev profiles, Steam sign-in in the Chromium profile, the settings above, then Download backup to `docs/store/sample-config.json`.
+6. One-time prep, outside the repo: uBlock Origin and uBO Lite in both dev profiles, Steam sign-in in the Chromium profile, the settings above, then Download backup to `src/core/backup/sample-config.json`.
 7. Capture, review the five images, blur anything personal by hand if a shot shows it.
 8. Runbook `docs/store/screenshots.mdx`; `docs/store/listing.mdx` and the README point to the new images.
 9. `mise run check`, the PR.
