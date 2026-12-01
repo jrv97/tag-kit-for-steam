@@ -606,6 +606,17 @@ describe("start on the search page", () => {
       expect(display(DISCLOSED)).toBe("none");
     });
 
+    it("sends no full game lookup still queued once the power switch turns off", async () => {
+      const http = fake.heldHttp([make.item.route(demos)]);
+      const { settings } = await startOnSearch({ http, items: demos, clock: fake.timerClock() });
+      await expect.poll(() => http.calls.length).toBe(1);
+      await settings.patch({ enabled: false });
+      http.answerNext();
+      await vi.advanceTimersByTimeAsync(DEFAULT_SPACING_MS);
+      await frames();
+      expect(http.calls).toHaveLength(1);
+    });
+
     it("asks again for a full game whose lookup failed, and lends its tags then", async () => {
       const [match, reply] = make.item.route(demos);
       let failed = false;

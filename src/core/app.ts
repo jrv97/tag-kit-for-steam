@@ -36,6 +36,7 @@ import { type ConsoleSink, createLogger, type Logger } from "./log";
 import type {
   Clock,
   Http,
+  HttpWithheld,
   KeyValueStore,
   MessageCatalog,
   SettingsSource,
@@ -163,6 +164,9 @@ function changed(
     pick(effectiveSettings(before.kinds[kind.id])) !== pick(effectiveSettings(after.kinds[kind.id]))
   );
 }
+
+/** The result of a request a run still had queued when it ended. */
+const STOPPED: HttpWithheld = { kind: "withheld", by: "stopped" };
 
 const SHOWS_BADGE = (settings: KindSettings): boolean => settings.badge;
 const SHOWS_BANNER = (settings: KindSettings): boolean => settings.banner;
@@ -305,6 +309,11 @@ async function startRun(context: RunContext): Promise<Run> {
   });
 
   const language = steamLanguage(root.lang) ?? DEFAULT_STEAM_LANGUAGE;
+  let stopped = false;
+  // Under each throttle, so a request still queued when the run ends is never sent
+  const http: Http = {
+    get: (url) => (stopped ? Promise.resolve(STOPPED) : deps.http.get(url)),
+  };
   const pageId = appIdFromHref(doc.URL, doc.URL);
   // An English app page holds its own verdicts, so nothing fetches the page that is open.
   const live = pageId === undefined ? undefined : parseLiveAppPage(doc, doc.URL, pageId);
@@ -312,7 +321,7 @@ async function startRun(context: RunContext): Promise<Run> {
     ? undefined
     : { id: pageId, verdicts: live };
   const detectors = createDetector(
-    deps,
+    { ...deps, http },
     logger,
     language,
     open,
@@ -353,7 +362,6 @@ async function startRun(context: RunContext): Promise<Run> {
   scanner.start();
   notice.start();
 
-  let stopped = false;
   /** Rechecks waiting out the GetItems pause, and the cancel of the one timer for all of them. */
   const held: Recheck[] = [];
   let cancelHeld: (() => void) | undefined;
