@@ -55,7 +55,7 @@ Settings, ignore lists and the small records other than `v2:origin` never expire
 
 ## Clearing it yourself
 
-The General tab of the settings, on the options page and in the userscript dialog, has two cards:
+The Data tab of the settings, on the options page and in the userscript dialog, has two cards:
 
 - Lookup results: Clear lookup results deletes every stored result, and Check unknown games again deletes the results that hold a tag Steam gave no answer for.
 - Reset: Reset all settings puts every tag's settings and the tag order back to their defaults (the language and the debug flag stay), and Stop ignoring everything empties the three ignore lists.
