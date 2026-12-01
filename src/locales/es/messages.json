@@ -1697,7 +1697,7 @@
   },
   "options_power_name": {
     "message": "$state$: Tag Kit en las páginas de la tienda",
-    "description": "Name that screen readers give the power switch of the settings, a large button in the toolbar popup and a small one in the settings header, which turns the whole extension on or off on store pages. $state$ is the switch's visible text, options_power_on or options_power_off; keep it first, so the name starts with the words on the button. \"Tag Kit\" is the brand, kept as is.",
+    "description": "Name that screen readers give the power switch of the settings, a button in the header of the toolbar popup and of the settings page, which turns the whole extension on or off on store pages. $state$ is the switch's visible text, options_power_on or options_power_off; keep it first, so the name starts with the words on the button. \"Tag Kit\" is the brand, kept as is.",
     "placeholders": {
       "state": {
         "content": "$1",

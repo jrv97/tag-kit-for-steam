@@ -2,9 +2,6 @@ import type { MessageCatalog } from "../ports";
 import { createElement } from "./element";
 import { parseIcon } from "./icon";
 
-/** Large above the popup's rows; compact in a header. */
-export type PowerSize = "large" | "compact";
-
 export interface PowerSwitch {
   /** The switch and, under it, whatever the form adds, such as its error line. */
   readonly element: HTMLElement;
@@ -21,13 +18,8 @@ const POWER_SVG = '<svg class="tks-icon" viewBox="0 0 24 24" aria-hidden="true" 
  * The power switch of the whole extension on store pages: a button with `role="switch"`, an icon
  * and the state in words. Its name starts with those words, then says what the switch runs.
  */
-export function createPowerSwitch(
-  doc: Document,
-  i18n: MessageCatalog,
-  size: PowerSize,
-): PowerSwitch {
+export function createPowerSwitch(doc: Document, i18n: MessageCatalog): PowerSwitch {
   const element = createElement(doc, "div", "tks-power");
-  element.setAttribute("data-tks-size", size);
   const button = createElement(doc, "button", "tks-power-button");
   button.type = "button";
   button.setAttribute("role", "switch");

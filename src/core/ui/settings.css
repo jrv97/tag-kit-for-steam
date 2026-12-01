@@ -486,8 +486,8 @@
 }
 
 /* Power switch (ADR 0036): a button with role="switch" for the whole extension on store pages.
-   Large and centered under the popup's header, compact in the page's header and the dialog's head.
-   The state reads in words and in color, so it never relies on color alone. */
+   A pill in the header before the gear (popup and page), and in the dialog's head. The state
+   reads in words and in color, so it never relies on color alone. */
 .tks-power {
   display: grid;
   justify-items: center;
@@ -502,20 +502,28 @@
   margin-inline-start: 0;
 }
 
+.tks-options-header > .tks-power + .tks-gear {
+  margin-inline-start: var(--tks-space-1);
+}
+
 .tks-power-button {
   display: inline-flex;
   align-items: center;
   gap: var(--tks-space-1);
+  min-block-size: var(--tks-control-height-sm);
   margin: 0;
-  padding: 0;
-  border: 1px solid transparent;
-  background: none;
+  padding-block: 0;
+  padding-inline: var(--tks-space-2) var(--tks-space-3);
+  border: 1px solid var(--tks-color-border);
+  border-radius: var(--tks-radius-pill);
+  background: var(--tks-color-bg-sunken);
   color: var(--tks-color-text-subtle);
   font: var(--tks-weight-medium) var(--tks-size-sm) / var(--tks-leading-sm) var(--tks-font-ext);
   cursor: pointer;
 }
 
 .tks-power-button[aria-checked="true"] {
+  border-color: var(--tks-toggle-track-on);
   color: var(--tks-color-text-strong);
 }
 
@@ -542,55 +550,13 @@
   opacity: var(--tks-dim-opacity);
 }
 
-.tks-power[data-tks-size="compact"] .tks-power-button {
-  min-block-size: var(--tks-control-height-sm);
-  padding-inline: var(--tks-space-2) var(--tks-space-3);
-  border-color: var(--tks-color-border);
-  border-radius: var(--tks-radius-pill);
-  background: var(--tks-color-bg-sunken);
-}
-
-.tks-power[data-tks-size="compact"] .tks-power-button[aria-checked="true"] {
-  border-color: var(--tks-toggle-track-on);
-}
-
-.tks-power[data-tks-size="compact"] .tks-power-button:enabled:hover {
+.tks-power-button:enabled:hover {
   border-color: var(--tks-accent-300);
 }
 
-.tks-power[data-tks-size="compact"] .tks-icon {
+.tks-power .tks-icon {
   inline-size: 16px;
   block-size: 16px;
-}
-
-.tks-power[data-tks-size="large"] {
-  padding-block: var(--tks-space-1) var(--tks-space-2);
-}
-
-.tks-power[data-tks-size="large"] .tks-power-button {
-  flex-direction: column;
-  padding: var(--tks-space-1);
-  border-radius: var(--tks-radius-md);
-}
-
-/* The ring is the icon's own box: an outer svg takes a border, a padding and a background */
-.tks-power[data-tks-size="large"] .tks-icon {
-  inline-size: 64px;
-  block-size: 64px;
-  padding: 16px;
-  border: 2px solid var(--tks-color-border);
-  border-radius: 50%;
-  background: var(--tks-color-bg-sunken);
-  transition: border-color var(--tks-duration-fast) var(--tks-ease);
-}
-
-.tks-power[data-tks-size="large"] .tks-power-button[aria-checked="true"] .tks-icon {
-  border-color: var(--tks-toggle-track-on);
-  background: var(--tks-accent-800);
-}
-
-.tks-power-button:enabled:hover .tks-icon {
-  border-color: var(--tks-accent-300);
 }
 
 @media (forced-colors: active) {

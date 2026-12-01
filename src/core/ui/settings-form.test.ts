@@ -885,7 +885,8 @@ describe("the page around the tabs", () => {
     expect(gear?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(gear?.textContent).toBe("");
     expect(root.querySelector(".tks-options-footer a")).toBeNull();
-    expect(header?.querySelector("button")).toBeNull();
+    expect(header?.querySelector("button:not(.tks-power-button)")).toBeNull();
+    expect(header?.querySelector(".tks-power + a.tks-gear")).not.toBeNull();
   });
 
   const noticeVersion = make.text.version();
@@ -1668,13 +1669,6 @@ describe("the power switch", () => {
       );
     },
   );
-
-  it("draws the popup's switch under its header and above the load strip", async () => {
-    const { root } = await setup({ ...POPUP, ...PAGE(), progress: fake.progressSource() });
-    const switchBox = found(root.querySelector(":scope > .tks-power"), "power switch box");
-    expect([switchBox.previousElementSibling?.tagName, switchBox.nextElementSibling?.className])
-      .toStrictEqual(["HEADER", "tks-load"]);
-  });
 
   it("turns off only the tags' panels, so General, Backups and Data stay usable", async () => {
     const { panel } = await setup(PAGE());

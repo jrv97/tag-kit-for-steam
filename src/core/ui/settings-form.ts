@@ -137,8 +137,8 @@ export interface SettingsFormDeps {
    */
   readonly progress?: ProgressSource;
   /**
-   * Where the compact power switch goes when the host titles the form itself, as the userscript
-   * dialog's head does. The popup draws a large one above its rows, the page one in its header.
+   * Where the power switch goes when the host titles the form itself, as the userscript dialog's
+   * head does. The popup and the page draw it in their own header.
    */
   readonly powerSlot?: HTMLElement;
 }
@@ -346,11 +346,9 @@ export async function mountSettingsForm(
     const text = element("div");
     text.append(element("h1", "tks-options-title", i18n.t("ext_name")), versionLine(info));
     node.append(text);
+    node.append(power.element);
     if (deps.allSettingsUrl !== undefined) {
       node.append(gear(deps.allSettingsUrl));
-    }
-    if (deps.layout === "tabs") {
-      node.append(power.element);
     }
     if (deps.goBack !== undefined) {
       goBackButton = cardButton(doc, i18n.t("options_go_back"), "undo-2");
@@ -398,8 +396,8 @@ export async function mountSettingsForm(
   const errors = new Map<string, HTMLElement>();
   const controls = new Map<KindId, KindControls>();
 
-  // Large above the popup's rows; compact in the page's header or the host's slot
-  const power = createPowerSwitch(doc, i18n, deps.layout === "list" ? "large" : "compact");
+  // In the header, before the gear; or in the host's slot when the host titles the form
+  const power = createPowerSwitch(doc, i18n);
   const flips = createSerial();
   const powerError = fieldError();
   errors.set(POWER_ERROR, powerError);
@@ -920,9 +918,6 @@ export async function mountSettingsForm(
     ? undefined
     : createLoadStrip(doc, i18n, deps.progress, { idPrefix: prefix });
   const top: HTMLElement[] = deps.header === undefined ? [] : header(deps.header);
-  if (deps.layout === "list") {
-    top.push(power.element);
-  }
   if (strip !== undefined) {
     top.push(strip.element);
   }
