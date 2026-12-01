@@ -1695,6 +1695,18 @@ describe("the power switch", () => {
     },
   );
 
+  it("flips once per click, so two quick clicks end where they started", async () => {
+    const { settings } = await setup({ header: { version: make.text.version() } });
+    const heard = fake.listener();
+    settings.subscribe(heard);
+    power().click();
+    power().click();
+    await vi.waitFor(() => {
+      expect(heard).toHaveBeenCalledTimes(2);
+    });
+    expect(parseSettings(await settings.read()).enabled).toBe(true);
+  });
+
   it("keeps its state and shows an error under it when the change cannot be saved", async () => {
     const { settings } = await setup({ header: { version: make.text.version() } });
     vi.spyOn(settings, "patch").mockRejectedValue(new Error());

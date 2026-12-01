@@ -21,6 +21,7 @@ import { KIND_BY_ID, KINDS } from "../kinds/registry";
 import { sameList } from "../lists";
 import type { KeyValueStore, MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
+import { createSerial } from "../serial";
 import { ALLOW_ALL, type AllowScope, parseGameKey } from "../settings/allow-data";
 import {
   AUTO_LOCALE,
@@ -399,6 +400,7 @@ export async function mountSettingsForm(
 
   // Large above the popup's rows; compact in the page's header or the host's slot
   const power = createPowerSwitch(doc, i18n, deps.layout === "list" ? "large" : "compact");
+  const flips = createSerial();
   const powerError = fieldError();
   errors.set(POWER_ERROR, powerError);
   power.element.append(powerError);
@@ -1358,7 +1360,8 @@ export async function mountSettingsForm(
     }
     if (power.button.contains(target)) {
       if (!loadFailed) {
-        void save({ enabled: !current.enabled }, POWER_ERROR);
+        // Each flip reads the state the flip before it saved
+        void flips(() => save({ enabled: !current.enabled }, POWER_ERROR));
       }
       return;
     }
