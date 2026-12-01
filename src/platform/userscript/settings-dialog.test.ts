@@ -26,15 +26,19 @@ describe("openSettingsDialog", () => {
 
     expect(dialog()?.open).toBe(true);
     expect(dialog()?.querySelector(".tks-dialog-title")?.textContent).toBe(i18n.t("ext_name"));
-    // The power switch sits in the head, between the title and Close
+    expect(dialog()?.querySelector("[data-tks-setting='badge']")).not.toBeNull();
+    expect(document.querySelector("[data-tks-setting='badge']")).toBeNull();
+  });
+
+  it("draws the power switch in its head, between the title and Close", async () => {
+    await openSettingsDialog(deps(true));
+
     const head = [...(dialog()?.querySelector(".tks-dialog-head")?.children ?? [])];
     expect(head.map((child) => child.querySelector("[role=switch]") !== null)).toStrictEqual([
       false,
       true,
       false,
     ]);
-    expect(dialog()?.querySelector("[data-tks-setting='badge']")).not.toBeNull();
-    expect(document.querySelector("[data-tks-setting='badge']")).toBeNull();
   });
 
   it("has the Backup card, whose file input stays inside the modal dialog", async () => {
