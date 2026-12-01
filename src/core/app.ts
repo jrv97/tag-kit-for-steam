@@ -109,8 +109,8 @@ interface RunContext {
   readonly logger: Logger;
   readonly progress: PageLoadProgress;
   readonly settings: () => Settings;
-  /** Puts the page stylesheet on the page the first time a run asks. */
-  readonly addStyles: () => void;
+  /** Cache upkeep and the page stylesheet, once per page, before the first run. */
+  readonly prepare: () => Promise<void>;
 }
 
 /** One stretch of the power switch turned on: the page's scanning, lookups and drawing. */
@@ -222,7 +222,7 @@ export async function start(deps: AppDeps): Promise<App> {
 
   let run: Run | undefined;
   let stopped = false;
-  let styled = false;
+  let prepared: Promise<void> | undefined;
   const progress = createLoadProgress(() => run?.pausedUntil());
   const context: RunContext = {
     deps,
@@ -230,11 +230,17 @@ export async function start(deps: AppDeps): Promise<App> {
     logger,
     progress,
     settings: () => settings,
-    addStyles: () => {
-      if (!styled) {
-        styled = true;
+    prepare: () => {
+      if (prepared === undefined) {
         deps.addPageStyles(doc);
+        prepared = maintainCache(deps.store, deps.clock).then(
+          () => undefined,
+          (problem: unknown) => {
+            logger.error(problem);
+          },
+        );
       }
+      return prepared;
     },
   };
 
@@ -308,21 +314,16 @@ export async function start(deps: AppDeps): Promise<App> {
 }
 
 /**
- * Starts one run on the page: cache upkeep, the detector stack, the allow-list, the page
- * stylesheet, the scanner with its renderers (the package summary among them), the hidden results
- * notice and the app page's banner. A settings change re-renders at once: badges, the list filter
- * and the tag colors are one root attribute or custom property each, the banner is drawn again
- * from the known verdicts. A kind that turns on and reads a section the answers on screen lack
- * asks for them again, once.
+ * One run on the page: the detectors, the ignore lists, the scanner with its renderers, the notice
+ * and the app page. `apply` redraws a settings change at once, and asks again, once, for a section
+ * that a kind turned on reads and the answers on screen lack.
  */
 async function startRun(context: RunContext): Promise<Run> {
   const { deps, i18n, logger, progress, settings } = context;
   const { document: doc, store, clock } = deps;
   const root = doc.documentElement;
 
-  await maintainCache(store, clock).catch((problem: unknown) => {
-    logger.error(problem);
-  });
+  await context.prepare();
 
   const language = steamLanguage(root.lang) ?? DEFAULT_STEAM_LANGUAGE;
   let stopped = false;
@@ -346,7 +347,6 @@ async function startRun(context: RunContext): Promise<Run> {
   const lists = createIgnoreLists(store, clock);
   const ignored = await loadIgnored(lists, logger);
 
-  context.addStyles();
   let drawnFrom = settings();
   applyKindSettings(root, drawnFrom.kinds);
 

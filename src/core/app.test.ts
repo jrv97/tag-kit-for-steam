@@ -30,7 +30,7 @@ import { HOST_APPID, TKS_NODE } from "./scan/marks";
 import type { AllowScope } from "./settings/allow-data";
 import { DEFAULT_SETTINGS, encodeSettings, type Settings } from "./settings/settings";
 import { createSettingsSource } from "./settings/settings-source";
-import { ALLOW_KEY, CREATOR_ALLOW_KEYS, SETTINGS_KEY } from "./storage-keys";
+import { ALLOW_KEY, CREATOR_ALLOW_KEYS, META_KEY, SETTINGS_KEY } from "./storage-keys";
 import type { AppId } from "./types";
 import { HOVER_CARD_ID } from "./ui/hover-card";
 import { KIND_ATTRIBUTE } from "./ui/kind-attributes";
@@ -218,6 +218,16 @@ describe("the power switch", () => {
     await settings.patch({ enabled: false });
     await settings.patch({ enabled: true });
     await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+  });
+
+  it("keeps the cache upkeep to the first time it turns on", async () => {
+    const { http, settings, store } = await startOnSearch();
+    await drawn(http);
+    await settings.patch({ enabled: false });
+    await store.remove([META_KEY]);
+    await settings.patch({ enabled: true });
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+    expect(http.calls).toHaveLength(1);
   });
 
   it("draws nothing from a lookup that lands after it turned off", async () => {
