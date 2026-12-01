@@ -151,7 +151,7 @@ depends = ["deps"]
 run = "pnpm audit"
 
 [tasks.changelog-gate]
-description = "Fail a pull request that changes src/ without a changie fragment"
+description = "Fail a pull request that changes src/ or a runtime dependency without a fragment"
 run = "python scripts/changelog_gate.py"
 
 # Build and run

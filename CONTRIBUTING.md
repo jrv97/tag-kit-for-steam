@@ -39,7 +39,7 @@ Non-English catalogs may use any characters. The rest of the repo is ASCII.
 
 ## Changelog fragment
 
-A pull request that changes `src/` adds a changelog fragment: run `mise run change-new`, pick Added, Changed, Fixed or Removed, and write one sentence about what a person using the extension notices. A new or fixed translation counts. A pull request with nothing to note carries the `no-changelog-fragment` label instead. Never edit the `package.json` version; the release pipeline sets it.
+A pull request that changes `src/` or a runtime dependency in `package.json` adds a changelog fragment: run `mise run change-new`, pick Added, Changed, Fixed or Removed, and write one sentence about what a person using the extension notices. A new or fixed translation counts. A pull request with nothing to note carries the `no-changelog-fragment` label instead. Never edit the `package.json` version; the release pipeline sets it.
 
 ## Branches, commits and pull requests
 

@@ -199,7 +199,7 @@ Main tasks:
 - `mise run canary`: check that live Steam still answers in the shape the detectors expect and that each app page's AI heading matches the GetItems verdict (five requests). It is not part of `ci`; the `live-pages` workflow runs it daily, and it runs before a release. A problem fails that workflow's run, which lists it in the job summary on the Actions tab.
 - `mise run capture-fixtures`: refresh the public test fixtures from the live store.
 - `mise run icons`: render the extension icon PNGs in `assets/icons/` from `mark-purple.svg` with headless Chromium (`TKS_CHROMIUM_BIN`).
-- `mise run change-new`: add a changelog fragment. A pull request that changes `src/` needs one, unless it carries the `no-changelog-fragment` label.
+- `mise run change-new`: add a changelog fragment. A pull request that changes `src/` or a runtime dependency needs one, unless it carries the `no-changelog-fragment` label.
 
 ### Try a build in your browser
 

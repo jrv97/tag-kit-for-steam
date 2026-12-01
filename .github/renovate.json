@@ -133,6 +133,13 @@
       "description": "mise updates rewrite the workflows that CI does not run on a PR",
       "matchDepNames": ["jdx/mise"],
       "automerge": false
+    },
+    {
+      "description": "Runtime dependencies ship; a review adds their fragment (ADR 0035)",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "groupName": "runtime dependencies",
+      "automerge": false
     }
   ]
 }
