@@ -19,7 +19,11 @@ The extension only reads what Steam's store data and developers report there, an
 
 ## Why
 
-Steam Next Fest is, I kid you not, one of my favorite times of the year. I try the demos but never get to play as many as I'd like, and I still browse every corner of the fest and wishlist a bunch of games. Recently, however, more often than I'd like, a game looks great until I find out it leans heavily on generative AI for its creative work, from gameplay design to art and music. For me personally, that is where I draw the line: creative work done with AI is a hard stop.
+Steam's Next Fests are, I kid you not, some of my favorite times of the year. Each time, I try the demos but never get to play as many as I'd like, and I still browse every corner of the fest and wishlist a bunch of games.
+
+That has gotten harder. The June 2026 fest listed [almost 5,000 demos](https://www.gamespot.com/articles/the-number-of-steam-next-fest-demos-this-month-is-too-damn-high/), and the October one [about 7,000](https://www.gamespot.com/articles/ai-slop-presents-a-much-bigger-problem-than-just-flooding-steam-next-fest/), which GameSpot called the worst yet for AI-generated games. Some developers now hold back public demos because AI tools can clone a game from one in days. Valve then [canceled the February 2027 fest](https://www.gamespot.com/articles/februarys-steam-next-fest-canceled-after-recent-dumpster-fire/), citing the jump in games on Steam and a backlog in reviewing them.
+
+More often than I'd like, a game looks great until I find out it leans heavily on generative AI for its creative work, from gameplay design to art and music. For me personally, that is where I draw the line: creative work done with AI is a hard stop.
 
 I couldn't find an extension that covered every corner of the store and let me preview and review what a developer reported right from the list, without opening the game's page. So I built one. I know this is "querer ponerle puertas al campo" (trying to put doors on an open field), but it's the best I can do, and more importantly, it's fun :)
 
