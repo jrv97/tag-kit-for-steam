@@ -13,7 +13,7 @@ import {
 /**
  * Reports changes made by other tabs. The platform adapter supplies it from its own change event
  * (`storage.onChanged`, `GM_addValueChangeListener`) and passes the new stored settings value; a
- * platform without one passes nothing, and settings then apply on the next page load.
+ * platform without one passes nothing, and other tabs' changes then wait for a reload.
  */
 export type RemoteSettingsChanges = (listener: (value: unknown) => void) => Unsubscribe;
 

@@ -46,7 +46,7 @@ export type WatchValue = (key: string, onChange: (value: unknown) => void) => vo
 
 /**
  * Settings changes from other tabs through `GM_addValueChangeListener`. Managers without it give
- * `undefined`, and settings then apply on the next page load. The API has no removal in the
+ * `undefined`, and other tabs' changes then wait for a reload. The API has no removal in the
  * grants, so an unsubscribed listener stays registered and ignores what it hears.
  */
 export function createRemoteSettings(
