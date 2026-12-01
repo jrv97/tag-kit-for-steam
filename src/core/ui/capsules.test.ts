@@ -14,7 +14,7 @@ import { KIND_IDS, type KindId } from "../kinds/id";
 import { type KindVerdicts, type Relations, UNKNOWN_KINDS } from "../kinds/verdicts";
 import type { Detector } from "../ports";
 import { createLoadProgress } from "../progress";
-import { GENERIC, type Placement, type RowPlacement, STORE_LABELS } from "../scan/placements";
+import { GENERIC, type Placement, type RowPlacement, STORE_LABEL_BOX } from "../scan/placements";
 import type { CapsuleHost } from "../scan/renderer";
 import type { AppId } from "../types";
 import { type CapsuleUi, createCapsuleUi, type Resized, type SizeWatch } from "./capsules";
@@ -151,17 +151,50 @@ function imageHost(id: AppId, size: DOMRect) {
   };
 }
 
+/** Where store words go: in the host element or in the image box. */
+type Where = "host" | "anchor";
+
+/**
+ * Puts `wrapper` at the end of `where` and writes `words` in each innermost element it adds, or in
+ * `where` itself with no wrapper. Each element spans the image as a block does; its words take the
+ * next box of `rects`. Returns the text nodes.
+ */
+function wordsIn(
+  found: CapsuleHost,
+  where: Where,
+  wrapper: string,
+  words: string,
+  rects: readonly DOMRect[],
+): Text[] {
+  const parent = where === "host" ? found.element : found.anchor;
+  const before = parent.children.length;
+  parent.insertAdjacentHTML("beforeend", wrapper);
+  const added = [...parent.children].slice(before)
+    .flatMap((top) => [top, ...top.querySelectorAll("*")])
+    .filter((element) => element.childElementCount === 0);
+  return (added.length > 0 ? added : [parent]).map((slot, index) => {
+    const rect = rects.at(index);
+    if (rect === undefined) {
+      throw new RangeError(String(index));
+    }
+    const text = document.createTextNode(words);
+    slot.append(text);
+    measure(slot, TEXT_TIER);
+    fake.wordBox(text, rect);
+    return text;
+  });
+}
+
 /** Puts a store deal label with the box `rect` in the host, and a way to resize it. */
 function labelOn(found: CapsuleHost, rect: DOMRect) {
-  found.element.insertAdjacentHTML("beforeend", make.page.storeLabel);
-  const label = found.element.querySelector(STORE_LABELS);
-  const labels = label?.parentElement;
-  if (label === null || labels === null || labels === undefined) {
+  const [words] = wordsIn(found, "host", make.page.storeLabel, make.text.note(), [rect]);
+  const labels = found.element.querySelector(STORE_LABEL_BOX);
+  if (labels === null || words === undefined) {
     throw new TypeError();
   }
   const resize = (next: DOMRect) => {
     measure(labels, next);
-    measure(label, next);
+    fake.wordBox(words, next);
   };
   resize(rect);
   return { labels, resize };
@@ -248,22 +281,76 @@ describe("createCapsuleUi", () => {
   const ON_IMAGE_END = make.box("labelOnImageEnd");
   const WIDE = make.box("labelWide");
 
-  it.each([
-    ["on the image", ON_IMAGE, "ltr", Math.ceil(ON_IMAGE.right - TEXT_TIER.left)],
+  const FLAG = make.box("flagOnImage");
+  const FLAG_END = make.box("flagOnImageEnd");
+  const MID = make.box("textMid");
+  const LABEL_REACH = Math.ceil(ON_IMAGE.right - TEXT_TIER.left);
+  const LABEL_REACH_RTL = Math.ceil(TEXT_TIER.right - ON_IMAGE_END.left);
+  const FLAG_REACH = Math.ceil(FLAG.right - TEXT_TIER.left);
+  const FLAG_REACH_RTL = Math.ceil(TEXT_TIER.right - FLAG_END.left);
+  const MID_REACH = Math.ceil(MID.right - TEXT_TIER.left);
+  const { storeLabel, storeFlag, hiddenFlag, storeLayer, chipGroup } = make.page;
+  const LABEL_AND_FLAG = storeLabel + storeFlag;
+  const WORDS = make.text.note();
+  const LOW = make.box("textLow");
+  const END = make.box("textEnd");
+
+  it.each<readonly [string, Where, string, string, readonly DOMRect[], string, number]>([
+    ["a store label on the image", "host", storeLabel, WORDS, [ON_IMAGE], "ltr", LABEL_REACH],
     [
-      "on a right-to-left image",
-      ON_IMAGE_END,
+      "a label on a right-to-left image",
+      "host",
+      storeLabel,
+      WORDS,
+      [ON_IMAGE_END],
       "rtl",
-      Math.ceil(TEXT_TIER.right - ON_IMAGE_END.left),
+      LABEL_REACH_RTL,
     ],
-    ["below it", make.box("labelBelow"), "ltr", 0],
-    ["beside it", make.box("labelBeside"), "ltr", 0],
-  ])("reserves the reach of a store label %s", async (_name, label, direction, reserve) => {
+    ["a label below the image", "host", storeLabel, WORDS, [make.box("labelBelow")], "ltr", 0],
+    ["a label beside the image", "host", storeLabel, WORDS, [make.box("labelBeside")], "ltr", 0],
+    [
+      "a label and a flag, the farther",
+      "host",
+      LABEL_AND_FLAG,
+      WORDS,
+      [ON_IMAGE, FLAG],
+      "ltr",
+      LABEL_REACH,
+    ],
+    [
+      "a flag on a right-to-left image",
+      "host",
+      storeFlag,
+      WORDS,
+      [FLAG_END],
+      "rtl",
+      FLAG_REACH_RTL,
+    ],
+    [
+      "a flag's words in a block as wide as the image",
+      "host",
+      storeFlag,
+      WORDS,
+      [FLAG],
+      "ltr",
+      FLAG_REACH,
+    ],
+    ["words over the image's lower half", "host", storeFlag, WORDS, [LOW], "ltr", 0],
+    ["words across the image's middle", "host", storeFlag, WORDS, [MID], "ltr", MID_REACH],
+    ["words in the image's end half", "host", storeFlag, WORDS, [END], "ltr", 0],
+    ["blank text", "host", storeFlag, make.text.blank, [FLAG], "ltr", 0],
+    ["words with no size", "host", storeFlag, WORDS, [NO_SIZE], "ltr", 0],
+    ["words of one pixel", "host", storeFlag, WORDS, [make.box("dot")], "ltr", 0],
+    ["hidden words", "host", hiddenFlag, WORDS, [FLAG], "ltr", 0],
+    ["our own chip's words", "anchor", chipGroup, WORDS, [FLAG], "ltr", 0],
+    ["words in a store layer of the host", "host", storeLayer, WORDS, [FLAG], "ltr", 0],
+    ["words in the element around the image", "host", "", WORDS, [FLAG], "ltr", 0],
+  ])("reserves for %s", async (_name, where, wrapper, words, rects, direction, reserve) => {
     const id = make.appId();
     const { ui, views, flush } = setup(new Map([[id, AI]]));
     const { found } = imageHost(id, TEXT_TIER);
     found.anchor.setAttribute("style", `direction: ${direction}`);
-    labelOn(found, label);
+    wordsIn(found, where, wrapper, words, rects);
     ui.render({ found: [found], changed: [] });
     await flush();
     expect(viewAt(views, 0).slot).toMatchObject({ kind: "compact", reserve });

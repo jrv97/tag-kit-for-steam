@@ -134,7 +134,17 @@ import {
   v1Settings,
   v2Allow,
 } from "./stored-raw";
-import { capsuleGrid, queueSlide, searchRow, STORE_LABEL, SURFACES } from "./surfaces";
+import {
+  capsuleGrid,
+  CHIP_GROUP,
+  HIDDEN_FLAG,
+  queueSlide,
+  searchRow,
+  STORE_FLAG,
+  STORE_LABEL,
+  STORE_LAYER,
+  SURFACES,
+} from "./surfaces";
 import {
   bareDisclosed,
   demoOf,
@@ -190,6 +200,8 @@ export const make = {
   text: {
     name: freshName,
     note: freshNote,
+    /** Text of white space only. */
+    blank: " \n ",
     service: freshService,
     ofLength: freshTextOfLength,
     url: freshUrl,
@@ -324,6 +336,10 @@ export const make = {
     queueSlide,
     capsuleGrid,
     storeLabel: STORE_LABEL,
+    storeFlag: STORE_FLAG,
+    hiddenFlag: HIDDEN_FLAG,
+    storeLayer: STORE_LAYER,
+    chipGroup: CHIP_GROUP,
   },
   fixture: {
     app: FIXTURE_APPS,

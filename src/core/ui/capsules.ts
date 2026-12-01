@@ -7,9 +7,9 @@ import { type KindVerdicts, recheckIds, type Relations, UNKNOWN_KINDS } from "..
 import type { Logger } from "../log";
 import type { Detector } from "../ports";
 import type { LoadTracker, Recheck } from "../progress";
-import { sameLayer } from "../scan/layers";
-import { HOST_APPID } from "../scan/marks";
-import { type RowPlacement, STORE_LABEL_BOX, STORE_LABELS } from "../scan/placements";
+import { opensLayer, sameLayer } from "../scan/layers";
+import { HOST_APPID, isTksNode } from "../scan/marks";
+import { type RowPlacement, STORE_LABEL_BOX } from "../scan/placements";
 import type { CapsuleHost, CapsuleRenderer, ScanBatch } from "../scan/renderer";
 import type { AppId } from "../types";
 import { compactSize } from "./badge";
@@ -78,18 +78,48 @@ function labelBoxOf(host: Element): Element | undefined {
   return undefined;
 }
 
+/** Walks the words of a host: our own nodes and store layers, such as a hover card, stay out. */
+function storeText(node: Node): number {
+  if (node instanceof Element) {
+    return isTksNode(node) || opensLayer(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+  }
+  return (node.nodeValue ?? "").trim() === "" ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT;
+}
+
 /**
- * Whole pixels from the image box's inline-start edge to the far edge of the store's deal labels
- * on it, or 0 with none. The compact chips end a gap short of that edge. A label inside a store
- * layer of the host, as in a hover card, does not count.
+ * Whether text in `element` with the box `edge` shows: visible, opaque and over 1x1 pixel. Text
+ * hidden for screen readers only measures 1x1 or less.
  */
-function reserveOf(host: Element, box: DOMRect, rtl: boolean): number {
+function shows(element: Element, edge: DOMRect): boolean {
+  return edge.width > 1 && edge.height > 1
+    && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+}
+
+/**
+ * Whole pixels from the image box's inline-start edge to the far edge of the store's words that
+ * start in its inline-start half and cross its block-start half, or 0 with none. The chips' own
+ * corner and the block-end half, where the store puts prices, stay out.
+ */
+function reserveOf(host: Element, anchor: Element, box: DOMRect, rtl: boolean): number {
+  const bandEnd = box.top + box.height / 2;
+  const mid = box.left + box.width / 2;
+  const doc = host.ownerDocument;
+  const walker = doc.createTreeWalker(host, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: storeText,
+  });
+  const words = doc.createRange();
   let reserve = 0;
-  for (const label of host.querySelectorAll(STORE_LABELS)) {
-    const edge = label.getBoundingClientRect();
-    const overlaps = edge.width > 0 && edge.bottom > box.top && edge.top < box.bottom
-      && edge.right > box.left && edge.left < box.right;
-    if (overlaps && sameLayer(label, host)) {
+  for (let text = walker.nextNode(); text !== null; text = walker.nextNode()) {
+    const parent = text.parentElement;
+    if (parent === null || parent.contains(anchor)) {
+      continue;
+    }
+    words.selectNodeContents(text);
+    const edge = words.getBoundingClientRect();
+    if (
+      edge.top < bandEnd && edge.bottom > box.top && edge.right > box.left && edge.left < box.right
+      && (rtl ? edge.right > mid : edge.left < mid) && shows(parent, edge)
+    ) {
       reserve = Math.max(reserve, rtl ? box.right - edge.left : edge.right - box.left);
     }
   }
@@ -261,7 +291,7 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     }
     const style = doc.defaultView?.getComputedStyle(anchor);
     const markAnchor = !anchor.hasAttribute(ANCHOR_MARK) && !POSITIONED.has(style?.position ?? "");
-    const reserve = reserveOf(host.element, box, style?.direction === "rtl");
+    const reserve = reserveOf(host.element, anchor, box, style?.direction === "rtl");
     const labels = labelBoxOf(host.element);
     return {
       slot: { kind: "compact", anchor, position: "beforeend", size, width, reserve },

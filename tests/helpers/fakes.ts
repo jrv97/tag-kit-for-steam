@@ -1,4 +1,5 @@
 import { manualBannerActions } from "./banner-actions";
+import { measureWords } from "./boxes";
 import { recordingTriggers } from "./card-triggers";
 import { countingStore } from "./counting-store";
 import { fakeArea, fakeChanges, faultyArea } from "./fake-area";
@@ -109,6 +110,8 @@ export const fake = {
   queue: manualQueue,
   /** Hover card triggers that record each element's binding and open nothing. */
   cardTriggers: recordingTriggers,
+  /** Gives a text node's words a box, as a range over them measures it. */
+  wordBox: measureWords,
   /** A fit check for compact chips whose room for kind chips a test sets. */
   fit: fakeFit,
   /** Banner actions whose promises a test settles by hand; a resolve shows the next view. */

@@ -31,7 +31,7 @@ export function compactSize(width: number, height: number): CompactSize | undefi
 /** An ARIA or data token, not copy. */
 const TRUE = "true";
 
-/** Written on a compact group: how far the store's deal labels reach into the image (CSS). */
+/** Written on a compact group: how far the store's text reaches into the image (CSS). */
 export const RESERVE_PROPERTY = "--tks-compact-reserve";
 /**
  * Set on a compact group until the next frame's fit check. CSS hides a `pending` group; a group
@@ -131,7 +131,7 @@ interface Drawn extends Draw {
   readonly replaces: HTMLElement | undefined;
 }
 
-/** Caps a compact group at the reach of the store's labels, in pixels; 0 lifts the cap. */
+/** Caps a compact group at the reach of the store's text, in pixels; 0 lifts the cap. */
 function setReserve(group: HTMLElement, reserve: number): void {
   if (reserve > 0) {
     group.style.setProperty(RESERVE_PROPERTY, `${String(reserve)}px`);
@@ -282,7 +282,7 @@ export function createBadgeRenderer(
 
   /**
    * Draws a host's chips anew. The group in view stays until the new one passes its fit check,
-   * capped at once by the new reach of the store's labels.
+   * capped at once by the new reach of the store's text.
    */
   function redraw(host: Element, current: Drawn | undefined, draw: Draw): void {
     const inView = current?.group.getAttribute(FIT_ATTRIBUTE) === "pending"

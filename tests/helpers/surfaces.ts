@@ -74,6 +74,18 @@ export function searchRow(id: number): HTMLElement {
 /** The store's deal label block on a capsule image, as the specials page draws it, with no text. */
 export const STORE_LABEL = `<div class="CapsuleDecorators HasReasonBanner"><span></span></div>`;
 
+/** The store's corner flag on a capsule image ("On Wishlist") in its wrapper, with no text. */
+export const STORE_FLAG = "<div><div></div></div>";
+
+/** The same flag with its wrapper hidden by style. */
+export const HIDDEN_FLAG = `<div style="visibility: hidden"><div></div></div>`;
+
+/** A store layer's root, as a React hover card mounts it, around one empty element. */
+export const STORE_LAYER = "<div popover><div></div></div>";
+
+/** One of our chip groups with one empty chip. */
+export const CHIP_GROUP = `<span class="tks-chips"><span></span></span>`;
+
 /** A React sale grid of captured tag hub capsules, one for each app in `ids`. */
 export function capsuleGrid(ids: readonly AppId[]): string {
   const page = new DOMParser().parseFromString(tagHub, "text/html");
