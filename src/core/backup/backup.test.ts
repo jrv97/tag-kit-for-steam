@@ -121,7 +121,7 @@ describe("restoreBackup", () => {
     );
   });
 
-  it("adds to the lists, keeps what is here and counts both", async () => {
+  it("adds to the lists, keeps what is here and counts what it added", async () => {
     const [held, added] = [make.allow.gameRow(), make.allow.gameRow()];
     const deps = await seeded(DEFAULT_SETTINGS, { games: make.allow.games({ all: [held] }) });
     const again = [held[0], held[1], make.time()] as const;
@@ -129,7 +129,7 @@ describe("restoreBackup", () => {
       deps,
       make.backup.contents({ games: make.allow.games({ all: [again, added] }) }),
     );
-    expect(result).toStrictEqual({ added: 1, kept: 1 });
+    expect(result).toStrictEqual({ added: 1 });
     expect([...(await deps.lists.games.list()).all.keys()]).toStrictEqual([held[0], added[0]]);
   });
 });

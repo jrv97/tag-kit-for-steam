@@ -4,7 +4,7 @@ import { type JsonValue, parseWithDefaults } from "../json";
 import { LIST_FILTERS } from "../kinds/kind-settings";
 import type { KeyValueStore } from "../ports";
 import { ALLOW_KEY, LEGACY_ALLOW_KEY, LEGACY_SETTINGS_KEY, SETTINGS_KEY } from "../storage-keys";
-import { decodeAllowScope, encodeAllow, perScope } from "./allow-data";
+import { decodeScope, encodeAllow, parseGameKey, perScope } from "./allow-data";
 import {
   AUTO_LOCALE,
   DEFAULT_SETTINGS,
@@ -45,11 +45,8 @@ export function settingsFromV1(stored: unknown): Settings {
 
 /** The v2 stored ignore list for a stored v1 list: every valid entry, in the AI scope. */
 export function allowFromV1(stored: unknown): JsonValue {
-  return encodeAllow({ ...perScope(() => new Map()), ai: decodeAllowScope(stored) });
+  return encodeAllow({ ...perScope(() => new Map()), ai: decodeScope(stored, parseGameKey) });
 }
-
-/** What a migration run did to a v2 key: copied the v1 value, or found nothing to copy. */
-export type Migration = "migrated" | "current";
 
 /** One v1 key and the v2 key that replaces it. Each move runs on its own. */
 interface Move {
@@ -67,8 +64,6 @@ const SETTINGS_MOVE: Move = {
 
 const ALLOW_MOVE: Move = { from: LEGACY_ALLOW_KEY, to: ALLOW_KEY, convert: allowFromV1 };
 
-const MOVES: readonly Move[] = [SETTINGS_MOVE, ALLOW_MOVE];
-
 const ObjectSchema = v.record(v.string(), v.unknown());
 
 /** Whether a stored v2 value is usable: an object, of which readers take every valid field. */
@@ -84,50 +79,27 @@ async function usableValue(store: KeyValueStore, key: string): Promise<boolean> 
  * Copies one v1 value to its v2 key unless the v2 key holds a usable value, which always wins.
  * It throws when the copy is missing or unusable on read-back; any usable value passes.
  */
-async function migrateMove(store: KeyValueStore, move: Move): Promise<Migration> {
+async function migrateMove(store: KeyValueStore, move: Move): Promise<void> {
   if (await usableValue(store, move.to)) {
-    return "current";
+    return;
   }
   const legacy = await store.get([move.from]);
   // Another context may have written the v2 key since the first read.
   if (!legacy.has(move.from) || await usableValue(store, move.to)) {
-    return "current";
+    return;
   }
   await store.set(new Map([[move.to, move.convert(legacy.get(move.from))]]));
   const stored = (await store.get([move.to])).get(move.to);
   if (!isUsable(stored)) {
     throw new TksError("error_settings_load", {}, { cause: { key: move.to, stored } });
   }
-  return "migrated";
 }
 
-/**
- * Migrates every move on its own: one that fails does not stop or undo another. The first
- * failure is thrown, as the cause of a migration error, after all have run.
- */
-export async function migrateStorage(store: KeyValueStore): Promise<Migration> {
-  let result: Migration = "current";
-  let failure: { readonly problem: unknown; } | undefined;
-  for (const move of MOVES) {
-    try {
-      if (await migrateMove(store, move) === "migrated") {
-        result = "migrated";
-      }
-    } catch (problem) {
-      failure ??= { problem };
-    }
-  }
-  if (failure !== undefined) {
-    throw new TksError("error_settings_load", {}, { cause: failure.problem });
-  }
-  return result;
-}
-
-const running = new WeakMap<KeyValueStore, Map<Move, Promise<Migration>>>();
+const running = new WeakMap<KeyValueStore, Map<Move, Promise<void>>>();
 
 /** `migrateMove`, shared by the callers that ask while it runs. A settled run is forgotten. */
-function migrateOnce(store: KeyValueStore, move: Move): Promise<Migration> {
-  const moves = running.get(store) ?? new Map<Move, Promise<Migration>>();
+function migrateOnce(store: KeyValueStore, move: Move): Promise<void> {
+  const moves = running.get(store) ?? new Map<Move, Promise<void>>();
   running.set(store, moves);
   const earlier = moves.get(move);
   if (earlier !== undefined) {
@@ -142,7 +114,7 @@ function migrateOnce(store: KeyValueStore, move: Move): Promise<Migration> {
   return run;
 }
 
-export function migrateSettings(store: KeyValueStore): Promise<Migration> {
+export function migrateSettings(store: KeyValueStore): Promise<void> {
   return migrateOnce(store, SETTINGS_MOVE);
 }
 

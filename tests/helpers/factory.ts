@@ -38,6 +38,7 @@ import {
   gameRow,
   nameRow,
   pickedFile,
+  restoreReport,
   SAMPLE_CONFIG,
   unreadableFile,
 } from "./backup";
@@ -289,6 +290,7 @@ export const make = {
     text: backupText,
     sample: SAMPLE_CONFIG,
     file: pickedFile,
+    report: restoreReport,
     unreadableFile,
   },
   creator: {

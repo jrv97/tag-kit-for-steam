@@ -177,7 +177,7 @@ describe("the ignore lists reset", () => {
 
 describe("the Reset card", () => {
   it("is not in the toolbar popup", async () => {
-    const { root } = await mountForm({ context: "popup", layout: "list", colors: false });
+    const { root } = await mountForm({ context: "popup", layout: "list" });
     expect(root.textContent).not.toContain(i18n.t("options_section_reset"));
   });
 });

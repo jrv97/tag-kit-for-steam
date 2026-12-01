@@ -3,7 +3,7 @@ import type { IgnoreLists } from "../ignored";
 import type { Clock } from "../ports";
 import { parseSettings, wholePatch } from "../settings/settings";
 import type { StoredSettings } from "../settings/settings-source";
-import { type BackupContents, countEntries, encodeBackup } from "./format";
+import { type BackupContents, encodeBackup } from "./format";
 
 /** Where a backup reads from and restores into. */
 export interface BackupDeps {
@@ -20,10 +20,8 @@ export interface BackupFile {
 
 /** What a restore did to the ignore lists. */
 export interface RestoreResult {
-  /** Entries that were new on this browser. */
+  /** Entries that were new on this browser; the others stay as they were. */
   readonly added: number;
-  /** Entries this browser already held, which stay as they were. */
-  readonly kept: number;
 }
 
 /** Names the file after the product, for the person who finds it in their downloads. */
@@ -61,21 +59,21 @@ export async function createBackupFile(deps: BackupDeps): Promise<BackupFile> {
 
 /**
  * Merges the backup's ignore lists into the stored ones, then replaces the settings with its own,
- * which tells every settings subscriber. The merges only add, so a restore that fails half way can
- * run again with the same result.
+ * which tells every settings subscriber. `merged` hears the result after the merges and before the
+ * settings. The merges only add, so a restore that fails half way can run again.
  */
 export async function restoreBackup(
   deps: BackupDeps,
   contents: BackupContents,
+  merged?: (result: RestoreResult) => void,
 ): Promise<RestoreResult> {
   const { settings, lists } = deps;
   const added = await Promise.all([
     lists.games.merge(contents.games),
     ...CREATOR_ROLES.map((role) => lists.creators[role].merge(contents.creators[role])),
   ]);
+  const result = { added: added.reduce((sum, count) => sum + count, 0) };
+  merged?.(result);
   await settings.patch(wholePatch(contents.settings));
-  const { games, creators } = contents;
-  const total = countEntries([games, creators.developer, creators.publisher]);
-  const fresh = added.reduce((sum, count) => sum + count, 0);
-  return { added: fresh, kept: total - fresh };
+  return result;
 }

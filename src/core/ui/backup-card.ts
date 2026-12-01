@@ -1,3 +1,4 @@
+import * as v from "valibot";
 import { type BackupDeps, createBackupFile, restoreBackup } from "../backup/backup";
 import { type BackupReading, countEntries, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
 import { CREATOR_ROLES, type CreatorRole } from "../creator";
@@ -15,6 +16,13 @@ import {
 } from "./card-parts";
 import type { LucideName } from "./lucide";
 
+const CountSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
+
+/** The card's report of a restore: entries new on this browser, and entries the file skipped. */
+export const RestoreReportSchema = v.object({ added: CountSchema, skipped: CountSchema });
+
+export type RestoreReport = v.InferOutput<typeof RestoreReportSchema>;
+
 /** What the Backup card needs beyond the stored settings and lists. */
 export interface BackupCardDeps extends BackupDeps {
   readonly i18n: MessageCatalog;
@@ -26,6 +34,10 @@ export interface BackupCardDeps extends BackupDeps {
   readonly announce: (text: string) => void;
   /** Draws the ignore lists again after a restore. */
   readonly onRestored: () => Promise<void>;
+  /** A restore's report that the page kept across its reload, shown when the card opens. */
+  readonly restored?: RestoreReport;
+  /** Hears a restore's report before its settings land, then undefined once the restore ends. */
+  readonly onRestoring?: (report: RestoreReport | undefined) => void;
 }
 
 /** Names what a button of the card does. */
@@ -69,6 +81,18 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
     check.node,
     ...nodes,
   );
+
+  function restoredText({ added, skipped }: RestoreReport): string {
+    const lines = [i18n.plural("notice_backup_restored", added)];
+    if (skipped > 0) {
+      lines.push(i18n.plural("notice_backup_skipped", skipped));
+    }
+    return lines.join(" ");
+  }
+
+  if (deps.restored !== undefined) {
+    report(restoredText(deps.restored));
+  }
 
   let pending: Backup | undefined;
 
@@ -146,20 +170,20 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
     confirm.disabled = true;
     let added: number;
     try {
-      ({ added } = await restoreBackup(deps, backup));
+      ({ added } = await restoreBackup(deps, backup, (result) => {
+        deps.onRestoring?.({ added: result.added, skipped });
+      }));
     } catch {
       // The check stays open, so the person can try again
       confirm.disabled = false;
       report(undefined, i18n.t("error_backup_restore"));
       return;
+    } finally {
+      deps.onRestoring?.(undefined);
     }
     close();
     await deps.onRestored();
-    const lines = [i18n.plural("notice_backup_restored", added)];
-    if (skipped > 0) {
-      lines.push(i18n.plural("notice_backup_skipped", skipped));
-    }
-    report(lines.join(" "));
+    report(restoredText({ added, skipped }));
     pickButton.focus();
   }
 

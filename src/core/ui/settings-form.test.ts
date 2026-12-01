@@ -34,7 +34,7 @@ import { createUiState } from "./ui-state";
 
 const i18n = englishI18n();
 /** The toolbar popup: compact rows, no colors. */
-const POPUP = { context: "popup", layout: "list", colors: false } as const;
+const POPUP = { context: "popup", layout: "list" } as const;
 /** The state a tab shows for a kind that is on or off. */
 const STATE_KEYS = { true: "options_state_on", false: "options_state_off" } as const;
 

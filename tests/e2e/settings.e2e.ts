@@ -1,11 +1,38 @@
 import { expect, it } from "vitest";
+import { encodeBackup } from "../../src/core/backup/format";
 import { releaseNotesUrl } from "../../src/core/feedback-links";
 import { RELEASE_KEY } from "../../src/core/storage-keys";
+import { tabHash } from "../../src/core/ui/tab-id";
 import { make } from "../helpers/factory";
-import { englishI18n } from "../helpers/i18n";
-import { ENGINES, type ExtensionBrowser, launch } from "./browser";
+import { englishI18n, spanishI18n } from "../helpers/i18n";
+import { ENGINES, type ExtensionBrowser, launch, WAIT, withBrowser } from "./browser";
 
 const i18n = englishI18n();
+
+it.each(ENGINES)("%s: a restore that changes the language keeps its report", async (engine) => {
+  const contents = make.backup.contents({ settings: make.settings({ locale: "es" }) });
+  await withBrowser(engine, async (browser) => {
+    const page = await browser.open(`options.html${tabHash("general")}`);
+    await page.locator('button[data-tks-backup="pick"]').click();
+    const input = await page.waitForSelector("input[type=file]");
+    expect(input).not.toBeNull();
+    // Gecko's driver cannot set files on an extension page, so the page picks one itself
+    await input?.evaluate((node, text) => {
+      const picked = new DataTransfer();
+      picked.items.add(new File([text], "backup.json", { type: "application/json" }));
+      node.files = picked.files;
+      node.dispatchEvent(new Event("change"));
+    }, encodeBackup(contents));
+    await page.locator('button[data-tks-backup="confirm"]').click();
+    // Only the reloaded page speaks Spanish, so the poll waits out the reload
+    await expect
+      .poll(
+        () => page.evaluate(() => document.querySelector(".tks-card-status")?.textContent),
+        WAIT,
+      )
+      .toBe(spanishI18n().plural("notice_backup_restored", 0));
+  });
+});
 
 // Firefox refuses to resize an extension page, so the window size is set in Chromium only.
 it.each(

@@ -79,16 +79,6 @@ export function decodeScopes<Key>(stored: unknown, parseKey: ParseKey<Key>): All
   return perScope((scope) => decodeScope(scopes[scope], parseKey));
 }
 
-/** The ignored games of one scope's stored value. */
-export function decodeAllowScope(stored: unknown): ReadonlyMap<AppId, AllowEntry> {
-  return decodeScope(stored, parseGameKey);
-}
-
-/** The ignored games in a stored value, scope by scope; a scope it lacks has none. */
-export function decodeAllow(stored: unknown): AllowEntries {
-  return decodeScopes(stored, parseGameKey);
-}
-
 function encodeScope<Key>(entries: ReadonlyMap<Key, AllowEntry>): JsonValue {
   return Object.fromEntries(
     [...entries].map(([key, entry]) => [String(key), { name: entry.name, added: entry.added }]),
