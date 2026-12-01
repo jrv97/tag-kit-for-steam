@@ -87,7 +87,7 @@ function unreadableSettings() {
 /** A form on stores of its own, with the games the tests ignore already listed. */
 async function setup(overrides: Partial<SettingsFormDeps> = {}) {
   const clock = fake.clock(make.time());
-  const store = fake.store();
+  const store = fake.countingStore(fake.store());
   const settings = createSettingsSource(store);
   const lists = createIgnoreLists(fake.store(), clock);
   const allowList = lists.games;
@@ -447,8 +447,8 @@ describe("changing a setting", () => {
   });
 
   it("reverts the control and shows an error under it when a change cannot be saved", async () => {
-    const { settings, input } = await setup();
-    vi.spyOn(settings, "patch").mockRejectedValue(new Error());
+    const { store, input } = await setup();
+    store.breakWrites();
     const badge = input("anticheat", "badge");
     badge.checked = false;
     change(badge);
@@ -732,8 +732,8 @@ describe("the color field", () => {
   });
 
   it("restores the stored color when the save fails", async () => {
-    const { root, settings, card, input } = await setup();
-    vi.spyOn(settings, "patch").mockRejectedValue(new Error());
+    const { root, store, card, input } = await setup();
+    store.breakWrites();
     typeColor(input("ai", "color"), make.color());
     const failure = card("ai").querySelector<HTMLElement>(
       `.tks-color > .${FIELD_ERROR}:not([id])`,
