@@ -376,9 +376,6 @@ async function startRun(context: RunContext): Promise<Run> {
   const scanner = createScanner({ document: doc, renderer: capsules });
   const notice = createHiddenNotice({ document: doc, i18n });
 
-  scanner.start();
-  notice.start();
-
   /** Rechecks waiting out the GetItems pause, and the cancel of the one timer for all of them. */
   const held: Recheck[] = [];
   let cancelHeld: (() => void) | undefined;
@@ -444,6 +441,9 @@ async function startRun(context: RunContext): Promise<Run> {
   }
   view?.addEventListener("pageshow", onPageShow);
 
+  // Last, so a part that throws above leaves no scanner running that nothing can stop
+  scanner.start();
+  notice.start();
   return {
     reloadIgnored,
     pausedUntil: () => detectors.apiBreaker.pausedUntil(),
