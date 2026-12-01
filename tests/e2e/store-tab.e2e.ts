@@ -1,11 +1,15 @@
 import { expect, it } from "vitest";
 import { APP_PAGE_ORIGIN } from "../../src/core/detect/app-page";
-import { STORE_TAB_ICON, STORE_TAB_MESSAGE } from "../../src/platform/extension/store-tab-icon";
+import {
+  STORE_TAB_ICON,
+  STORE_TAB_MESSAGE,
+  STORE_TAB_OFF_ICON,
+} from "../../src/platform/extension/store-tab-icon";
 import { ENGINES, WAIT, withBrowser } from "./browser";
 
 // The store page's announcement that turns the toolbar icon normal (ADR 0027). No driver reads the
 // toolbar icon, so the control page listens beside the background script, records each message,
-// then sets the same icon on the tab it heard to prove the paths load.
+// then sets both icon sets on the tab it heard to prove their paths load.
 
 const STORE_HOME = `${APP_PAGE_ORIGIN}/`;
 const BLANK = "about:blank";
@@ -44,12 +48,12 @@ it.each(ENGINES)(
       const tab = Number(/"tab":(\d+)/.exec(lines[0] ?? "")?.[1]);
       await expect(
         page.evaluate(
-          async (ext, tabId, path) => {
-            await ext.action.setIcon({ tabId, path });
+          async (ext, tabId, sets) => {
+            await Promise.all(sets.map((path) => ext.action.setIcon({ tabId, path })));
           },
           api,
           tab,
-          STORE_TAB_ICON,
+          [STORE_TAB_ICON, STORE_TAB_OFF_ICON],
         ),
       ).resolves.toBeUndefined();
     }),

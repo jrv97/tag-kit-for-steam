@@ -5,20 +5,18 @@ import { GETITEMS_URL } from "../../src/core/detect/getitems";
 import { TKS_NODE } from "../../src/core/scan/marks";
 import {
   STORE_TAB_MESSAGE,
-  STORE_TAB_OFF_ICON,
   STORE_TAB_OFF_MESSAGE,
 } from "../../src/platform/extension/store-tab-icon";
 import { WAIT, withBrowser } from "./browser";
 
 // The power switch against a live store page (ADR 0036). Puppeteer reports a content script's
-// requests on its page in Chromium, so this runs there. The control page records the messages
-// that set the toolbar icon, as in store-tab.e2e.ts.
+// requests on its page in Chromium and not in Gecko, and the page's lookups while on prove it.
+// The control page records the messages that set the toolbar icon, as in store-tab.e2e.ts.
 
 const STORE_HOME = `${APP_PAGE_ORIGIN}/`;
 const POPUP = "options.html?context=popup";
 const POWER = ".tks-power-button";
 const HEARD_KEY = "tks-e2e-heard";
-const TAB_KEY = "tks-e2e-tab";
 /** A live store page takes a while to list its games. */
 const LIVE_WAIT = { timeout: 30_000, interval: 250 };
 /** How long a store page opened while off gets to send a lookup it should never send. */
@@ -31,19 +29,17 @@ function isLookup(request: HTTPRequest): boolean {
   return url.startsWith(GETITEMS_URL) || appPage;
 }
 
-it("chromium: the power switch takes the tags off a store tab and back, icon included", () =>
+it("chromium: the power switch takes the tags off a store tab and back", () =>
   withBrowser("chromium", async (browser) => {
     const { page: control, api } = await browser.control();
     await control.evaluate(
-      (ext, key, tabKey) => {
-        ext.runtime.onMessage.addListener((message: unknown, sender) => {
+      (ext, key) => {
+        ext.runtime.onMessage.addListener((message: unknown) => {
           sessionStorage.setItem(key, `${sessionStorage.getItem(key) ?? ""}${String(message)}\n`);
-          sessionStorage.setItem(tabKey, String(sender.tab?.id));
         });
       },
       api,
       HEARD_KEY,
-      TAB_KEY,
     );
     /** The last message the control page heard. */
     const lastMessage = async (): Promise<string | undefined> =>
@@ -53,10 +49,13 @@ it("chromium: the power switch takes the tags off a store tab and back, icon inc
         .at(-1);
 
     const store = await browser.web(STORE_HOME);
-    let lookups = 0;
+    const requests: HTTPRequest[] = [];
     store.on("request", (request) => {
-      lookups += isLookup(request) ? 1 : 0;
+      requests.push(request);
     });
+    /** The lookups the page sent from request `from` on. */
+    const lookups = (from: number) =>
+      requests.slice(from).filter(isLookup).map((each) => each.url());
     /** Our nodes on the page, and the elements that carry a mark of ours, the root included. */
     const drawn = () =>
       store.evaluate((selector) => {
@@ -67,6 +66,7 @@ it("chromium: the power switch takes the tags off a store tab and back, icon inc
       }, TKS_NODE);
     await expect.poll(drawn, LIVE_WAIT).toBeGreaterThan(0);
     expect(await lastMessage()).toBe(STORE_TAB_MESSAGE);
+    expect(lookups(0)).not.toStrictEqual([]);
 
     const popup = await browser.open(POPUP);
     await popup.locator(POWER).click();
@@ -74,14 +74,14 @@ it("chromium: the power switch takes the tags off a store tab and back, icon inc
     await expect.poll(lastMessage, WAIT).toBe(STORE_TAB_OFF_MESSAGE);
 
     // A store page that opens while the switch is off looks nothing up and draws nothing
-    lookups = 0;
+    const reloaded = requests.length;
     await store.reload();
     await store.evaluate(() => {
       scrollTo(0, document.body.scrollHeight / 2);
     });
     await new Promise((resolve) => setTimeout(resolve, QUIET_MS));
-    expect([lookups, await drawn(), await lastMessage()]).toStrictEqual([
-      0,
+    expect([lookups(reloaded), await drawn(), await lastMessage()]).toStrictEqual([
+      [],
       0,
       STORE_TAB_OFF_MESSAGE,
     ]);
@@ -89,17 +89,4 @@ it("chromium: the power switch takes the tags off a store tab and back, icon inc
     await popup.locator(POWER).click();
     await expect.poll(drawn, LIVE_WAIT).toBeGreaterThan(0);
     await expect.poll(lastMessage, WAIT).toBe(STORE_TAB_MESSAGE);
-
-    // The dimmed icon's paths load, as the manifest's default does
-    const tab = Number(await control.evaluate((key) => sessionStorage.getItem(key), TAB_KEY));
-    await expect(
-      control.evaluate(
-        async (ext, tabId, path) => {
-          await ext.action.setIcon({ tabId, path });
-        },
-        api,
-        tab,
-        STORE_TAB_OFF_ICON,
-      ),
-    ).resolves.toBeUndefined();
   }));
