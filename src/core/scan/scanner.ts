@@ -67,11 +67,9 @@ interface ScanPlan {
 }
 
 /**
- * Finds capsule hosts (rq6, S5) and hands them to the renderer. One `MutationObserver` on `body`
- * collects added subtrees, debounced by `DEBOUNCE_MS` up to `MAX_WAIT_MS`, or for the next frame
- * when a hover card opens, which then shows its chips as it paints; each scan reads the DOM
- * first and writes after, in one animation frame. Hosts are remembered in a `WeakMap`, so a
- * rescan finds nothing new. The observer disconnects on `pagehide`; `start` resumes it.
+ * Finds capsule hosts (rq6, S5) for the renderer. One `MutationObserver` on `body` collects added
+ * subtrees, debounced (`DEBOUNCE_MS`, `MAX_WAIT_MS`) or for the next frame when a hover card opens;
+ * a scan reads, then writes, in one frame. A `WeakMap` of hosts makes a rescan find nothing new.
  */
 export function createScanner(options: ScannerOptions): Scanner {
   const { document, renderer, onReport } = options;

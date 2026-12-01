@@ -43,10 +43,9 @@ export const DEFAULT_SETTINGS: Settings = {
   order: KIND_IDS,
 };
 
-// Each field falls back to its own default, so one bad or missing field (an old version, a
-// hand-edited value) does not reset the others. The kinds stay unvalidated until each one is
-// parsed against its own defaults. The power switch has its own reader, which the store tab's first
-// script shares.
+// Each field falls back to its own default, so one bad or missing field does not reset the
+// others. Each kind is parsed later against its own defaults. The power switch has its own
+// reader, `powerOn`, which the store tab's first script shares.
 const SettingsSchema = v.object({
   locale: v.fallback(LocaleSchema, DEFAULT_SETTINGS.locale),
   debug: v.fallback(v.boolean(), DEFAULT_SETTINGS.debug),
@@ -75,7 +74,7 @@ export function encodeSettings(settings: Settings): JsonValue {
   for (const kind of KINDS) {
     kinds[kind.id] = encodeKindSettings(settings.kinds[kind.id]);
   }
-  // The registry order and a switch that is on are not stored, so defaults store as before
+  // Neither the registry order nor a switch that is on is stored, which keeps defaults out
   const { enabled, locale, debug, order } = settings;
   return {
     ...(enabled ? {} : { enabled }),

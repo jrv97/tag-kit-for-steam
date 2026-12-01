@@ -4,10 +4,9 @@ import { ignore } from "./ignore";
 import type { OnStorageChanged, StorageArea } from "./storage-area";
 import { STORE_TAB_MESSAGE, STORE_TAB_OFF_MESSAGE } from "./store-tab-icon";
 
-// The toolbar icon is dimmed by the manifest's default (ADR 0027). A store page names its tab to
-// the background script with the state of the power switch, and the script sets the normal icon
-// there while the switch is on (ADR 0036). Both browsers drop a tab's icon on its next
-// cross-document navigation, which brings the dimmed default back.
+// The manifest's default icon is dimmed (ADR 0027). A store page tells the background script the
+// switch's state, and the script sets the normal icon on its tab while it is on (ADR 0036). A
+// cross-document navigation drops a tab's icon, which brings the dimmed default back.
 
 /** The window of a store page, as far as the announcement listens to it. */
 export interface StorePage extends Pick<Window, "addEventListener"> {

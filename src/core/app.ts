@@ -86,10 +86,9 @@ export interface AppDeps {
 }
 
 /**
- * The app on one store page. Its progress tells the toolbar popup and the userscript dialog how
- * far the page's tags have loaded, and `recheck` asks the capsules and the app page again about
- * the games whose lookup failed, once the GetItems pause ends. While the power switch is off the
- * page runs nothing, and these calls do nothing.
+ * The app on one store page. `progress` tells the popup and the userscript dialog how far its tags
+ * loaded; `recheck` asks again about failed lookups once the GetItems pause ends. While the power
+ * switch is off the page runs nothing, and these calls do nothing.
  */
 export interface App extends PageProgress {
   /**
@@ -194,8 +193,7 @@ function addedSections(before: Settings, after: Settings): readonly Section[] {
 
 /**
  * Starts Tag Kit for Steam on one store page: settings, locale and logger, then a run while the
- * power switch is on. Settings changes from any tab apply at once. Turning the switch off ends the
- * run and takes everything it drew off the page; turning it on starts a fresh run, with no reload.
+ * power switch is on. Off ends the run and takes what it drew off the page; on starts a fresh run.
  * Switch changes run one at a time and each reads the latest settings, so quick flips converge.
  */
 export async function start(deps: AppDeps): Promise<App> {
