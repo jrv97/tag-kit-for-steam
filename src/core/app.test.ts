@@ -252,6 +252,25 @@ describe("the power switch", () => {
     expect(row(DISCLOSED)?.hasAttribute(HOST_APPID)).toBe(drawsAtLast);
   });
 
+  it("looks nothing up on a page back from the bfcache that it missed turning off", async () => {
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const { http } = await startOnSearch({ store, clock: fake.timerClock() });
+    await expect.poll(() => http.calls.length).toBe(1);
+    globalThis.dispatchEvent(pageTransition("pagehide"));
+    document.querySelector("#search_resultsRows")?.append(make.page.searchRow(make.appId()));
+    await store.set(storing(OFF));
+    const reached = reads.hold(SETTINGS_KEY);
+    globalThis.dispatchEvent(pageTransition("pageshow"));
+    await reached;
+    await frames();
+    await vi.advanceTimersByTimeAsync(DEFAULT_SPACING_MS);
+    await frames();
+    reads.release();
+    await expect.poll(onPage).toStrictEqual(NOTHING);
+    expect(http.calls).toHaveLength(1);
+  });
+
   it("follows a change it missed while in the bfcache", async () => {
     const { http, store } = await startOnSearch();
     await drawn(http);

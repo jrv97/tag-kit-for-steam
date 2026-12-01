@@ -676,15 +676,16 @@ describe("observing", () => {
     expect(row.querySelectorAll(".tks-badge")).toHaveLength(1);
   });
 
-  it("disconnects on pagehide and rescans the page on a bfcache pageshow", async () => {
+  it("disconnects on pagehide and rescans the page once its owner starts it again", async () => {
     loadPage(make.page.surface("search"));
     await startScanner();
     globalThis.dispatchEvent(pageTransition("pagehide"));
     const row = make.page.searchRow(make.appId());
     the("#search_resultsRows").append(row);
+    globalThis.dispatchEvent(pageTransition("pageshow"));
     await settle();
     expect(reports).toHaveLength(1);
-    globalThis.dispatchEvent(pageTransition("pageshow"));
+    scanner.start();
     await vi.advanceTimersByTimeAsync(FRAME_MS);
     expect(reports.at(-1)).toMatchObject({ kind: "page", found: 1 });
     expect(found().at(-1)?.element).toBe(row);

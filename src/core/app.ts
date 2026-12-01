@@ -119,6 +119,8 @@ interface Run {
   apply(after: Settings): void;
   reloadIgnored(): void;
   recheck(): void;
+  /** Scans the page and reads the ignore lists again after a bfcache `pageshow`. */
+  resume(): void;
   /** When GetItems requests go out again, while Steam's limit holds them. */
   pausedUntil(): number | undefined;
   /** Ends the run and takes off the page everything it drew. */
@@ -282,14 +284,21 @@ export async function start(deps: AppDeps): Promise<App> {
   }
   hear = onSettings;
 
-  // A page back from the bfcache may have missed a settings change while it slept
+  // A page back from the bfcache may have missed a change while it slept. Its run waits for the
+  // settings, so a switch turned off elsewhere ends it before it looks anything up.
   const view = doc.defaultView;
   function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) {
-      deps.settings.read().then(onSettings, (problem: unknown) => {
-        logger.error(problem);
-      });
+    if (!event.persisted) {
+      return;
     }
+    const slept = run;
+    void deps.settings.read().then(onSettings).catch((problem: unknown) => {
+      logger.error(problem);
+    }).then(follow).then(() => {
+      if (run === slept) {
+        run?.resume();
+      }
+    });
   }
   view?.addEventListener("pageshow", onPageShow);
 
@@ -432,20 +441,15 @@ async function startRun(context: RunContext): Promise<Run> {
       logger.error(problem);
     });
   }
-  // A page back from the bfcache may have missed a list change while it slept
-  const view = doc.defaultView;
-  function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) {
-      reloadIgnored();
-    }
-  }
-  view?.addEventListener("pageshow", onPageShow);
-
   // Last, so a part that throws above leaves no scanner running that nothing can stop
   scanner.start();
   notice.start();
   return {
     reloadIgnored,
+    resume() {
+      scanner.start();
+      reloadIgnored();
+    },
     pausedUntil: () => detectors.apiBreaker.pausedUntil(),
     apply(after) {
       const before = drawnFrom;
@@ -489,7 +493,6 @@ async function startRun(context: RunContext): Promise<Run> {
     },
     stop() {
       stopped = true;
-      view?.removeEventListener("pageshow", onPageShow);
       cancelHeld?.();
       held.length = 0;
       scanner.stop();

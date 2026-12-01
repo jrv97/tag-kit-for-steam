@@ -1,4 +1,3 @@
-import { pageTransitions } from "../dom";
 import type { AppId } from "../types";
 import { appIdFromHref } from "./appid";
 import {
@@ -39,7 +38,10 @@ export interface ScannerOptions {
 }
 
 export interface Scanner {
-  /** Scans the page in the next animation frame, then scans added subtrees as they come. */
+  /**
+   * Scans the page in the next animation frame, then scans added subtrees as they come. It pauses
+   * on `pagehide`, and its owner calls it again after a bfcache `pageshow`.
+   */
   start(): void;
   /**
    * Disconnects the observer, drops pending work and takes every host's marks and badges off the
@@ -69,8 +71,7 @@ interface ScanPlan {
  * collects added subtrees, debounced by `DEBOUNCE_MS` up to `MAX_WAIT_MS`, or for the next frame
  * when a hover card opens, which then shows its chips as it paints; each scan reads the DOM
  * first and writes after, in one animation frame. Hosts are remembered in a `WeakMap`, so a
- * rescan finds nothing new. The observer disconnects on `pagehide` and resumes on a bfcache
- * `pageshow`.
+ * rescan finds nothing new. The observer disconnects on `pagehide`; `start` resumes it.
  */
 export function createScanner(options: ScannerOptions): Scanner {
   const { document, renderer, onReport } = options;
@@ -315,17 +316,15 @@ export function createScanner(options: ScannerOptions): Scanner {
     pageScanDue = false;
   }
 
-  const transitions = pageTransitions(view, disconnect, connect);
-
   return {
     start() {
       disconnect();
       connect();
-      transitions.listen();
+      view?.addEventListener("pagehide", disconnect);
     },
     stop() {
       disconnect();
-      transitions.unlisten();
+      view?.removeEventListener("pagehide", disconnect);
       for (const element of document.querySelectorAll(`[${HOST_APPID}]`)) {
         hosts.delete(element);
         unmarkHost(element);
