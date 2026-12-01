@@ -56,7 +56,7 @@ import { createLookupCard } from "./lookup-card";
 import { createOrderCard, type OrderCard } from "./order-card";
 import type { ReleaseNotice } from "./release-notice";
 import { createResetCard } from "./reset-card";
-import { createSampleCard } from "./sample-card";
+import { createSampleCard, type SampleCard } from "./sample-card";
 import { adoptStyles, SETTINGS_CSS, TOKENS_CSS } from "./styles";
 import {
   BACKUPS_TAB,
@@ -723,6 +723,7 @@ export async function mountSettingsForm(
     readonly allIgnored: ScopeCard;
     readonly order: OrderCard;
     readonly cards: readonly ActionCard[];
+    readonly sample: SampleCard | undefined;
   } {
     const general = tabs.panel(GENERAL_TAB);
     // These stand apart from the tags: a style of their own, a heading over the cards and no state
@@ -873,7 +874,7 @@ export async function mountSettingsForm(
     const frame = element("div", "tks-tabs");
     frame.append(tabs.list, ...TAB_IDS.map((id) => tabs.panel(id)));
     const cards = [sampleCard, backupCard, ...dataCards].filter((each) => each !== undefined);
-    return { frame, picker, allIgnored, order, cards };
+    return { frame, picker, allIgnored, order, cards, sample: sampleCard };
   }
 
   const footer = element("div", "tks-options-footer");
@@ -1376,6 +1377,7 @@ export async function mountSettingsForm(
   ready = true;
   const unsubscribe = settings.subscribe((value) => {
     current = parseSettings(value);
+    built?.sample?.settingsChanged(current);
     loadFailed = false;
     loadError.hidden = true;
     allowChanges(true);

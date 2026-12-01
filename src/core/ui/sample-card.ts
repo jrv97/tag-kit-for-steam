@@ -1,7 +1,14 @@
 import { type Sample, SAMPLE_FILE_NAME } from "../backup/sample";
 import type { BareMessageKey } from "../i18n/t";
 import type { FileTransfer, MessageCatalog } from "../ports";
-import { parseSettings, type SettingsPatch, tagsPatch } from "../settings/settings";
+import {
+  applyPatch,
+  encodeSettings,
+  parseSettings,
+  type Settings,
+  type SettingsPatch,
+  tagsPatch,
+} from "../settings/settings";
 import type { StoredSettings } from "../settings/settings-source";
 import {
   actionButtons,
@@ -10,6 +17,7 @@ import {
   cardHelp,
   createCardReport,
   createConfirmBox,
+  createHold,
   titledCard,
 } from "./card-parts";
 
@@ -27,6 +35,12 @@ export interface SampleCardDeps {
   readonly announce: (text: string) => void;
 }
 
+/** The Sample settings card, which also hears each change of the stored settings. */
+export interface SampleCard extends ActionCard {
+  /** Takes Undo away once the stored tags or tag order are no longer the sample's. */
+  readonly settingsChanged: (settings: Settings) => void;
+}
+
 /** Names what a button of the card does. */
 const ACTION_ATTRIBUTE = "data-tks-sample";
 const ACTIONS = ["download", "apply", "confirm", "cancel", "undo"] as const;
@@ -39,25 +53,30 @@ const APPLY_LINES = [
   "options_reset_settings_keep",
 ] as const satisfies readonly BareMessageKey[];
 
+/** Whether `settings` already hold what `patch` sets, so applying it would store the same value. */
+function holds(settings: Settings, patch: SettingsPatch): boolean {
+  const stored = (each: Settings): string => JSON.stringify(encodeSettings(each));
+  return stored(applyPatch(settings, patch)) === stored(settings);
+}
+
 /**
  * The Sample settings card: download the sample to look at, or apply its tags and tag order after
  * a check that lists what changes. An apply remembers the tags it replaced while the page stays
- * open, and Undo writes them back; nothing else is stored.
+ * open, and Undo writes them back until the stored tags change in any other way.
  */
-export function createSampleCard(doc: Document, deps: SampleCardDeps): ActionCard {
+export function createSampleCard(doc: Document, deps: SampleCardDeps): SampleCard {
   const { i18n, idPrefix } = deps;
+  const sampleTags = tagsPatch(deps.sample.contents.settings);
 
   const { button, actionOf } = actionButtons(doc, i18n, ACTION_ATTRIBUTE, ACTIONS);
   const download = button("download", "options_sample_download", "file-down");
-  const opener = button("apply", "options_sample_apply", "lightbulb");
+  const opener = button("apply", "options_sample_apply");
   const confirm = button("confirm", "options_sample_apply_confirm");
+  const cancel = button("cancel", "options_backup_cancel");
   const undo = button("undo", "options_sample_undo", "undo-2");
-  undo.hidden = true;
-  const check = createConfirmBox(doc, {
-    id: `${idPrefix}sample-apply`,
-    confirm,
-    cancel: button("cancel", "options_backup_cancel"),
-  });
+  const undoRow = cardActions(doc, [undo]);
+  undoRow.hidden = true;
+  const check = createConfirmBox(doc, { id: `${idPrefix}sample-apply`, confirm, cancel });
   const { section } = titledCard(doc, i18n.t("options_section_sample"), `${idPrefix}sample`);
   const { nodes, report } = createCardReport(doc, deps.announce);
   section.append(
@@ -65,20 +84,17 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): ActionCar
     cardActions(doc, [download, opener]),
     check.node,
     ...nodes,
-    cardActions(doc, [undo]),
+    undoRow,
   );
 
-  /** The tags and the tag order from before the last apply, until Undo writes them back. */
+  /** The tags and the tag order from before the first apply, until Undo writes them back. */
   let previous: SettingsPatch | undefined;
-  /** Whether a write is running; the card then takes no action. */
-  let busy = false;
+  const hold = createHold([download, opener, confirm, cancel, undo]);
 
-  /** Disables every button while a write runs, so no second one starts under it. */
-  function hold(on: boolean): void {
-    busy = on;
-    for (const each of [download, opener, confirm, undo]) {
-      each.disabled = on;
-    }
+  /** Forgets the tags from before the apply and takes Undo away. */
+  function forget(): void {
+    previous = undefined;
+    undoRow.hidden = true;
   }
 
   function save(): void {
@@ -86,49 +102,49 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): ActionCar
     report(i18n.t("notice_sample_downloaded"));
   }
 
-  /** The stored tags and tag order as a patch, or undefined when the settings cannot be read. */
-  function stored(): Promise<SettingsPatch | undefined> {
-    return deps.settings.read().then((value) => tagsPatch(parseSettings(value)), () => undefined);
-  }
-
-  function write(patch: SettingsPatch): Promise<boolean> {
-    return deps.settings.patch(patch).then(() => true, () => false);
-  }
-
   async function apply(): Promise<void> {
-    hold(true);
-    const before = await stored();
-    const done = before !== undefined && await write(tagsPatch(deps.sample.contents.settings));
-    hold(false);
+    const done = await hold.run(async () => {
+      const before = tagsPatch(parseSettings(await deps.settings.read()));
+      await deps.settings.patch(sampleTags);
+      // A second apply keeps what the first replaced, so Undo still goes back to the person's own
+      previous ??= before;
+    });
     if (!done) {
       // The check stays open, so the person can try again
       report(undefined, i18n.t("error_sample_apply"));
+      confirm.focus();
       return;
     }
-    previous = before;
-    undo.hidden = false;
+    undoRow.hidden = false;
     check.close();
     report(i18n.t("notice_sample_applied"));
     undo.focus();
   }
 
   async function putBack(patch: SettingsPatch): Promise<void> {
-    hold(true);
-    const done = await write(patch);
-    hold(false);
+    const done = await hold.run(() => deps.settings.patch(patch));
     if (!done) {
       report(undefined, i18n.t("error_sample_undo"));
+      undo.focus();
       return;
     }
-    previous = undefined;
-    undo.hidden = true;
+    forget();
     report(i18n.t("notice_sample_undone"));
     opener.focus();
   }
 
+  function settingsChanged(settings: Settings): void {
+    // The card's own apply leaves the sample's tags, so Undo stays for it
+    if (previous === undefined || holds(settings, sampleTags)) {
+      return;
+    }
+    forget();
+    report(undefined);
+  }
+
   function handle(target: EventTarget | null): boolean {
     const action = actionOf(target);
-    if (action !== undefined && busy) {
+    if (action !== undefined && hold.busy()) {
       return true;
     }
     switch (action) {
@@ -138,6 +154,7 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): ActionCar
         save();
         break;
       case "apply":
+        report(undefined);
         check.open(i18n.t("options_sample_apply_title"), APPLY_LINES.map((key) => i18n.t(key)));
         break;
       case "confirm":
@@ -145,6 +162,7 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): ActionCar
         break;
       case "cancel":
         check.close();
+        report(undefined);
         opener.focus();
         break;
       case "undo":
@@ -155,5 +173,5 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): ActionCar
     return true;
   }
 
-  return { section, handle };
+  return { section, handle, settingsChanged };
 }
