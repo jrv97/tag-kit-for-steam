@@ -88,7 +88,7 @@ export function createChipElement(
   return chip;
 }
 
-/** The full badge's chip, the store's tag-chip shape in our hue. The tag section reuses it. */
+/** The full badge's chip, in the store's deal label look. The tag section reuses it. */
 export function createChip(
   doc: Document,
   i18n: MessageCatalog,

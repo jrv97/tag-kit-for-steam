@@ -80,14 +80,7 @@
 
 [data-tks-kind] {
   --tks-tag-edge: var(--tks-kind-color);
-  --tks-tag-tint: color-mix(
-    in srgb,
-    var(--tks-kind-color) var(--tks-kind-mix-tint),
-    transparent
-  );
   --tks-tag-text: color-mix(in srgb, var(--tks-kind-color) var(--tks-kind-mix-text), white);
-  --tks-tag-light: color-mix(in srgb, var(--tks-kind-color) var(--tks-kind-mix-light), white);
-  --tks-tag-solid: color-mix(in srgb, var(--tks-kind-color) var(--tks-kind-mix-solid), black);
   --tks-tag-wash-start: color-mix(
     in srgb,
     color-mix(in srgb, var(--tks-kind-color) var(--tks-kind-mix-wash-start), black) var(

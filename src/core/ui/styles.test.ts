@@ -190,7 +190,7 @@ describe("the tag color rules", () => {
 
     it("derives every shade from that one color", () => {
       const shades = rule(css, "[data-tks-kind]")?.body ?? "";
-      for (const shade of ["edge", "tint", "text", "light", "solid", "wash-start", "wash-end"]) {
+      for (const shade of ["edge", "text", "wash-start", "wash-end"]) {
         const derived = new RegExp(`--tks-tag-${shade}:[^;]*var\\(--tks-kind-color\\)`);
         expect(shades, shade).toMatch(derived);
       }
@@ -205,22 +205,12 @@ describe("the tag color rules", () => {
   });
 
   it("reads each surface through its shade, falling back to the violet tokens", () => {
-    expect(block(PAGE_CSS, ".tks-badge")).toContain(
-      "background: var(--tks-tag-tint, var(--tks-badge-bg))",
+    // Only a chip's edge takes the color; its surface and text stay the store's.
+    expect(block(PAGE_CSS, ".tks-badge,\n.tks-compact")).toContain(
+      "border: 1px solid var(--tks-tag-edge, var(--tks-chip-edge))",
     );
-    expect(block(PAGE_CSS, ".tks-badge")).toContain(
-      "color: var(--tks-tag-text, var(--tks-badge-fg))",
-    );
-    // Only the compact chip's edge takes the color; its surface and text stay the store's.
-    const compact = block(PAGE_CSS, ".tks-compact");
-    expect(compact).toContain("background: var(--tks-compact-bg)");
-    expect(compact).toContain("color: var(--tks-compact-fg)");
-    expect(compact).toContain("1px solid var(--tks-tag-edge, var(--tks-compact-border))");
-    const card = block(PAGE_CSS, "#global_hover .tks-badge");
-    expect(card).toContain("background: var(--tks-tag-solid, var(--tks-badge-solid-bg))");
-    expect(card).toContain("color: var(--tks-tag-light, var(--tks-badge-solid-fg))");
     expect(block(PAGE_CSS, ".tks-hovercard-title")).toContain(
-      "color: var(--tks-tag-text, var(--tks-badge-fg))",
+      "color: var(--tks-tag-text, var(--tks-hovercard-title-fg))",
     );
     const banner = block(BANNER_CSS, ".tks-banner");
     expect(banner).toContain("var(--tks-tag-wash-start, var(--tks-banner-wash-start))");
@@ -238,7 +228,7 @@ describe("the tag color rules", () => {
 
   it("leaves forced colors in charge of the badges", () => {
     expect(PAGE_CSS.lastIndexOf("background: Canvas")).toBeGreaterThan(
-      PAGE_CSS.indexOf("var(--tks-tag-tint"),
+      PAGE_CSS.indexOf("var(--tks-tag-edge"),
     );
   });
 });
@@ -261,9 +251,8 @@ describe("the page rule declarations", () => {
     [".game_area_dlc_row[data-tks-kinds] .game_area_dlc_name", "flex-wrap: wrap"],
     ['.tks-chips[data-tks-chips="full"]', "flex-wrap: wrap"],
     ['.tks-chips[data-tks-chips="full"]', "max-inline-size: 100%"],
-    // The tag section label is muted and its chips take the store's tag font.
+    // The tag section label is muted.
     [".tks-tag-section-label", "color: var(--tks-color-text-muted)"],
-    [".tks-tag-section .tks-badge", "font: var(--tks-summary-tag-font)"],
     // The hidden results notice takes the store's notice bar look.
     [".tks-list-notice", "background: var(--tks-store-notice-bg)"],
     [".tks-list-notice", "color: var(--tks-store-notice-fg)"],
@@ -272,15 +261,43 @@ describe("the page rule declarations", () => {
     [".tks-list-notice", "font: var(--tks-store-notice-font)"],
     [".tks-list-notice-button", "color: var(--tks-store-notice-fg)"],
     [".tks-list-notice-button", "text-decoration: underline"],
-    // A compact chip's visible label alone turns uppercase; its accessible name keeps its case.
-    [".tks-compact", "text-transform: none"],
-    [".tks-compact > .tks-compact-label", "text-transform: uppercase"],
-    ['.tks-compact[data-tks-size="large"]', "font: var(--tks-compact-font-lg)"],
     // The "+N" chip stays whole, and a group waiting for its fit check stays out of sight.
     [".tks-compact:not([data-tks-kind])", "flex: none"],
     ['.tks-chips[data-tks-fit="pending"]', "visibility: hidden"],
   ])("%s has %s", (selector, declaration) => {
     expect(pageRule(selector)).toContain(declaration);
+  });
+});
+
+describe("the chip look", () => {
+  /** The declarations of every PAGE_CSS rule whose selector list names `selector`. */
+  const declarations = (selector: string) =>
+    rulesOf(PAGE_CSS).filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body)
+      .join("");
+
+  // Every surface draws the store's deal label look from one token set, in three size tiers.
+  // A chip's visible label alone turns uppercase; its accessible name keeps its case.
+  it.each([
+    [".tks-badge", "background: var(--tks-chip-bg)"],
+    [".tks-compact", "background: var(--tks-chip-bg)"],
+    [".tks-badge", "color: var(--tks-chip-fg)"],
+    [".tks-compact", "color: var(--tks-chip-fg)"],
+    [".tks-badge", "text-transform: none"],
+    [".tks-compact", "text-transform: none"],
+    [".tks-badge", "font: var(--tks-chip-font-full)"],
+    [".tks-compact", "font: var(--tks-chip-font-text)"],
+    ['.tks-compact[data-tks-size="large"]', "font: var(--tks-chip-font-large)"],
+    [".tks-badge > .tks-badge-label", "text-transform: uppercase"],
+    [".tks-compact > .tks-compact-label", "text-transform: uppercase"],
+  ])("%s has %s", (selector, declaration) => {
+    expect(declarations(selector)).toContain(declaration);
+  });
+
+  it("gives no surface a chip look of its own", () => {
+    const overrides = rulesOf(PAGE_CSS).flatMap((rule) => rule.selectors).filter((selector) =>
+      /[^>] \.tks-(badge|compact)$/.test(selector)
+    );
+    expect(overrides).toEqual([]);
   });
 });
 

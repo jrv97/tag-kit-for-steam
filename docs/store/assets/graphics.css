@@ -83,17 +83,18 @@ body {
   margin-block-start: var(--chip-gap);
 }
 
-/* The full badge: the store's tag chip in our violet, scaled by --k. */
+/* The full badge: the store's deal label look with our violet edge, scaled by --k. */
 .chip {
   display: inline-flex;
   align-items: center;
-  block-size: calc(var(--tks-badge-height) * var(--k));
-  padding-inline: calc(var(--tks-badge-pad-inline) * var(--k));
-  border-radius: calc(var(--tks-radius-sm) * var(--k));
-  background: var(--tks-badge-bg);
-  color: var(--tks-badge-fg);
+  padding: calc(var(--tks-chip-pad-block) * var(--k)) calc(var(--tks-chip-pad-inline) * var(--k));
+  border: calc(1px * var(--k)) solid var(--tks-chip-edge);
+  border-radius: calc(var(--tks-chip-radius) * var(--k));
+  background: var(--tks-chip-bg);
+  color: var(--tks-chip-fg);
   font-size: calc(var(--tks-size-xs) * var(--k));
-  font-weight: var(--tks-weight-regular);
-  line-height: 1;
+  font-weight: var(--tks-weight-medium);
+  line-height: calc(13px * var(--k));
+  text-transform: uppercase;
   white-space: nowrap;
 }

@@ -26,7 +26,7 @@ Every class, attribute and custom property starts with `tks-`.
 1. **Label the report, never judge it.** A report can cover one marketing image or live generated gameplay, and some notes say AI was barely used. Attribute every fact to the developer ("reported", "named by the developer", "in the developer's own words"). No red, no warning triangles. Our own colors carry no verdict. A person's custom tag color (experimental, decision 49) is their pick for that tag, so it changes how a tag looks and never what it says.
 2. **Nothing for absence.** "Not disclosed" and "unknown" render nothing: no neutral chip, no check mark. The host's `data-tks-kinds` leaves them out.
 3. **Quote verbatim.** The developer's notes are data: set as text nodes with `white-space: pre-line`, never translated, summarized or highlighted. A note Steam stores as BBCode keeps Steam's formatting through `tks-bb-*` classes (ADR 0030).
-4. **Feel native.** Look and behave as close to the store's own UI as possible: its sizes, type, neutrals, surfaces and interaction patterns, so injected UI has no seam. Model each store-page component on its closest store element (the banner on the notice bubbles, the full badge on the tag chips, the compact badge on the deal labels over capsule images, the tag section on the store's tag row). Only the violet hue marks a component as ours, so nobody mistakes it for a store feature. A person can swap the violet for their own color per tag (experimental, decision 49); the defaults stay violet.
+4. **Feel native.** Look and behave as close to the store's own UI as possible: its sizes, type, neutrals, surfaces and interaction patterns, so injected UI has no seam. Model each store-page component on its closest store element: the banner on the notice bubbles, the tag section on the store's tag row, and every chip, full or compact, on the deal labels over capsule images (ADR 0034). Only the violet hue marks a component as ours, so nobody mistakes it for a store feature. A person can swap the violet for their own color per tag (experimental, decision 49); the defaults stay violet.
 5. **Never block.** No modals over store pages, no overlays over content, no focus stealing, no layout shift after a component's first paint.
 6. **Copy lives in catalogs.** Components hold message keys, never text. Leave room for translations about 40% longer than English.
 7. **Cheap at scale.** Express state with `data-tks-*` attributes and CSS, never per-node inline styles. A setting change is one attribute write per kind on the root element, and a custom color is one custom property per kind on the root element. The one exception is the values a tag with facets picks: a change to them draws the hosts again, writing only what changed (decision 61).
@@ -50,8 +50,8 @@ One dark theme. Store pages are dark, and the settings pages open from them.
 - **Neutrals are sampled.** `tks-color-bg-page`, `tks-color-bg-page-deep` and `tks-color-bg-row` are the store's own grounds: our components sit on them and never paint them. `tks-color-bg-panel`, `tks-color-bg-raised` and `tks-color-bg-sunken` are the settings pages' surfaces.
 - **Text:** on the banner wash, everything is `tks-banner-fg`, the store's own bubble text color. Elsewhere, `tks-color-text-strong` for headings, `tks-color-text` for body copy, `tks-color-text-muted` for meta lines, `tks-color-text-subtle` for help and dates. Muted and subtle never go on the banner wash, and subtle never on the store's row hover.
 - **Violet is ours.** Every other hue already means something on the store: blue is links, tags and the wishlist; green is buy, discount and owned; tan is the store's own third-party notices; red is live. Violet carries no traffic-light verdict, which matters because the badge must not judge. It stays the default for every tag. A person may give a tag a color of their own (see "A tag's own color" below); that is theirs to choose and lifts the guarantees of this page for them alone.
-- **The accent scale:** `tks-accent-100` for the chip text in the classic hover card, `tks-accent-200` for full badge text, `tks-accent-300` for links and the focus ring, `tks-accent-400` for non-text brand fills and edges (the compact badge's edge, and the full badge tint at 20%), `tks-accent-800` and `tks-accent-600` at 80% for the banner wash, `tks-accent-600` and `tks-accent-700` for solid fills with white text, `tks-accent-900` for the chip surface in the classic hover card.
-- **A tag's own color (experimental).** One hex color for each tag, entered on the full options page and in the userscript dialog (section 6), not in the toolbar popup. It plays the role of accent 400 and every other shade is mixed from it at a fixed share (`tks-kind-mix-*` in `tokens.css`): the full badge tint and the chips of the Tag Kit section (the color at 20%), their text and the hover card title (the color mixed 37% into white), the chips of the classic hover card (their surface 22% into black, their text 24% into white), the compact badge's edge (the color; its fill and text keep their tokens), and the banner wash (31% and 66% into black, both drawn at 80%). Switches, buttons, focus rings, the banner's text and every neutral keep their tokens. The color is used as given: nothing clamps, adjusts or checks its contrast, so a very light or very dark pick can fall below the AA and 3:1 pairs of the Contrast section for the person who picked it. Unset keeps today's violet and its guarantees. A banner with one tag takes that tag's color for the wash; a banner that lists several tags keeps the default violet. Forced colors still override it.
+- **The accent scale:** `tks-accent-100` for the cover art, `tks-accent-200` for hover card titles and links on the store's row hover, `tks-accent-300` for links and the focus ring, `tks-accent-400` for non-text brand fills and edges (every chip's edge), `tks-accent-800` and `tks-accent-600` at 80% for the banner wash, `tks-accent-600` and `tks-accent-700` for solid fills with white text.
+- **A tag's own color (experimental).** One hex color for each tag, entered on the full options page and in the userscript dialog (section 6), not in the toolbar popup. It plays the role of accent 400 and every other shade is mixed from it at a fixed share (`tks-kind-mix-*` in `tokens.css`): every chip's edge (the color; the fill and text keep their tokens), the hover card title (the color mixed 37% into white), and the banner wash (31% and 66% into black, both drawn at 80%). Switches, buttons, focus rings, the banner's text and every neutral keep their tokens. The color is used as given: nothing clamps, adjusts or checks its contrast, so a very light or very dark pick can fall below the AA and 3:1 pairs of the Contrast section for the person who picked it. Unset keeps today's violet and its guarantees. A banner with one tag takes that tag's color for the wash; a banner that lists several tags keeps the default violet. Forced colors still override it.
 - **Error** is text, always with words, never a red fill: `tks-color-error` on extension pages, `tks-banner-error` inside the banner.
 - Never set a store hue (blue, green, tan, red) to a new meaning.
 
@@ -60,16 +60,16 @@ Every text pair meets WCAG 2.2 AA on the grounds its token's note names; see the
 ## Type
 
 - **Store pages:** the `page` family, which names the store's own "Motiva Sans" first. It is referenced by name only, never bundled; outside the store it falls back to Noto Sans or Arial.
-- **The summary box, the tag section and the hidden results notice:** the `summary` family (Arial), like the store's own summary rows, tag chips and search notice bar.
+- **The summary box, the tag section's heading and the hidden results notice:** the `summary` family (Arial), like the store's own summary rows, tags label and search notice bar.
 - **Extension pages:** the `ext` family, a system UI stack. The store font is not available there.
-- Sizes follow the store's 11, 12, 13, 15, 18 and 24px steps, plus 14/21 for quoted notes, the size the store sets its own disclosure section in, and 10px to 12px with the window width for the compact badge, as the store's deal labels. The banner's title and meta lines are set light (300), like the store's own notices, and its notes italic, like the store's disclosure section. Use the named styles: `tks-text-badge`, `tks-text-compact`, `tks-text-compact-lg`, `tks-text-banner-title`, `tks-text-banner-meta`, `tks-text-banner-quote`, `tks-text-banner-button`, `tks-text-banner-note` on store pages; `tks-text-options-title`, `tks-text-card-title`, `tks-text-popup-caption`, `tks-text-body`, `tks-text-help` on extension pages.
+- Sizes follow the store's 11, 12, 13, 15, 18 and 24px steps, plus 14/21 for quoted notes, the size the store sets its own disclosure section in, and 10px to 12px with the window width for the compact badge, as the store's deal labels. The banner's title and meta lines are set light (300), like the store's own notices, and its notes italic, like the store's disclosure section. Use the named styles: `tks-chip-font-full`, `tks-chip-font-text`, `tks-chip-font-large`, `tks-text-banner-title`, `tks-text-banner-meta`, `tks-text-banner-quote`, `tks-text-banner-button`, `tks-text-banner-note` on store pages; `tks-text-options-title`, `tks-text-card-title`, `tks-text-popup-caption`, `tks-text-body`, `tks-text-help` on extension pages.
 - Never shrink type to fit a translation; truncate a badge or let the block wrap.
 
 ## Space, radius, layering
 
-- Spacing is the store's React scale: `tks-space-0` to `tks-space-6` (2, 4, 8, 12, 16, 24, 32px). Badges keep their own exact paddings (`tks-badge-pad-inline`, `tks-compact-pad-block`, `tks-compact-pad-inline`).
-- Radii are small or none, like the store's: none on the banner (like the notice bubbles), `tks-compact-radius` (3px) on the compact badge (like the deal labels), `tks-radius-xs` (1px) on the allow-listed note, `tks-radius-sm` (2px) for the full badge, buttons and segments, `tks-radius-md` (4px) for cards on extension pages, `tks-radius-pill` only for the switch track.
-- No shadows on store pages except `tks-compact-shadow`, the drop shadow of the store's deal labels, and the hover card's, which copies the store's own popup shadow. The banner is flat, like the store's notice bubbles. Cards on extension pages are flat.
+- Spacing is the store's React scale: `tks-space-0` to `tks-space-6` (2, 4, 8, 12, 16, 24, 32px). Chips keep their own exact padding (`tks-chip-pad-block`, `tks-chip-pad-inline`).
+- Radii are small or none, like the store's: none on the banner (like the notice bubbles), `tks-chip-radius` (3px) on every chip (like the deal labels), `tks-radius-xs` (1px) on the allow-listed note, `tks-radius-sm` (2px) for buttons and segments, `tks-radius-md` (4px) for cards on extension pages, `tks-radius-pill` only for the switch track.
+- No shadows on store pages except `tks-chip-shadow`, the drop shadow of the store's deal labels on every chip, and the hover card's, which copies the store's own popup shadow. The banner is flat, like the store's notice bubbles. Cards on extension pages are flat.
 - `tks-z-badge` (4) sits over capsule art, the store's corner flags and its hover microtrailer video (z-index 3), under its hover popups.
 - `tks-z-hovercard` (2100) sits over the store's game hover popup (1526) and its React capsule hover layer (2000), for our hover card (section 15).
 
@@ -176,12 +176,12 @@ Preview: `previews/Badge.html`.
 
 ### Look
 
-Built like the store's own tag chips, in our hue.
+The compact badge's look (section 2), the store's deal labels, at a size that suits rows (ADR 0034).
 
-- `tks-badge-height` (19px) tall, `tks-badge-pad-inline` (7px), `tks-radius-sm`, no border.
-- Label in `tks-text-badge` (11/19 regular, the page font rather than the chips' Arial, because the badge sits in Motiva rows), `tks-badge-fg` on `tks-badge-bg`.
-- No icon. The violet hue and the wording set it apart from the store's blue tags, and it never sits in the store's tag row.
-- Capped at `tks-badge-max-inline-size` (180px). A longer translation ends in an ellipsis and keeps its full name in the DOM.
+- `tks-chip-fg` (white) on `tks-chip-bg`, a 1px edge in `tks-chip-edge` (accent 400) or the tag's own color (`tks-tag-edge`), `tks-chip-radius` (3px), `tks-chip-shadow`, and `tks-chip-pad-block` (2px) by `tks-chip-pad-inline` (6px) of padding.
+- Label in `tks-chip-font-full`: 11px medium in the page font on a 13px line, uppercase through `text-transform` alone. With the padding and the edge the chip is 19px tall, the height of the store's tag chips, so a row keeps its height.
+- No icon. The violet edge and the wording set it apart from the store's labels and blue tags, and it never sits in the store's tag row.
+- Capped at `tks-chip-full-max-inline-size` (180px). A longer translation ends in an ellipsis and keeps its full name in the DOM.
 - The group sets its chips `tks-space-0` (2px) apart, like the store's own tag chips.
 
 ### Placement
@@ -189,13 +189,13 @@ Built like the store's own tag chips, in our hue.
 - Search rows: directly after the title, with `margin-inline-start: tks-space-2`, keeping their full size. The title line clips with `overflow: hidden`, so on a row with chips it becomes a flex row: the title shrinks and ends in an ellipsis, and the chips stay visible. The platform icons below keep their place.
 - Wishlist rows: directly after the title element, `margin-inline-start: tks-space-2`. The exact anchor is unverified until the surface spike.
 - DLC rows on an app page: the last child of the name (`.game_area_dlc_name`), so the chips follow the name text. The row is a flex row that spreads name and price apart, so chips between them would float mid-row at a different spot on each row. On a row with chips the name becomes a flex row: its trailing space drops, and `margin-inline-start: tks-space-2` is the whole gap, as on search rows. A long name wraps beside the badge.
-- Store hover cards (ADR 0031): the classic card (`#global_hover`) takes the group as the last child of the game's app block, `margin-block-start: tks-space-2` under the user tags. Its ground is light, so its chips take a solid surface and light text (`tks-badge-solid-bg`, accent 900, and `tks-badge-solid-fg`, accent 100: 12.65:1; the surface stands 11.1:1 against the card). The React card on tag hubs and sale pages takes the group as the last child of its info block, under the reviews and the release line, `margin-inline-start: tks-space-1` and its chips `tks-space-1` apart, as the store's tags in that card are. Both draw in the frame the card opens.
+- Store hover cards (ADR 0031): the classic card (`#global_hover`) takes the group as the last child of the game's app block, `margin-block-start: tks-space-2` under the user tags. Its ground is light, and the chips keep their look: the near-black fill stands 10.5:1 or more against the card, and the white label holds 15.19:1 on it. The React card on tag hubs and sale pages takes the group as the last child of its info block, under the reviews and the release line, `margin-inline-start: tks-space-1` and its chips `tks-space-1` apart, as the store's tags in that card are. Both draw in the frame the card opens.
 - A row placement picks the slot: `after` makes the group the anchor's next sibling, `end` its last child.
 - Any other row: after the title, never before it, so titles stay aligned.
 
 ### States
 
-- Default only; its look does not change on hover. The row's own hover shows through the tint and the label still clears 5.21:1. Resting on it opens the hover card.
+- Default only; its look does not change on hover. The fill is near-opaque, so the row's own hover barely shows through, and the label holds 18.8:1 there. Resting on it opens the hover card.
 - A kind whose badge switch is off draws no chip; the chips are drawn again when the setting changes.
 - Inside a dimmed host they dim with the host.
 
@@ -240,8 +240,8 @@ Preview: `previews/CompactBadge.html`.
 | Tier | Image box | Renders | Height | Type | Inset |
 | --- | --- | --- | --- | --- | --- |
 | none | under 180px wide or 32px tall | nothing | | | |
-| `text` | 180 to 399px wide | label | 18.5 to 21px | `tks-text-compact` 10 to 12px / 1.25 medium | `tks-compact-inset-block` 6px, `tks-compact-inset-inline` 6px |
-| `large` | 400px wide and 150px tall | label | 21px | `tks-text-compact-lg` 12px / 1.25 medium | same |
+| `text` | 180 to 399px wide | label | 18.5 to 21px | `tks-chip-font-text` 10 to 12px / 1.25 medium | `tks-compact-inset-block` 6px, `tks-compact-inset-inline` 6px |
+| `large` | 400px wide and 150px tall | label | 21px | `tks-chip-font-large` 12px / 1.25 medium | same |
 
 Tiers depend on image size only. The height follows from the type and the padding; no rule sets it. A longer translation folds into "+N" inside its tier and never moves the badge to another. The `text` tier shows the person's short chip text (`kinds.<id>.chipCompact`), else their chip text, else the catalog's; the `large` tier shows their chip text, else the catalog's. The accessible name follows the label shown.
 
@@ -249,9 +249,9 @@ Tiers depend on image size only. The height follows from the type and the paddin
 
 Built as a mirror of the store's deal labels on capsule images ("First-Time Discount", "Top Seller"; `.CapsuleDecorators.HasReasonBanner > span`, sampled on the specials page on 2026-11-27): a near-black fill, white uppercase text, 3px corners and a soft drop shadow, 6px from the top and 6px from the end edge.
 
-- `tks-compact-fg` (white) on `tks-compact-bg` (`rgba(9, 11, 15, 0.88)`), `tks-compact-radius` (3px), `tks-compact-shadow` (`2px 1px 5px` black at 35%), and `tks-compact-pad-block` (2px) by `tks-compact-pad-inline` (6px) of padding in both tiers.
-- A 1px edge in `tks-compact-border` (accent 400), or in the tag's own color (`tks-tag-edge`). The edge is the only colored part, and it marks the chips as ours beside the store's labels.
-- Type: `tks-compact-font`, medium, in the page font (Motiva Sans), `tks-size-compact` (10px to 12px with the window width) on `tks-leading-compact` (1.25). The large tier reads `tks-compact-font-lg`, 12px (`tks-size-sm`) on the same leading. A chip is 18.5px tall at 10px text and 21px at 12px.
+- `tks-chip-fg` (white) on `tks-chip-bg` (`rgba(9, 11, 15, 0.88)`), `tks-chip-radius` (3px), `tks-chip-shadow` (`2px 1px 5px` black at 35%), and `tks-chip-pad-block` (2px) by `tks-chip-pad-inline` (6px) of padding in both tiers. The full badge (section 1) shares each of these tokens.
+- A 1px edge in `tks-chip-edge` (accent 400), or in the tag's own color (`tks-tag-edge`). The edge is the only colored part, and it marks the chips as ours beside the store's labels.
+- Type: `tks-chip-font-text`, medium, in the page font (Motiva Sans), `tks-size-compact` (10px to 12px with the window width) on `tks-leading-compact` (1.25). The large tier reads `tks-chip-font-large`, 12px (`tks-size-sm`) on the same leading. A chip is 18.5px tall at 10px text and 21px at 12px.
 - Uppercase comes from `text-transform` alone. The catalog text, the accessible name and a person's own chip text stay as written.
 - White text holds 14.71:1 or more on the fill whatever the art. The fill gives the chip its boundary against white art (14.71:1), mid grey (4.45:1) and violet (4.92:1); against black art the fill blends in (1.06:1) and the edge carries the boundary (5.91:1).
 - One row at the block-start, inline-end corner (top right in English), chips `tks-compact-gap` (5px) apart. The store's deal labels sit at the start corner, 6px in, and the store also owns the bottom edge (prices).
@@ -276,7 +276,7 @@ Built as a mirror of the store's deal labels on capsule images ("First-Time Disc
 
 ## 3. Tag section
 
-A block on a game's own store page, directly below Steam's "Popular user-defined tags for this product:" block: a small muted heading, "Tag Kit tags for this product", and one violet chip for each kind the game discloses. It is laid out like Steam's tag row, and the heading and the hue keep it apart from the players' tags.
+A block on a game's own store page, directly below Steam's "Popular user-defined tags for this product:" block: a small muted heading, "Tag Kit tags for this product", and one chip with a violet edge for each kind the game discloses. It is laid out like Steam's tag row, and the heading and the hue keep it apart from the players' tags.
 
 Preview: `previews/TagSection.html`.
 
@@ -308,11 +308,11 @@ Preview: `previews/TagSection.html`.
 
 ### Look
 
-Steam's tag row is a wrapping row of 19px chips 2px apart in Arial 11, under a small muted label. This block matches it and swaps the blue for our hue.
+Steam's tag row is a wrapping row of 19px chips 2px apart in Arial 11, under a small muted label. This block keeps that layout and draws its chips in the deal label look of every other chip (ADR 0034).
 
 - The heading: `tks-text-summary-tag` in `tks-color-text-muted`, with no colon and `tks-space-1` below it. The block sits `tks-space-2` below the store's tag block.
-- The chips: the full badge (`tks-badge-fg` on `tks-badge-bg`, 19px, `tks-radius-sm`), set in `tks-text-summary-tag` like the store's tag chips, `tks-space-0` (2px) apart in both directions. A chip may use the whole row; past it the label ends in an ellipsis, and the full text stays in the DOM. A long list wraps to more rows.
-- A violet chip among blue tags is what marks them as ours. The store's tag chips are blue and link to tag pages; ours show a card.
+- The chips: the full badge (section 1), 19px tall, `tks-space-0` (2px) apart in both directions. A chip may use the whole row; past it the label ends in an ellipsis, and the full text stays in the DOM. A long list wraps to more rows.
+- Near-black chips with violet edges under the store's blue tags mark the block as ours. The store's tag chips link to tag pages; ours show a card.
 - A focused chip takes the shared `tks-focus-color` ring on `:focus-visible`.
 
 ### Fit
@@ -1027,7 +1027,7 @@ Preview: `previews/HoverCard.html`.
 Built like the store's game hover popup, sampled on the home page on 2026-10-21: a `#344352` panel, no radius, a 20px black shadow at 50%, 16px of padding, 306px wide, set in the page font.
 
 - Surface `tks-hovercard-bg` with `tks-hovercard-shadow`, padding `tks-hovercard-pad`, inline size `tks-hovercard-inline-size`, capped at the viewport width less two offsets.
-- Each entry's title is Steam's line for the kind, in `tks-hovercard-title-font` (15/17, like the store's game name there), `tks-badge-fg`. The violet title is what marks the card as ours. Entries sit `tks-space-2` apart.
+- Each entry's title is Steam's line for the kind, in `tks-hovercard-title-font` (15/17, like the store's game name there), `tks-hovercard-title-fg`. The violet title is what marks the card as ours. Entries sit `tks-space-2` apart.
 - Detail lines (names, Steam's notes, category names, dates) in `tks-hovercard-meta-font` (11/16) and `tks-color-text`.
 - The full game line, `kind_full_game`, in the meta font and `tks-color-text-muted`, like the source line.
 - The source lines, `badge_card_declared`, `badge_card_valve` and `kind_family_source`, end the card in `tks-hovercard-meta-font` (11/16) and `tks-color-text-muted`, like the store's release line.
@@ -1481,23 +1481,24 @@ The backup check is the first place with plurals: `_one` and `_other` keys, chos
 
 ## Contrast
 
-WCAG 2.2 AA: 4.5:1 for text, 3:1 for non-text. Grounds are the store's own, sampled on 2026-10-20: page `#1b2838`, React pages `#0f1924`, search row `#16202d` (20% black over the page). The store's row hover `#2a475e` is assumed, not sampled. Translucent tokens are composited over each ground before measuring. The banner wash runs from `#292258` to `#513dab` over the page; every banner pair is measured on the bright end, the worst case.
+WCAG 2.2 AA: 4.5:1 for text, 3:1 for non-text. Grounds are the store's own, sampled on 2026-10-20: page `#1b2838`, React pages `#0f1924`, search row `#16202d` (20% black over the page). The store's row hover `#2a475e` and the classic hover card's gradient, `#e3eaef` to `#c7d5e0`, are assumed, not sampled. Translucent tokens are composited over each ground before measuring. The banner wash runs from `#292258` to `#513dab` over the page; every banner pair is measured on the bright end, the worst case.
 
 | Pair | Worst ground | Ratio |
 | --- | --- | --- |
-| Full badge text `tks-accent-200` on its tint | store row hover | 5.21 |
-| Full badge text on its tint | page | 7.46 |
-| Full badge text on its tint | search row | 8.19 |
-| Tag section chip text `tks-accent-200` on its tint | page | 7.46 |
+| Full badge text `tks-chip-fg` on `tks-chip-bg` | classic hover card `#e3eaef` | 15.19 |
+| Full badge text on `tks-chip-bg` | store row hover | 18.8 |
+| Full badge fill `tks-chip-bg` | classic hover card `#c7d5e0` | 10.52 |
+| Full badge edge `tks-chip-edge` (fill 1.29) | page | 4.2 |
+| Full badge edge (fill 1.94) | store row hover | 2.74 |
+| Tag section chip text on `tks-chip-bg` | page | 19.32 |
+| Hover card title `tks-hovercard-title-fg` | `tks-hovercard-bg` | 6.64 |
 | Tag section label `tks-color-text-muted` | page | 6.97 |
-| Compact text `tks-compact-fg` on `tks-compact-bg` | white art | 14.71 |
-| Compact edge `tks-compact-border` (fill 1.06) | black art | 5.91 |
-| Compact edge `tks-compact-border` | white art | 3.55 |
+| Compact text `tks-chip-fg` on `tks-chip-bg` | white art | 14.71 |
+| Compact edge `tks-chip-edge` (fill 1.06) | black art | 5.91 |
+| Compact edge `tks-chip-edge` | white art | 3.55 |
 | Compact fill | white art | 14.71 |
 | Compact fill (edge 1.11) | mid grey art `#808080` | 4.45 |
 | Compact fill (edge blends in) | violet art `#7458e0` | 4.92 |
-| Classic hover card chip text `tks-badge-solid-fg` on `tks-badge-solid-bg` | solid | 12.65 |
-| Classic hover card chip surface `tks-badge-solid-bg` | the card | 11.1 |
 | Banner text `tks-banner-fg` | bright end | 5.54 |
 | Banner text `tks-banner-fg` | dark end | 9.84 |
 | Banner button label `tks-banner-button-fg` | bright end | 8.06 |
@@ -1536,8 +1537,8 @@ WCAG 2.2 AA: 4.5:1 for text, 3:1 for non-text. Grounds are the store's own, samp
 - The banner button's edge is white at 40%, the store's own, and 2.63:1 on our bright end. Its white label (8.06:1) identifies the button, so WCAG 1.4.11 does not ask 3:1 of the edge.
 - `tks-color-text-subtle` only on page, row, panel, raised and sunken. On the store's row hover it is 3.32:1.
 - `tks-accent-300` as link text only on solid grounds. On the store's row hover it is 4.45:1, so links there use `tks-accent-200`.
-- The compact badge's fill stays `tks-compact-bg`, near-black at 88%. On mid grey and violet art the edge blends in, and the fill alone keeps the boundary above 3:1. On black art the fill blends in and the 1px edge carries the boundary.
-- None of this holds for a tag the person gave a color of their own (experimental): the tint, text, edge, surface and wash are mixed from the picked color, and nothing checks or adjusts them. The defaults keep every pair above; decision 49.
+- Every chip's fill stays `tks-chip-bg`, near-black at 88%. On mid grey and violet art the edge blends in, and the fill alone keeps the boundary above 3:1. On black art and the store's dark grounds the fill blends in and the 1px edge carries the boundary: 4.2:1 or more on the page, React pages and search rows. On the store's row hover the edge stands 2.74:1; the chip rides inside the row link there, and its white label names it.
+- None of this holds for a tag the person gave a color of their own (experimental): the chip edge, the hover card title and the banner wash are mixed from the picked color, and nothing checks or adjusts them. The defaults keep every pair above; decision 49.
 - The switch's off track is 1.55:1 against raised; its `tks-toggle-track-off-border` edge carries the 3:1.
 
 ### The mark on browser toolbars

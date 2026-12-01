@@ -1,28 +1,25 @@
 /*
- * The chip look: the full badge, its label and the compact badge. Imported by styles.css for the
- * store page and by settings.css for the live preview of a tag's chip text, so both draw the
+ * The chip look: the full badge, the compact badge and their labels. Imported by styles.css for
+ * the store page and by settings.css for the live preview of a tag's chip text, so both draw the
  * same chip. Placement, the reset against store CSS and pointer rules stay in styles.css.
  */
 
-/* Full badge: the store's tag chip in our hue */
-
-.tks-badge {
+/* Every chip: the store's deal label look. Only the edge takes a tag's own color, so the chips
+   read as ours beside Steam's labels. */
+.tks-badge,
+.tks-compact {
   display: inline-flex;
   align-items: center;
-  block-size: var(--tks-badge-height);
-  max-inline-size: var(--tks-badge-max-inline-size);
   min-inline-size: 0;
-  padding-inline: var(--tks-badge-pad-inline);
-  border-radius: var(--tks-badge-radius);
-  background: var(--tks-tag-tint, var(--tks-badge-bg));
-  color: var(--tks-tag-text, var(--tks-badge-fg));
-  font: var(--tks-badge-font);
+  padding: var(--tks-chip-pad-block) var(--tks-chip-pad-inline);
+  border: 1px solid var(--tks-tag-edge, var(--tks-chip-edge));
+  border-radius: var(--tks-chip-radius);
+  background: var(--tks-chip-bg);
+  box-shadow: var(--tks-chip-shadow);
+  color: var(--tks-chip-fg);
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
-  vertical-align: middle;
-  flex: none;
-  cursor: default;
 }
 
 /* The label is the part that gives way to a long translation */
@@ -35,34 +32,30 @@
   white-space: nowrap;
 }
 
-/* Compact badge: the store's deal label look. Only the edge takes a tag's own color, so the chips
-   read as ours beside Steam's labels. */
-
-.tks-compact {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 1 auto;
-  min-inline-size: 0;
-  padding: var(--tks-compact-pad-block) var(--tks-compact-pad-inline);
-  border: 1px solid var(--tks-tag-edge, var(--tks-compact-border));
-  border-radius: var(--tks-compact-radius);
-  background: var(--tks-compact-bg);
-  box-shadow: var(--tks-compact-shadow);
-  color: var(--tks-compact-fg);
-  font: var(--tks-compact-font);
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 /* Uppercase is the visible label's look. The accessible name keeps the text as written. */
+.tks-badge > .tks-badge-label,
 .tks-compact > .tks-compact-label {
   text-transform: uppercase;
 }
 
+/* Full tier: rows and cards, as tall as the store's tag chips */
+.tks-badge {
+  max-inline-size: var(--tks-chip-full-max-inline-size);
+  font: var(--tks-chip-font-full);
+  vertical-align: middle;
+  flex: none;
+  cursor: default;
+}
+
+/* Compact tiers: over capsule images, beside the store's deal labels */
+.tks-compact {
+  flex: 0 1 auto;
+  font: var(--tks-chip-font-text);
+  pointer-events: none;
+}
+
 .tks-compact[data-tks-size="large"] {
-  font: var(--tks-compact-font-lg);
+  font: var(--tks-chip-font-large);
 }
 
 /* The "+N" chip, the one without a kind, stays whole; the kind chips before it give way */

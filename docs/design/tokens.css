@@ -67,17 +67,16 @@
 
   /* Accent (ours) */
 
-  /* Text of the chips in the store's classic hover card, 12.65:1 on accent 900. */
+  /* The cover art's tint and mark. */
   --tks-accent-100: #e4dcff;
-  /* Full badge text: on its tint 8.19:1 over a row, 7.46:1 over the page, 5.21:1 over the store's
-     row hover. Links on the store's row hover. */
+  /* Hover card titles, 6.64:1 on the card. Links on the store's row hover. */
   --tks-accent-200: #d6caff;
   /* Links on dark grounds and the focus ring: 6.84:1 on page, 6.98:1 on raised, 3.69:1 against the
      banner wash's bright end (a ring there, never text). On the store's row hover it is 4.45:1, so
      links there use accent 200. */
   --tks-accent-300: #b7a2ff;
-  /* The brand fill, non-text only: icon tag, switch on track (4.29:1 on raised), compact badge edge
-     (5.91:1 against black art), selected segment edge, and the full badge tint at 20%. */
+  /* The brand fill, non-text only: icon tag, switch on track (4.29:1 on raised), the chip edge
+     (5.91:1 against black art, 5.3:1 or more on the chip's own fill) and selected segment edge. */
   --tks-accent-400: #8f73f3;
   /* Primary button hover fill (white text 4.98:1). */
   --tks-accent-500: #7458e0;
@@ -87,8 +86,6 @@
   --tks-accent-700: #46318f;
   /* The banner wash's dark stop at 80%. */
   --tks-accent-800: #2c2160;
-  /* The solid surface of the chips in the store's classic hover card, a light ground. */
-  --tks-accent-900: #1f1840;
 
   /* A tag's custom color (experimental) */
 
@@ -98,14 +95,8 @@
      who picked it, and the defaults keep them (decisions.mdx, decision 49). The color itself is
      the root custom property --tks-kind-color-<id>, written by the app, never in this file. */
 
-  /* Full badge tint: the color over transparent (accent 400 at 20%). */
-  --tks-kind-mix-tint: 20%;
-  /* Full badge text and hover card title: the color over white (accent 200). */
+  /* Hover card title: the color over white (accent 200). */
   --tks-kind-mix-text: 37%;
-  /* Classic hover card chip text: the color over white (accent 100). */
-  --tks-kind-mix-light: 24%;
-  /* Classic hover card chip surface: the color over black (accent 900). */
-  --tks-kind-mix-solid: 22%;
   /* Banner wash, dark stop: the color over black (accent 800). */
   --tks-kind-mix-wash-start: 31%;
   /* Banner wash, bright stop: the color over black (accent 600). */
@@ -119,30 +110,23 @@
      on every ground listed here, the banner wash included. */
   --tks-focus-color: var(--tks-accent-300);
 
-  /* Full badge */
+  /* Chips */
 
-  /* Full badge label. */
-  --tks-badge-fg: var(--tks-accent-200);
-  /* Full badge tint: accent 400 at 20%, the store's tag-chip recipe in our hue. No border, like the
-     store's chips. */
-  --tks-badge-bg: rgba(143, 115, 243, 0.2);
-  /* Full badge in the store's classic hover card, a light ground: a solid surface, 11.1:1 against
-     the card. */
-  --tks-badge-solid-bg: var(--tks-accent-900);
-  /* Its label, 12.65:1 on that surface. */
-  --tks-badge-solid-fg: var(--tks-accent-100);
-
-  /* Compact badge */
-
-  /* Compact badge surface: the fill of the store's deal labels on capsules, sampled 2026-11-27.
-     Over white art it stands 14.71:1, over mid grey 4.45:1, over violet 4.92:1; against black art
-     (1.06:1) the edge carries the boundary. */
-  --tks-compact-bg: rgba(9, 11, 15, 0.88);
-  /* Compact badge label, the store's white: 14.71:1 or more on the surface whatever the art. */
-  --tks-compact-fg: #ffffff;
-  /* Compact badge edge, the only part a tag's own color replaces: 5.91:1 against black art, 3.55:1
+  /* Every chip's surface, full and compact: the fill of the store's deal labels on capsules,
+     sampled 2026-11-27. Over white art it stands 14.71:1, over mid grey 4.45:1, over violet
+     4.92:1, against the classic hover card 10.5:1 or more; against black art (1.06:1) and the
+     store's dark rows the edge carries the boundary. */
+  --tks-chip-bg: rgba(9, 11, 15, 0.88);
+  /* Chip label, the store's white: 14.71:1 or more on the surface whatever lies under it. */
+  --tks-chip-fg: #ffffff;
+  /* Chip edge, the only part a tag's own color replaces: 5.91:1 against black art, 3.55:1
      against white. */
-  --tks-compact-border: var(--tks-accent-400);
+  --tks-chip-edge: var(--tks-accent-400);
+
+  /* Hover card */
+
+  /* Hover card entry title, Steam's line for the kind: the violet marks the card as ours. */
+  --tks-hovercard-title-fg: var(--tks-accent-200);
 
   /* App page banner */
 
@@ -254,8 +238,8 @@
 
   /* Shadows */
 
-  /* Compact badge: the drop shadow of the store's deal labels. */
-  --tks-compact-shadow: 2px 1px 5px rgba(0, 0, 0, 0.35);
+  /* Every chip: the drop shadow of the store's deal labels. */
+  --tks-chip-shadow: 2px 1px 5px rgba(0, 0, 0, 0.35);
 
   /* Space */
 
@@ -275,11 +259,9 @@
   --tks-space-5: 24px;
   /* The scale's top step, matching the store's React scale. No use yet. */
   --tks-space-6: 32px;
-  /* Full badge inline padding, as the store's tag chips. */
-  --tks-badge-pad-inline: 7px;
-  /* Compact badge padding, both tiers: the store's deal labels. */
-  --tks-compact-pad-block: var(--tks-space-0);
-  --tks-compact-pad-inline: 6px;
+  /* Chip padding, every tier: the store's deal labels. */
+  --tks-chip-pad-block: var(--tks-space-0);
+  --tks-chip-pad-inline: 6px;
   /* Banner button inline padding, as the store's outlined buttons. */
   --tks-banner-button-pad-inline: 15px;
   /* Banner button block padding, as the store's outlined buttons. */
@@ -298,10 +280,10 @@
 
   /* The allow-listed note, like the store's DRM notice. */
   --tks-radius-xs: 1px;
-  /* Full badge, banner button, buttons, segments, selects: the store's chip radius. */
+  /* Banner button, buttons, segments, selects: the store's tag-chip radius. */
   --tks-radius-sm: 2px;
-  /* Compact badge: the store's deal labels. */
-  --tks-compact-radius: 3px;
+  /* Every chip: the store's deal labels. */
+  --tks-chip-radius: 3px;
   /* Cards and the segmented control well on extension pages. */
   --tks-radius-md: 4px;
   /* The store's largest step. No use yet. */
@@ -311,10 +293,8 @@
 
   /* Sizes */
 
-  /* Full badge block size: the store's tag-chip height. */
-  --tks-badge-height: 19px;
   /* Full badge cap. English needs about 90px; past the cap the label ends in an ellipsis. */
-  --tks-badge-max-inline-size: 180px;
+  --tks-chip-full-max-inline-size: 180px;
   /* A row title keeps room for about this much before its chips wrap to a second line. */
   --tks-row-title-basis: 8em;
   /* The store's standard control height. No use yet. */
@@ -343,7 +323,7 @@
 
   /* Font sizes */
 
-  /* Full badges; the banner button, as the store's outlined buttons. */
+  /* Full badges, as the store's tag chips; the banner button, as the store's outlined buttons. */
   --tks-size-xs: 11px;
   /* Help, dates, the allow-listed note, the hidden results notice, the large compact badge. */
   --tks-size-sm: 12px;
@@ -362,7 +342,7 @@
 
   /* Line heights */
 
-  /* Pairs with tks-size-xs: the banner button. Full badges set their own 19px. */
+  /* Pairs with tks-size-xs: the banner button. Full badges set their own 13px. */
   --tks-leading-xs: 14px;
   /* Both compact tiers, as the store's deal labels: 12.5px to 15px, so a chip is 18.5px to 21px. */
   --tks-leading-compact: 1.25;
@@ -383,7 +363,7 @@
   --tks-weight-light: 300;
   /* Everything by default. */
   --tks-weight-regular: 400;
-  /* Compact badge label, options and card titles. */
+  /* Chip labels, options and card titles. */
   --tks-weight-medium: 500;
   /* A tag's key on its settings tab. */
   --tks-weight-bold: 700;
@@ -429,12 +409,12 @@
   --tks-duration-base: 180ms;
   --tks-ease: cubic-bezier(0.2, 0, 0, 1);
 
-  --tks-badge-font: var(--tks-weight-regular) var(--tks-size-xs) / 19px var(--tks-font-page);
-  --tks-badge-radius: var(--tks-radius-sm);
-
-  --tks-compact-font: var(--tks-weight-medium) var(--tks-size-compact) / var(--tks-leading-compact)
-    var(--tks-font-page);
-  --tks-compact-font-lg: var(--tks-weight-medium) var(--tks-size-sm) / var(--tks-leading-compact)
+  /* Chip tiers. Full: a 13px line, 2px padding and a 1px edge make the store's 19px tag-chip
+     height. Text and large: the store's deal labels, 18.5px to 21px tall. */
+  --tks-chip-font-full: var(--tks-weight-medium) var(--tks-size-xs) / 13px var(--tks-font-page);
+  --tks-chip-font-text: var(--tks-weight-medium) var(--tks-size-compact) /
+    var(--tks-leading-compact) var(--tks-font-page);
+  --tks-chip-font-large: var(--tks-weight-medium) var(--tks-size-sm) / var(--tks-leading-compact)
     var(--tks-font-page);
 
   /* The store's DLC bubble recipe: 135 degrees, stops at 10% and 100% */
