@@ -356,8 +356,14 @@
     }
   },
   "kind_chip_more_name": {
-    "message": "more tags",
-    "description": "After the chip text, names the hidden chips for screen readers, as in \"+2: more tags\"."
+    "message": "more tags: $kinds$",
+    "description": "After the chip text, names the hidden chips for screen readers, as in \"+2: more tags: PvP and In-App Purchases\". $kinds$ lists Steam's words for each hidden tag, in tag order, joined as a list in the catalog's language.",
+    "placeholders": {
+      "kinds": {
+        "content": "$1",
+        "example": "PvP and In-App Purchases"
+      }
+    }
   },
   "kind_full_game": {
     "message": "Declared for the full game",

@@ -1,4 +1,5 @@
 import { animationFrame, detach, type FramePhases, framePhases } from "../dom";
+import { intlLocale } from "../i18n/intl";
 import { facetOf } from "../kinds/facets";
 import type { KindId } from "../kinds/id";
 import type { TagKind } from "../kinds/kind";
@@ -12,7 +13,7 @@ import { createElement } from "./element";
 import type { BadgeSlot, CompactSize, HostRenderer } from "./host";
 import type { CardTriggers } from "./hover-card";
 import { KIND_ATTRIBUTE } from "./kind-attributes";
-import { type ChipText, chipText } from "./kind-details";
+import { type ChipText, chipText, entryName } from "./kind-details";
 
 /** Compact badge tiers by image box (components.mdx, section 2). Smaller images get none. */
 const TEXT_MIN_WIDTH = 180;
@@ -60,10 +61,18 @@ function verdictText(
   return chipText(i18n, KIND_BY_ID[verdict.kind], facetOf(verdict), own);
 }
 
-/** The "+N" chip's text, for the N kinds that did not fit. */
-function moreText(i18n: MessageCatalog, count: number): ChipText {
-  const label = i18n.t("kind_chip_more", { count: String(count) });
-  const name = i18n.t("kind_chip_name", { chip: label, heading: i18n.t("kind_chip_more_name") });
+/** The "+N" chip's text for the kinds that did not fit; its name lists Steam's words for each. */
+function moreText(
+  i18n: MessageCatalog,
+  list: Intl.ListFormat,
+  folded: readonly AnyDisclosed[],
+): ChipText {
+  const label = i18n.t("kind_chip_more", { count: String(folded.length) });
+  const kinds = list.format(folded.map((verdict) => entryName(i18n, verdict)));
+  const name = i18n.t("kind_chip_name", {
+    chip: label,
+    heading: i18n.t("kind_chip_more_name", { kinds }),
+  });
   return { label, name };
 }
 
@@ -206,6 +215,7 @@ export function createBadgeRenderer(
   const order = options.order ?? registryOrder;
   const frame = options.frame ?? framePhases(animationFrame(doc));
   const overflows = options.overflows ?? cutShort;
+  const list = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" });
   const drawn = new WeakMap<Element, Drawn>();
   /** Hosts whose compact chips wait for the next frame to check that they fit. */
   let fitting = new Set<Element>();
@@ -226,7 +236,7 @@ export function createBadgeRenderer(
       group.append(chipFor(slot, verdictText(i18n, verdict, texts, compact), verdict.kind));
     }
     if (present.length > shown) {
-      group.append(chipFor(slot, moreText(i18n, present.length - shown)));
+      group.append(chipFor(slot, moreText(i18n, list, present.slice(shown))));
     }
     if (slot.kind === "compact") {
       setReserve(group, slot.reserve);

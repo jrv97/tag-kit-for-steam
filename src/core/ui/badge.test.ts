@@ -6,6 +6,7 @@ import { hostView, type HostViewOptions } from "../../../tests/helpers/host-view
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { STATUS_KINDS } from "../../../tests/helpers/settings";
 import { framePhases } from "../dom";
+import { intlLocale } from "../i18n/intl";
 import { COMPAT_FACETS } from "../kinds/compat";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import type { ChipWords } from "../kinds/kind-settings";
@@ -61,6 +62,14 @@ describe("createBadgeRenderer", () => {
   const nameOf = (id: KindId) =>
     i18n.t("kind_chip_name", { chip: chip(id), heading: i18n.t(KIND_BY_ID[id].messages.heading) });
   const AI_NAME = nameOf("ai");
+  const heading = (id: KindId) => i18n.t(KIND_BY_ID[id].messages.heading);
+  const list = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" });
+  /** The +N chip's accessible name: its text, then Steam's words for each kind it stands for. */
+  const moreName = (words: readonly string[]) =>
+    i18n.t("kind_chip_name", {
+      chip: i18n.t("kind_chip_more", { count: String(words.length) }),
+      heading: i18n.t("kind_chip_more_name", { kinds: list.format(words) }),
+    });
   const MANY: readonly KindId[] = ["ai", "drm", "pvp", "eula", "kernel"];
 
   let triggers = fake.cardTriggers();
@@ -264,10 +273,21 @@ describe("createBadgeRenderer", () => {
       const more = chipAt(host, maxChips);
       const label = i18n.t("kind_chip_more", { count: String(MANY.length - maxChips) });
       expect(more.classList.contains("tks-badge")).toBe(true);
-      expect(texts(more)).toEqual([
-        label,
-        i18n.t("kind_chip_name", { chip: label, heading: i18n.t("kind_chip_more_name") }),
-      ]);
+      expect(texts(more)).toEqual([label, moreName(MANY.slice(maxChips).map(heading))]);
+    });
+
+    it("names a rated kind the +N chip stands for by Steam's heading and value word", () => {
+      const { host, title } = capsule();
+      const facet = "playable";
+      const verdicts = {
+        ...make.verdicts.only(["ai"]),
+        deck: make.verdict.disclosed("deck", { facet }),
+      };
+      renderer.render(view(host, full(title), { verdicts, maxChips: 1 }));
+      const value = i18n.t(`kind_compat_${facet}`);
+      expect(texts(chipAt(host, -1))[1]).toBe(
+        moreName([i18n.t("kind_facet_name", { heading: heading("deck"), value })]),
+      );
     });
 
     it.each<readonly [number, readonly (string | null)[]]>([
@@ -348,6 +368,7 @@ describe("createBadgeRenderer", () => {
         expect(groupOf(host).getAttribute(FIT_ATTRIBUTE)).toBe("pending");
         settle();
         expect(kindsOf(host)).toEqual([...MANY.slice(0, fits), null]);
+        expect(texts(chipAt(host, -1))[1]).toBe(moreName(MANY.slice(fits).map(heading)));
         expect(groupOf(host).hasAttribute(FIT_ATTRIBUTE)).toBe(false);
       },
     );
