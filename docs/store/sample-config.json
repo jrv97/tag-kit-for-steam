@@ -46,7 +46,7 @@
         "color": "#e09a2e"
       },
       "pvp": {
-        "enabled": true,
+        "enabled": false,
         "badge": true,
         "banner": true,
         "filter": "off",
@@ -67,7 +67,7 @@
         "color": "#e09a2e"
       },
       "deck": {
-        "enabled": true,
+        "enabled": false,
         "badge": true,
         "banner": false,
         "filter": "off",
