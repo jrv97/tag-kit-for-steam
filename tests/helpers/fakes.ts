@@ -62,7 +62,7 @@ export const fake = {
   storePage: fakeStorePage,
   /** Runtime messages with their sender's tab ID, delivered by hand. */
   tabMessages: fakeTabMessages,
-  /** A message sender that counts its calls and rejects with `{ fails: true }`. */
+  /** A message sender that records its messages and rejects with `{ fails: true }`. */
   sender: fakeSender,
   /** The toolbar icon call, recording each tab and icon it sets; `{ fails: true }` rejects. */
   tabIcon: fakeTabIcon,

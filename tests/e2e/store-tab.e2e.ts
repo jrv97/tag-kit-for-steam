@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import { APP_PAGE_ORIGIN } from "../../src/core/detect/app-page";
-import { STORE_TAB_MESSAGE } from "../../src/platform/extension/store-tab";
-import { STORE_TAB_ICON } from "../../src/platform/extension/store-tab-icon";
+import { STORE_TAB_ICON, STORE_TAB_MESSAGE } from "../../src/platform/extension/store-tab-icon";
 import { ENGINES, WAIT, withBrowser } from "./browser";
 
 // The store page's announcement that turns the toolbar icon normal (ADR 0027). No driver reads the

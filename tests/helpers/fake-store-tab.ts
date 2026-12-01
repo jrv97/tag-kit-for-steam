@@ -30,21 +30,19 @@ export function fakeStorePage(options: { readonly prerendering: boolean; }): Fak
 }
 
 export interface FakeSender {
-  readonly send: () => Promise<unknown>;
-  /** How many times `send` ran. */
-  readonly count: number;
+  readonly send: (message: string) => Promise<unknown>;
+  /** Each message sent, in order. */
+  readonly messages: readonly string[];
 }
 
-/** A message sender that counts its calls; with `fails` each call rejects. */
+/** A message sender that records its messages; with `fails` each call rejects. */
 export function fakeSender(options: { readonly fails: boolean; } = { fails: false }): FakeSender {
-  let count = 0;
+  const messages: string[] = [];
   return {
-    send: () => {
-      count += 1;
+    messages,
+    send: (message) => {
+      messages.push(message);
       return options.fails ? Promise.reject(new Error()) : Promise.resolve();
-    },
-    get count() {
-      return count;
     },
   };
 }

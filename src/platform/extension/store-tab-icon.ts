@@ -1,11 +1,21 @@
 import { ignore } from "./ignore";
-import { STORE_TAB_MESSAGE } from "./store-tab";
 
-// The background script's only job (rule 3, ADR 0027): set the normal toolbar icon on the tab a
-// store page names. It holds no state and answers nothing.
+// The background script's only job (rule 3, ADR 0027): set the toolbar icon a store page asks for,
+// normal while the power switch is on and dimmed while it is off (ADR 0036). It holds no state,
+// reads no storage and answers nothing.
+
+/** The message of a store tab while the power switch is on; the sender's tab is the store tab. */
+export const STORE_TAB_MESSAGE = "tks-store-tab";
+/** The message of a store tab while the power switch is off. */
+export const STORE_TAB_OFF_MESSAGE = "tks-store-tab-off";
 
 /** The icon of a store tab, by size; the manifest's `default_icon` names the dimmed set. */
 export const STORE_TAB_ICON = { "16": "icons/icon-16.png", "32": "icons/icon-32.png" } as const;
+/** The dimmed icon, the manifest's default, for a store tab while the power switch is off. */
+export const STORE_TAB_OFF_ICON = {
+  "16": "icons/icon-off-16.png",
+  "32": "icons/icon-off-32.png",
+} as const;
 
 /** Icon files by size in pixels, as the manifest names them. */
 export type IconPaths = Readonly<Record<string, string>>;
@@ -18,13 +28,21 @@ export type OnTabMessage = (
 /** Sets the toolbar icon of one tab until that tab loads another document. */
 export type SetTabIcon = (tabId: number, paths: IconPaths) => Promise<unknown>;
 
-/** Sets the normal icon on each tab whose store page announces itself. */
+/** The icon a message asks for; equality with a constant is the whole check. */
+function iconFor(message: unknown): IconPaths | undefined {
+  if (message === STORE_TAB_MESSAGE) {
+    return STORE_TAB_ICON;
+  }
+  return message === STORE_TAB_OFF_MESSAGE ? STORE_TAB_OFF_ICON : undefined;
+}
+
+/** Sets the icon each store page asks for on its own tab. */
 export function serveStoreTabs(onMessage: OnTabMessage, setTabIcon: SetTabIcon): void {
   onMessage((message, tabId) => {
-    // Equality with the constant is the whole check; the message carries no value to parse.
-    if (tabId !== undefined && message === STORE_TAB_MESSAGE) {
+    const paths = iconFor(message);
+    if (tabId !== undefined && paths !== undefined) {
       // A tab closed before its icon changed keeps nothing to fix.
-      setTabIcon(tabId, STORE_TAB_ICON).catch(ignore);
+      setTabIcon(tabId, paths).catch(ignore);
     }
   });
 }

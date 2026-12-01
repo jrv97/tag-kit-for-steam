@@ -10,6 +10,7 @@ import {
 import { parseOrder } from "../kinds/order";
 import { KINDS, perKind } from "../kinds/registry";
 import { sameList } from "../lists";
+import { powerOn } from "./power";
 
 /** The `locale` setting that follows the store page's language (see `resolveLocale`). */
 export const AUTO_LOCALE = "auto";
@@ -44,9 +45,9 @@ export const DEFAULT_SETTINGS: Settings = {
 
 // Each field falls back to its own default, so one bad or missing field (an old version, a
 // hand-edited value) does not reset the others. The kinds stay unvalidated until each one is
-// parsed against its own defaults.
+// parsed against its own defaults. The power switch has its own reader, which the store tab's first
+// script shares.
 const SettingsSchema = v.object({
-  enabled: v.fallback(v.boolean(), DEFAULT_SETTINGS.enabled),
   locale: v.fallback(LocaleSchema, DEFAULT_SETTINGS.locale),
   debug: v.fallback(v.boolean(), DEFAULT_SETTINGS.debug),
   kinds: v.fallback(v.record(v.string(), v.unknown()), {}),
@@ -58,9 +59,9 @@ const SettingsSchema = v.object({
 
 /** The settings in a stored value: every valid field, and the default for every other one. */
 export function parseSettings(stored: unknown): Settings {
-  const { enabled, locale, debug, kinds, order } = parseWithDefaults(SettingsSchema, stored);
+  const { locale, debug, kinds, order } = parseWithDefaults(SettingsSchema, stored);
   return {
-    enabled,
+    enabled: powerOn(stored),
     locale,
     debug,
     kinds: perKind((kind) => parseKindSettings(kind, kinds[kind.id])),

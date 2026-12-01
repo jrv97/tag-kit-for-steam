@@ -1,15 +1,24 @@
+import { powerOn } from "../../core/settings/power";
+import { SETTINGS_KEY } from "../../core/storage-keys";
 import { ignore } from "./ignore";
+import type { OnStorageChanged, StorageArea } from "./storage-area";
+import { STORE_TAB_MESSAGE, STORE_TAB_OFF_MESSAGE } from "./store-tab-icon";
 
-// The toolbar icon is dimmed by the manifest's default and normal on store tabs (ADR 0027). A store
-// page names its tab to the background script, which sets the normal icon there. Both browsers drop
-// a tab's icon on its next cross-document navigation, which brings the dimmed default back.
-
-/** The one message the background script takes; the sender's tab is the store tab. */
-export const STORE_TAB_MESSAGE = "tks-store-tab";
+// The toolbar icon is dimmed by the manifest's default (ADR 0027). A store page names its tab to
+// the background script with the state of the power switch, and the script sets the normal icon
+// there while the switch is on (ADR 0036). Both browsers drop a tab's icon on its next
+// cross-document navigation, which brings the dimmed default back.
 
 /** The window of a store page, as far as the announcement listens to it. */
 export interface StorePage extends Pick<Window, "addEventListener"> {
   readonly document: EventTarget;
+}
+
+/** What the announcement reads the switch from and sends its message through. */
+export interface StoreTabLink {
+  readonly area: Pick<StorageArea, "get">;
+  readonly onChanged: OnStorageChanged;
+  readonly send: (message: string) => Promise<unknown>;
 }
 
 /** Whether the page still renders out of sight; DOM typings lack `prerendering`. */
@@ -18,13 +27,20 @@ function prerendering(page: StorePage): boolean {
 }
 
 /**
- * Calls `send` once the person sees the page, and again on each return from the back/forward
- * cache, which restores a page without running its content scripts.
+ * Names the tab once the person sees the page, again on each return from the back/forward cache,
+ * which restores a page without running its content scripts, and on each change to the settings.
  */
-export function announceStoreTab(page: StorePage, send: () => Promise<unknown>): void {
-  // A lost message, such as one from a page that outlived an extension update, leaves the dim icon.
+export function announceStoreTab(page: StorePage, link: StoreTabLink): void {
+  let last: Promise<unknown> = Promise.resolve();
+  // One at a time, each reading the switch afresh, so the last message carries the last state.
+  // A lost message, such as one from a page that outlived an extension update, changes nothing.
   const announce = (): void => {
-    send().catch(ignore);
+    last = last
+      .then(async () => {
+        const stored = (await link.area.get([SETTINGS_KEY]))[SETTINGS_KEY];
+        await link.send(powerOn(stored) ? STORE_TAB_MESSAGE : STORE_TAB_OFF_MESSAGE);
+      })
+      .catch(ignore);
   };
   if (prerendering(page)) {
     page.document.addEventListener("prerenderingchange", announce, { once: true });
@@ -33,6 +49,11 @@ export function announceStoreTab(page: StorePage, send: () => Promise<unknown>):
   }
   page.addEventListener("pageshow", (event) => {
     if (event.persisted) {
+      announce();
+    }
+  });
+  link.onChanged((changes) => {
+    if (SETTINGS_KEY in changes && !prerendering(page)) {
       announce();
     }
   });
