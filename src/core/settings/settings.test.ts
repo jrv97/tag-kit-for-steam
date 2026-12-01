@@ -17,8 +17,9 @@ const PLAIN = { enabled: true, badge: true, banner: true, filter: "off" } as con
 const { one, many } = make.settings.tagged;
 
 describe("DEFAULT_SETTINGS", () => {
-  it("follows the page language, leaves every kind but PvP and IAP on, with a plain list", () => {
+  it("is on, follows the page language, leaves all but PvP and IAP on, with a plain list", () => {
     expect(DEFAULT_SETTINGS).toStrictEqual({
+      enabled: true,
       locale: "auto",
       debug: false,
       kinds: make.settings.plain(PLAIN),
@@ -61,6 +62,7 @@ describe("parseSettings", () => {
 
   it("accepts every valid value", () => {
     const stored: Settings = {
+      enabled: false,
       locale: "pt_BR",
       debug: true,
       kinds: {
@@ -136,6 +138,10 @@ describe("encodeSettings", () => {
       debug: true,
       kinds: { ...make.raw.v2Kinds(PLAIN), ai: { ...PLAIN, badge: false, filter: "dim" } },
     });
+  });
+
+  it("stores the power switch only while it is off", () => {
+    expect(encodeSettings({ ...settings, enabled: false })).toMatchObject({ enabled: false });
   });
 
   it("round trips through parseSettings", () => {
@@ -231,9 +237,10 @@ describe("the tag order", () => {
 });
 
 describe("defaultsPatch", () => {
-  it("puts every tag and the order back to the defaults, and keeps language and debug", () => {
+  it("puts every tag and the order back to the defaults, and keeps switch, language, debug", () => {
     const own: Settings = {
       ...make.settings.chipText({ ai: { chip: make.chipText() } }),
+      enabled: false,
       locale: "es",
       debug: true,
       order: [...KIND_IDS].reverse(),
@@ -241,6 +248,7 @@ describe("defaultsPatch", () => {
     const changed = make.settings.kind("drm", { filter: "hide", color: make.color() }, own);
     expect(applyPatch(changed, defaultsPatch())).toStrictEqual({
       ...DEFAULT_SETTINGS,
+      enabled: false,
       locale: "es",
       debug: true,
     });
@@ -249,6 +257,7 @@ describe("defaultsPatch", () => {
 
 describe("applyPatch", () => {
   const stored: Settings = {
+    enabled: true,
     locale: "es",
     debug: true,
     kinds: { ...perKind(() => PLAIN), kernel: { ...PLAIN, filter: "dim" } },
@@ -258,6 +267,7 @@ describe("applyPatch", () => {
   it("replaces the fields it names and keeps every other one", () => {
     const next = applyPatch(stored, { locale: "en", kinds: { drm: { badge: false } } });
     expect(next).toStrictEqual({
+      enabled: true,
       locale: "en",
       debug: true,
       kinds: { ...stored.kinds, drm: { ...PLAIN, badge: false } },
@@ -280,5 +290,10 @@ describe("applyPatch", () => {
       ai: { ...PLAIN, enabled: false },
       pvp: { ...PLAIN, filter: "hide" },
     });
+  });
+
+  it("keeps the power switch through a whole patch, as a restored backup does", () => {
+    const off = { ...DEFAULT_SETTINGS, enabled: false };
+    expect(applyPatch(off, wholePatch(DEFAULT_SETTINGS))).toStrictEqual(off);
   });
 });

@@ -23,6 +23,8 @@ export const LocaleSchema = v.union([
 ]);
 
 export interface Settings {
+  /** The power switch: off, no store page runs and nothing is drawn. */
+  readonly enabled: boolean;
   /** `auto`, or a catalog locale code the user chose. */
   readonly locale: string;
   /** Write debug lines to the console. */
@@ -33,6 +35,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  enabled: true,
   locale: AUTO_LOCALE,
   debug: false,
   kinds: perKind((kind) => kind.defaults),
@@ -43,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
 // hand-edited value) does not reset the others. The kinds stay unvalidated until each one is
 // parsed against its own defaults.
 const SettingsSchema = v.object({
+  enabled: v.fallback(v.boolean(), DEFAULT_SETTINGS.enabled),
   locale: v.fallback(LocaleSchema, DEFAULT_SETTINGS.locale),
   debug: v.fallback(v.boolean(), DEFAULT_SETTINGS.debug),
   kinds: v.fallback(v.record(v.string(), v.unknown()), {}),
@@ -54,8 +58,9 @@ const SettingsSchema = v.object({
 
 /** The settings in a stored value: every valid field, and the default for every other one. */
 export function parseSettings(stored: unknown): Settings {
-  const { locale, debug, kinds, order } = parseWithDefaults(SettingsSchema, stored);
+  const { enabled, locale, debug, kinds, order } = parseWithDefaults(SettingsSchema, stored);
   return {
+    enabled,
     locale,
     debug,
     kinds: perKind((kind) => parseKindSettings(kind, kinds[kind.id])),
@@ -69,13 +74,20 @@ export function encodeSettings(settings: Settings): JsonValue {
   for (const kind of KINDS) {
     kinds[kind.id] = encodeKindSettings(settings.kinds[kind.id]);
   }
-  // The registry order is not stored, so a new kind lands last for one who never moved a tag
-  const { locale, debug, order } = settings;
-  return { locale, debug, kinds, ...(sameList(order, KIND_IDS) ? {} : { order }) };
+  // The registry order and a switch that is on are not stored, so defaults store as before
+  const { enabled, locale, debug, order } = settings;
+  return {
+    ...(enabled ? {} : { enabled }),
+    locale,
+    debug,
+    kinds,
+    ...(sameList(order, KIND_IDS) ? {} : { order }),
+  };
 }
 
 /** A change to the settings: only the fields it names, so it leaves every other one alone. */
 export interface SettingsPatch {
+  readonly enabled?: boolean;
   readonly locale?: string;
   readonly debug?: boolean;
   readonly kinds?: Readonly<Partial<Record<KindId, Readonly<Partial<KindSettings>>>>>;
@@ -86,6 +98,7 @@ export interface SettingsPatch {
 /** The settings with the fields of `patch` replaced. */
 export function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
   return {
+    enabled: patch.enabled ?? settings.enabled,
     locale: patch.locale ?? settings.locale,
     debug: patch.debug ?? settings.debug,
     kinds: perKind((kind) => mergeKindSettings(settings.kinds[kind.id], patch.kinds?.[kind.id])),
@@ -94,8 +107,9 @@ export function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
 }
 
 /**
- * A patch that names every field, so applying it sets the settings to exactly `settings`. An unset
- * color or chip text is named as `undefined`, which clears a stored one.
+ * A patch that names every field but the power switch, so applying it sets the settings to
+ * `settings` and a restored backup leaves the switch as it is. An unset color or chip text is
+ * named as `undefined`, which clears a stored one.
  */
 export function wholePatch(settings: Settings): SettingsPatch {
   return {
@@ -122,7 +136,7 @@ export function tagsPatch(settings: Settings): SettingsPatch {
   return { kinds: wholeKinds(settings), order: settings.order };
 }
 
-/** Puts every tag and the tag order back to the defaults; language and debug stay. */
+/** Puts every tag and the tag order back to the defaults; the switch, language and debug stay. */
 export function defaultsPatch(): SettingsPatch {
   return tagsPatch(DEFAULT_SETTINGS);
 }

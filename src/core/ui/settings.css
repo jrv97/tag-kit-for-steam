@@ -338,7 +338,7 @@
 }
 
 /* Popup: the gear at the end of the header, which stays in view, and one row per tag with its
-   name, list filter and master switch. A tag that is off keeps its filter, disabled. */
+   name, list filter and kind switch. A tag that is off keeps its filter, disabled. */
 .tks-options[data-tks-view="list"] .tks-options-header {
   position: sticky;
   inset-block-start: 0;
@@ -538,7 +538,7 @@
   border-block-start: 1px solid var(--tks-color-divider);
 }
 
-/* A tag's switches below its master switch: one divider above them, then the usual ones. A tag
+/* A tag's switches below its kind switch: one divider above them, then the usual ones. A tag
    that is off keeps every control in place, disabled and dimmed (decision 75). */
 .tks-kind-options {
   min-inline-size: 0;

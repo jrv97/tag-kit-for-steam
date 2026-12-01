@@ -140,7 +140,7 @@ export function applyFilters(modes: Partial<Record<KindId, ListFilter>>): void {
 
 /** Stores exactly these settings, telling the source's subscribers, as another tab's save does. */
 export function writeSettings(source: StoredSettings, settings: Settings): Promise<Settings> {
-  return source.patch(wholePatch(settings));
+  return source.patch({ ...wholePatch(settings), enabled: settings.enabled });
 }
 
 /**

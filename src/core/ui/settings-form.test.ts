@@ -178,7 +178,7 @@ describe("the settings of each tag", () => {
     }
   });
 
-  it("holds the master switch, badge, banner, chip text, color and filter", async () => {
+  it("holds the kind switch, badge, banner, chip text, color and filter", async () => {
     const { card } = await setup();
     for (const kind of KINDS) {
       const section = card(kind.id);
@@ -341,7 +341,7 @@ describe("the settings of each tag", () => {
   });
 
   it.each(KINDS.map((kind) => kind.id))(
-    "keeps every control of %s in place, disabled, while its master switch is off",
+    "keeps every control of %s in place, disabled, while its kind switch is off",
     async (id) => {
       const { settings, card, input, tab } = await setup();
       await writeSettings(settings, make.settings.kind(id, { enabled: true }));
@@ -363,7 +363,7 @@ describe("the settings of each tag", () => {
   );
 
   it.each([["pvp", true], ["eula", false]] as const)(
-    "turns %s from its master switch to %s, with its controls, and keeps every other setting",
+    "turns %s from its kind switch to %s, with its controls, and keeps every other setting",
     async (id, enabled) => {
       const { settings, card, input } = await setup();
       await writeSettings(settings, make.settings.kind(id, { filter: "dim" }));
@@ -1298,7 +1298,7 @@ describe("the tabs", () => {
     expect(document.activeElement).toBe(tab("pvp"));
   });
 
-  it("follows the master switch on the tab, here and from another tab", async () => {
+  it("follows the kind switch on the tab, here and from another tab", async () => {
     const { tab, input, settings } = await setup();
     const state = (id: KindId) => tab(id).querySelector(".tks-tab-state");
     const master = input("ai", "enabled");

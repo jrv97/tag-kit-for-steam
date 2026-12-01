@@ -8,7 +8,7 @@ import type { Logger } from "../log";
 import type { Detector } from "../ports";
 import type { LoadTracker, Recheck } from "../progress";
 import { opensLayer, sameLayer } from "../scan/layers";
-import { HOST_APPID, isTksNode } from "../scan/marks";
+import { ANCHOR_MARK, HOST_APPID, isTksNode } from "../scan/marks";
 import { type RowPlacement, STORE_LABEL_BOX } from "../scan/placements";
 import type { CapsuleHost, CapsuleRenderer, ScanBatch } from "../scan/renderer";
 import type { AppId } from "../types";
@@ -20,8 +20,6 @@ const ROW_POSITION = {
   after: "afterend",
   end: "beforeend",
 } as const satisfies Record<RowPlacement["slot"], InsertPosition>;
-/** Set on a capsule image box that computes to `position: static`; CSS makes it relative. */
-const ANCHOR_MARK = "data-tks-anchor";
 /** Positions that already contain an absolutely placed badge. */
 const POSITIONED: ReadonlySet<string> = new Set(["relative", "absolute", "fixed", "sticky"]);
 
@@ -170,7 +168,10 @@ export interface CapsuleUi extends CapsuleRenderer {
    * out of the next recheck until its answer lands.
    */
   recheck(): Recheck | undefined;
-  /** Stops watching image boxes, cancels a pending retry and stops listening for `pagehide`. */
+  /**
+   * Stops watching image boxes, cancels a pending retry and stops listening for `pagehide`. A
+   * lookup still in flight then draws and reports nothing, and each renderer stops.
+   */
   stop(): void;
 }
 
@@ -244,6 +245,7 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
   const watchSize = options.watchSize ?? resizeWatch(doc);
   let sizeWatch: SizeWatch | undefined;
   let queued = new Set<HostRecord>();
+  let stopped = false;
   const retry = createTransientRetry<HostRecord>((due) => {
     const shown = due.filter(stillShows);
     giveUp(due.filter((record) => !stillShows(record)));
@@ -477,6 +479,9 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
   }
 
   function queue(record: HostRecord): void {
+    if (stopped) {
+      return;
+    }
     queued.add(record);
     if (queued.size === 1) {
       frame.read(drawQueued);
@@ -501,6 +506,9 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     }
     progress?.asked(waiting.keys());
     const land = (verdicts: ReadonlyMap<AppId, KindVerdicts>): void => {
+      if (stopped) {
+        return;
+      }
       for (const [id, answer] of verdicts) {
         let retrying = false;
         for (const record of waiting.get(id) ?? []) {
@@ -522,6 +530,9 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
       land(await detector.detect([...waiting.keys()], land));
     } catch (problem: unknown) {
       logger.error(problem);
+    }
+    if (stopped) {
+      return;
     }
     // No answer landed for these IDs: the lookup failed, or a detector dropped them. Steam's own
     // `missing` answer never comes this way. They end their wait as a failure a recheck finds.
@@ -622,7 +633,12 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
 
     stop() {
       disconnect();
+      stopped = true;
+      queued = new Set();
       transitions.unlisten();
+      for (const renderer of renderers) {
+        renderer.stop?.();
+      }
     },
   };
 }

@@ -47,6 +47,8 @@ export interface AppPageView {
 export interface AppPageUi {
   /** Idempotent: an unchanged view changes nothing; a node a store re-render dropped returns. */
   render(view: AppPageView): void;
+  /** Takes the banner and the tag section off the page; a later render draws them again. */
+  clear(): void;
 }
 
 export interface AppPageOptions extends BannerOptions {
@@ -135,6 +137,10 @@ export function createAppPageUi(
     render(view) {
       renderBanner(bannerView(view));
       section.render(tagVerdicts(view), view.words);
+    },
+    clear() {
+      banner?.detach();
+      section.render([]);
     },
   };
 }

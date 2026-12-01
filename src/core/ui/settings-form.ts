@@ -77,7 +77,7 @@ import type { UiState } from "./ui-state";
 /** The full options page, or the compact toolbar popup and userscript dialog. */
 export type SettingsContext = "page" | "popup";
 
-/** Tabs with every setting, or a row per tag with its name, list filter and master switch. */
+/** Tabs with every setting, or a row per tag with its name, list filter and kind switch. */
 type SettingsLayout = "tabs" | "list";
 
 /** The product heading above the cards: name, version and, where an icon file ships, the icon. */
@@ -230,7 +230,7 @@ interface ColorControls {
 
 /** The controls of one kind, which `sync` sets from the stored settings. */
 interface KindControls {
-  /** What the master switch turns off: a fieldset that stays in place, disabled and dimmed. */
+  /** What the kind switch turns off: a fieldset that stays in place, disabled and dimmed. */
   readonly options: HTMLFieldSetElement;
   /** The on or off cue on the kind's tab; a popup row has none. */
   readonly state: HTMLElement | undefined;
@@ -563,7 +563,7 @@ export async function mountSettingsForm(
     },
   });
 
-  /** One tag's settings, titled with Steam's line for it: the master switch, then the rest. */
+  /** One tag's settings, titled with Steam's line for it: the kind switch, then the rest. */
   function kindCard(kind: TagKind, state: HTMLElement): HTMLElement {
     const section = card(i18n.t(kind.messages.heading), kind.id, "h2");
     const enabled = switchField(
@@ -619,7 +619,7 @@ export async function mountSettingsForm(
     return [label, element("span", "tks-vh", text.name)];
   }
 
-  /** A popup row: the tag's name, a link to its tab, then its list filter and master switch. */
+  /** A popup row: the tag's name, a link to its tab, then its list filter and kind switch. */
   function kindRow(kind: TagKind): HTMLElement {
     const row = element("div", "tks-kind-row");
     const link = newTabLink(

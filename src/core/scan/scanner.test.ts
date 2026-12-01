@@ -456,15 +456,15 @@ describe("marking", () => {
     expect(row.hasAttribute(HOST_HIDEABLE)).toBe(false);
   });
 
-  it("finds nothing new on a rescan", async () => {
+  it("takes its marks and badges off on stop, and a new start finds the hosts again", async () => {
     loadPage(make.page.surface("tag-hub"));
-    await startScanner();
+    await startScanner({ badges: true });
     expect(found()).toHaveLength(4);
     scanner.stop();
+    expect(document.querySelectorAll(`[${HOST_APPID}], .tks-badge`)).toHaveLength(0);
     scanner.start();
     await vi.advanceTimersByTimeAsync(FRAME_MS);
-    expect(renderer.batches).toHaveLength(1);
-    expect(reports.at(-1)).toMatchObject({ kind: "page", found: 0, changed: 0 });
+    expect(reports.at(-1)).toMatchObject({ kind: "page", found: 4 });
   });
 });
 

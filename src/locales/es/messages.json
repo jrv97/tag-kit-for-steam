@@ -1673,15 +1673,15 @@
   },
   "options_kind_enabled_help": {
     "message": "Si la desactivas, se quitan sus marcadores, su entrada en el aviso y su filtro de listas.",
-    "description": "Help under the master switch of one tag."
+    "description": "Help under the kind switch of one tag."
   },
   "options_state_on": {
     "message": "Activada",
-    "description": "Short status on a tag's settings tab, after its name: the tag is switched on. It describes the tag's master switch, not any game."
+    "description": "Short status on a tag's settings tab, after its name: the tag is switched on. It describes the tag's kind switch, not any game."
   },
   "options_state_off": {
     "message": "Desactivada",
-    "description": "Short status on a tag's settings tab, after its name: the tag is switched off. It describes the tag's master switch, not any game."
+    "description": "Short status on a tag's settings tab, after its name: the tag is switched off. It describes the tag's kind switch, not any game."
   },
   "options_tabs_label": {
     "message": "Secciones de la configuración",

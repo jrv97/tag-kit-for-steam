@@ -24,8 +24,9 @@ import { FAMILY_CATEGORY_ID } from "./kinds/family";
 import type { KindId } from "./kinds/id";
 import { parseOrder } from "./kinds/order";
 import { KIND_BY_ID } from "./kinds/registry";
-import type { Clock, KeyValueStore, SettingsSource } from "./ports";
+import type { Clock, Http, KeyValueStore, SettingsSource } from "./ports";
 import { HOVER_CANDIDATE } from "./scan/candidates";
+import { HOST_APPID, TKS_NODE } from "./scan/marks";
 import type { AllowScope } from "./settings/allow-data";
 import { DEFAULT_SETTINGS, encodeSettings, type Settings } from "./settings/settings";
 import { createSettingsSource } from "./settings/settings-source";
@@ -60,6 +61,9 @@ interface StartOptions {
   readonly source?: SettingsSource;
   /** Replaces the store over `initial`. */
   readonly store?: KeyValueStore;
+  /** Replaces the fake server over `route`. */
+  readonly http?: Http & { readonly calls: readonly string[]; };
+  readonly addPageStyles?: (doc: Document) => void;
 }
 
 async function startOnSearch(options: StartOptions = {}) {
@@ -78,7 +82,7 @@ async function startOnLoaded(options: StartOptions = {}) {
   document.documentElement.lang = "en";
   const store = options.store ?? fake.store(initial);
   const settings = createSettingsSource(store);
-  const http = fake.http([route]);
+  const http = options.http ?? fake.http([route]);
   app = await start({
     document,
     http,
@@ -87,7 +91,7 @@ async function startOnLoaded(options: StartOptions = {}) {
     clock,
     console: quiet,
     catalogs: SHIPPED_CATALOGS,
-    addPageStyles: adoptPageStyles,
+    addPageStyles: options.addPageStyles ?? adoptPageStyles,
   });
   return { http, settings, store };
 }
@@ -133,6 +137,79 @@ afterEach(() => {
   app = undefined;
   clearRoot();
   vi.useRealTimers();
+});
+
+describe("the power switch", () => {
+  const OFF: Settings = { ...DEFAULT_SETTINGS, enabled: false };
+  /** What core drew on the page: host marks, our nodes, root marks and custom properties. */
+  const onPage = () => ({
+    hosts: document.querySelectorAll(`[${HOST_APPID}]`).length,
+    nodes: document.body.querySelectorAll(TKS_NODE).length,
+    root: document.documentElement.getAttributeNames().filter((name) =>
+      name.startsWith("data-tks")
+    ),
+    properties: document.documentElement.style.length,
+  });
+  const NOTHING = { hosts: 0, nodes: 0, root: [], properties: 0 };
+
+  it("runs nothing on a page that opens with it off: no request, upkeep or style", async () => {
+    const styles = fake.spy();
+    const { http, store } = await startOnSearch({ initial: storing(OFF), addPageStyles: styles });
+    await frames();
+    expect(http.calls).toHaveLength(0);
+    expect(await store.keys()).toStrictEqual([SETTINGS_KEY]);
+    expect(styles).not.toHaveBeenCalled();
+    expect(onPage()).toStrictEqual(NOTHING);
+  });
+
+  it("takes everything off the page when off, and draws again from the cache when on", async () => {
+    const styles = fake.spy(adoptPageStyles);
+    const tinted = make.settings.kind("ai", { filter: "dim", color: make.color() });
+    const { http, settings } = await startOnSearch({
+      initial: storing(tinted),
+      addPageStyles: styles,
+    });
+    await drawn(http);
+    await settings.patch({ enabled: false });
+    await expect.poll(onPage).toStrictEqual(NOTHING);
+    expect(app?.progress.snapshot().total).toBe(0);
+
+    await settings.patch({ enabled: true });
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+    expect(rootMark("data-tks-filter-ai")).toBe("dim");
+    expect(http.calls).toHaveLength(1);
+    expect(styles).toHaveBeenCalledOnce();
+  });
+
+  it("draws nothing from a lookup that lands after it turned off", async () => {
+    const http = fake.heldHttp([make.item.route(SEARCH_ITEMS)]);
+    const { settings } = await startOnSearch({ http });
+    await expect.poll(() => http.calls.length).toBe(1);
+    await settings.patch({ enabled: false });
+    http.answerNext();
+    await frames();
+    expect(onPage()).toStrictEqual(NOTHING);
+    expect(app?.progress.snapshot().total).toBe(0);
+  });
+
+  it.each<[string, readonly boolean[], boolean]>([
+    ["off", [false, true, false], false],
+    ["on", [false, true, false, true], true],
+  ])("settles %s after quick flips", async (_name, flips, drawsAtLast) => {
+    const { http, settings } = await startOnSearch();
+    await drawn(http);
+    await Promise.all(flips.map((enabled) => settings.patch({ enabled })));
+    await frames();
+    expect(row(DISCLOSED)?.hasAttribute(HOST_APPID)).toBe(drawsAtLast);
+  });
+
+  it("follows a change it missed while in the bfcache", async () => {
+    const { http, store } = await startOnSearch();
+    await drawn(http);
+    await store.set(new Map([[SETTINGS_KEY, encodeSettings(OFF)]]));
+    globalThis.dispatchEvent(pageTransition("pageshow"));
+    await expect.poll(onPage).toStrictEqual(NOTHING);
+  });
 });
 
 describe("start on a package page", () => {

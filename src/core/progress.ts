@@ -45,7 +45,7 @@ export interface Recheck {
 }
 
 /** The page's progress and its changes. */
-export interface LoadProgressFeed {
+interface LoadProgressFeed {
   snapshot(): LoadProgress;
   /** Hears each new progress, at most once per microtask and only when it changed. */
   subscribe(listener: (progress: LoadProgress) => void): Unsubscribe;
@@ -108,14 +108,18 @@ function sameProgress(a: LoadProgress, b: LoadProgress): boolean {
     && a.failed === b.failed && a.pausedUntil === b.pausedUntil;
 }
 
+/** A page's progress record, which the page empties when its tags come off. */
+export interface PageLoadProgress extends LoadTracker, LoadProgressFeed {
+  /** Forgets every game, as when the power switch takes the page's tags off. */
+  clear(): void;
+}
+
 /**
  * One progress record per page. It keeps a state per game, the set of failed games and running
  * counts, so a snapshot costs no walk, and it tells listeners once per microtask however many
  * games landed. `pausedUntil` reads the GetItems breaker's pause when a snapshot is taken.
  */
-export function createLoadProgress(
-  pausedUntil: () => number | undefined,
-): LoadTracker & LoadProgressFeed {
+export function createLoadProgress(pausedUntil: () => number | undefined): PageLoadProgress {
   const games = new Map<AppId, GameState>();
   const failed = new Set<AppId>();
   let answered = 0;
@@ -201,6 +205,14 @@ export function createLoadProgress(
       } else {
         failed.delete(id);
       }
+      changed();
+    },
+
+    clear() {
+      games.clear();
+      failed.clear();
+      answered = 0;
+      unknown = 0;
       changed();
     },
 

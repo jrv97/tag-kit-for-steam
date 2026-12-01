@@ -77,9 +77,13 @@ export function createPackageSummary(
   let box: HTMLElement | undefined;
   let drawn = "";
   let scheduled = false;
+  let stopped = false;
 
   function draw(): void {
     scheduled = false;
+    if (stopped) {
+      return;
+    }
     const found = findList(doc, SUMMARY_PLACEMENTS);
     const lines = found === undefined ? [] : summaryLines(i18n, found.list, views, order());
     const text = lines.join("\n");
@@ -107,6 +111,11 @@ export function createPackageSummary(
         scheduled = true;
         queueMicrotask(draw);
       }
+    },
+    stop() {
+      stopped = true;
+      detach(box);
+      box = undefined;
     },
   };
 }
