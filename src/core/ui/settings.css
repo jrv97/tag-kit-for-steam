@@ -222,7 +222,7 @@
   font-weight: var(--tks-weight-regular);
 }
 
-/* General stands apart from the tags, with heavier text */
+/* The fixed tabs (General, Backups and Data) stand apart from the tags, with heavier text */
 .tks-tab-general {
   font-weight: var(--tks-weight-medium);
 }

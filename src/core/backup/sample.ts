@@ -12,7 +12,7 @@ export interface Sample {
 
 /**
  * The bundled sample, or undefined when this build's file is no backup of this version. The file
- * holds exactly what `encodeBackup` writes (a test pins it), so the text is the file itself.
+ * holds exactly what `encodeBackup` writes, so the text is the file itself.
  */
 export function readSample(): Sample | undefined {
   const reading = readBackup(JSON.stringify(sampleConfig));

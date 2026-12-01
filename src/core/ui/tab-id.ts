@@ -8,16 +8,19 @@ export const BACKUPS_TAB = "backups";
 export const DATA_TAB = "data";
 
 /** The tabs that are no tag's, in the order they show; the tags follow them. */
-export const GENERAL_TABS = [GENERAL_TAB, BACKUPS_TAB, DATA_TAB] as const;
+export const FIXED_TABS = [GENERAL_TAB, BACKUPS_TAB, DATA_TAB] as const;
 
 /** One of the tabs that are no tag's. */
-export type GeneralTabId = (typeof GENERAL_TABS)[number];
+export type FixedTabId = (typeof FIXED_TABS)[number];
 
-/** A settings tab: one of the general tabs, or one tag kind's. */
-export type TabId = GeneralTabId | KindId;
+/** The last of the fixed tabs, which the tags' tabs follow. */
+export const LAST_FIXED_TAB = FIXED_TABS.reduce((_, each) => each);
 
-/** Every tab id, the general tabs first, then each kind in registry order. */
-export const TAB_IDS: readonly TabId[] = [...GENERAL_TABS, ...KIND_IDS];
+/** A settings tab: one of the fixed tabs, or one tag kind's. */
+export type TabId = FixedTabId | KindId;
+
+/** Every tab id, the fixed tabs first, then each kind in registry order. */
+export const TAB_IDS: readonly TabId[] = [...FIXED_TABS, ...KIND_IDS];
 
 /** The fragment parameter that names a tab: `#tab=<id>`. */
 const TAB_PARAM = "tab";
@@ -37,7 +40,7 @@ export function tabHash(id: TabId): string {
   return `#${new URLSearchParams({ [TAB_PARAM]: id }).toString()}`;
 }
 
-/** The order of the tabs: the general tabs first, outside the order, then the kinds in it. */
+/** The order of the tabs: the fixed tabs first, outside the order, then the kinds in it. */
 export function tabsInOrder(order: readonly KindId[]): readonly TabId[] {
-  return [...GENERAL_TABS, ...order];
+  return [...FIXED_TABS, ...order];
 }
