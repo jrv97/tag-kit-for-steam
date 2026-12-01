@@ -60,35 +60,49 @@
   display: none !important;
 }
 
-/* Full badge */
+/* Chips: every chip takes the store's deal label look. Only the edge takes a tag's own color,
+   and it marks the chips as ours beside Steam's labels. Uppercase is the label's look; the text
+   stays as written. */
 
-.tks-badge {
+.tks-badge,
+.tks-compact {
   display: inline-flex;
   align-items: center;
-  block-size: var(--tks-badge-height);
-  max-inline-size: var(--tks-badge-max-inline-size);
   min-inline-size: 0;
-  padding-inline: var(--tks-badge-pad-inline);
-  border-radius: var(--tks-badge-radius);
-  background: var(--tks-badge-bg);
-  color: var(--tks-badge-fg);
-  font: var(--tks-badge-font);
+  padding: var(--tks-chip-pad-block) var(--tks-chip-pad-inline);
+  border: var(--tks-chip-edge-width) solid var(--tks-tag-edge, var(--tks-chip-edge));
+  border-radius: var(--tks-chip-radius);
+  background: var(--tks-chip-bg);
+  box-shadow: var(--tks-chip-shadow);
+  color: var(--tks-chip-fg);
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
-  vertical-align: middle;
-  flex: none;
-  cursor: default;
 }
 
-/* The label is the part that gives way to a long translation */
+/* The label is the part that gives way to a long translation. It clips only inline, so accented
+   capitals above its line still show. */
 .tks-badge-label,
 .tks-compact-label {
   display: block;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tks-badge > .tks-badge-label,
+.tks-compact > .tks-compact-label {
+  text-transform: uppercase;
+}
+
+/* Full tier: rows and cards, as tall as the store's tag chips */
+.tks-badge {
+  max-inline-size: var(--tks-chip-full-max-inline-size);
+  font: var(--tks-chip-font-full);
+  vertical-align: middle;
+  flex: none;
+  cursor: default;
 }
 
 /* Search rows: first item in the platform line, under the title */
@@ -97,30 +111,16 @@
   flex-shrink: 1;
 }
 
-/* Compact badge: the store's deal label look. Only the edge takes a tag's own color, and it marks
-   the chips as ours beside Steam's labels. Uppercase is the label's look; the text stays as
-   written. */
+/* Compact tiers: over capsule images, beside the store's deal labels */
 
 .tks-compact {
-  display: inline-flex;
-  align-items: center;
   flex: 0 1 auto;
-  min-inline-size: 0;
-  padding: var(--tks-compact-pad-block) var(--tks-compact-pad-inline);
-  border: 1px solid var(--tks-tag-edge, var(--tks-compact-border));
-  border-radius: var(--tks-compact-radius);
-  background: var(--tks-compact-bg);
-  box-shadow: var(--tks-compact-shadow);
-  color: var(--tks-compact-fg);
-  font: var(--tks-compact-font);
-  letter-spacing: normal;
-  text-transform: uppercase;
-  white-space: nowrap;
+  font: var(--tks-chip-font-text);
   pointer-events: none; /* Default: clicks fall through to whatever is under the art */
 }
 
 .tks-compact[data-tks-size="large"] {
-  font: var(--tks-compact-font-lg);
+  font: var(--tks-chip-font-large);
 }
 
 /* The "+N" chip, the one without a kind, stays whole; the kind chips before it give way */
@@ -167,8 +167,7 @@
 }
 
 /* Tag section: under the store's user-defined tags on the app page. The label is small and muted
-   like the store's tags label; the chips are the full badge in the store's tag font, 2px apart,
-   and wrap to more rows. */
+   like the store's tags label; the chips are the full badge, 2px apart, and wrap to more rows. */
 
 .tks-tag-section {
   display: block;
@@ -190,10 +189,6 @@
   max-inline-size: 100%;
   min-inline-size: 0;
   vertical-align: middle;
-}
-
-.tks-tag-section .tks-badge {
-  font: var(--tks-summary-tag-font);
 }
 
 .tks-tag-section .tks-badge:focus-visible {
@@ -240,7 +235,7 @@
 
 .tks-hovercard-title {
   display: block;
-  color: var(--tks-badge-fg);
+  color: var(--tks-hovercard-title-fg);
   font: var(--tks-hovercard-title-font);
 }
 
@@ -694,10 +689,15 @@
 @media (forced-colors: active) {
   .tks-badge,
   .tks-compact {
-    border: 1px solid CanvasText;
+    border: var(--tks-chip-edge-width) solid CanvasText;
     forced-color-adjust: none;
     background: Canvas;
+    box-shadow: none;
     color: CanvasText;
+  }
+
+  .tks-tag-section .tks-badge:focus-visible {
+    outline-color: Highlight;
   }
 
   /* The wash disappears in forced colors; an edge keeps the banner and its menu distinct */

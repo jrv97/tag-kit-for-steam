@@ -79,8 +79,7 @@
 }
 
 /* Store hover cards: the chips end the card's app block as a line of their own, apart from the
-   user tags. The classic card is a light ground, so its chips take a solid surface and light
-   text, 12.65:1 on that surface and 11:1 or more against the card. */
+   user tags. The chip's dark fill stands out on the classic card's light ground as it is. */
 #global_hover .tks-chips,
 [popover] .tks-chips[data-tks-chips="full"] {
   display: flex;
@@ -88,11 +87,6 @@
 
 #global_hover .tks-chips {
   margin-block-start: var(--tks-space-2);
-}
-
-#global_hover .tks-badge {
-  background: var(--tks-tag-solid, var(--tks-badge-solid-bg));
-  color: var(--tks-tag-light, var(--tks-badge-solid-fg));
 }
 
 /* The React card's info block: the store's tags sit 4px in from its padding and 4px apart */
@@ -139,8 +133,7 @@
 }
 
 /* Tag section: under the store's user-defined tags on the app page. The label is small and muted
-   like the store's tags label; the chips are the full badge in the store's tag font, 2px apart,
-   and wrap to more rows. */
+   like the store's tags label; the chips are the full badge, 2px apart, and wrap to more rows. */
 
 .tks-tag-section {
   display: block;
@@ -152,15 +145,6 @@
   margin-block-end: var(--tks-space-1);
   color: var(--tks-color-text-muted);
   font: var(--tks-summary-tag-font);
-}
-
-.tks-tag-section .tks-badge {
-  font: var(--tks-summary-tag-font);
-}
-
-.tks-tag-section .tks-badge:focus-visible {
-  outline: var(--tks-focus-width) solid var(--tks-focus-color);
-  outline-offset: var(--tks-focus-offset);
 }
 
 /* Package summary: the tag section's label over one line per tag, above the included games */
@@ -222,7 +206,7 @@
 
 .tks-hovercard-title {
   display: block;
-  color: var(--tks-tag-text, var(--tks-badge-fg));
+  color: var(--tks-tag-text, var(--tks-hovercard-title-fg));
   font: var(--tks-hovercard-title-font);
 }
 
@@ -434,17 +418,6 @@
 .tks-list-notice-button:focus-visible {
   outline: var(--tks-focus-width) solid var(--tks-focus-color);
   outline-offset: var(--tks-focus-offset);
-}
-
-@media (forced-colors: active) {
-  .tks-badge,
-  .tks-compact,
-  #global_hover .tks-badge {
-    border: 1px solid CanvasText;
-    forced-color-adjust: none;
-    background: Canvas;
-    color: CanvasText;
-  }
 }
 
 /* The card keeps system colors; only its edge needs adding once the shadow is gone */
