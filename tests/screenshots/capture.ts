@@ -150,6 +150,31 @@ export async function rejectCookies(page: Page): Promise<void> {
   }
 }
 
+/** The avatars of the signed-in account and its friends, wherever Steam shows them. */
+const AVATARS = "img[id^='friend_avatar_img_'], .playerAvatar img";
+/**
+ * What a game page shows of the account itself: the "relevant to you" box and its heading (play
+ * time, friends), and the wishlist, follow and ignore controls with their state.
+ */
+const ACCOUNT_PARTS =
+  ".recommendation_reasons, .responsive_apppage_details_right.heading, #queueActionsCtn";
+
+/** Blurs the account's and friends' avatars and hides the parts of a page about the account. */
+async function hideAccount(page: Page): Promise<void> {
+  await page.evaluate(
+    (avatars, parts) => {
+      for (const avatar of document.querySelectorAll<HTMLElement>(avatars)) {
+        avatar.style.filter = "blur(4px)";
+      }
+      for (const part of document.querySelectorAll<HTMLElement>(parts)) {
+        part.style.display = "none";
+      }
+    },
+    AVATARS,
+    ACCOUNT_PARTS,
+  );
+}
+
 /**
  * Opens a store page in the capture locale at the store size, answers the cookie banner, and
  * resolves once the page and the extension's requests have gone quiet.
@@ -167,6 +192,8 @@ export async function storePage(
   await page.waitForNetworkIdle(IDLE);
   await rejectCookies(page);
   await page.waitForNetworkIdle(IDLE);
+  // Hidden before a shot scrolls, so the frame it picks stays put.
+  await hideAccount(page);
   return page;
 }
 
@@ -360,9 +387,6 @@ export async function overlayPopup(page: Page, png: string): Promise<void> {
   }, png);
 }
 
-/** The avatars of the signed-in account and its friends, wherever Steam shows them. */
-const AVATARS = "img[id^='friend_avatar_img_'], .playerAvatar img";
-
 /** Saves the viewport as screenshot `name` for `locale`, with no cookie banner and no avatar. */
 export async function save(page: Page, locale: CaptureLocale, name: string): Promise<void> {
   // Steam can show its cookie banner late, after the page went quiet.
@@ -371,11 +395,8 @@ export async function save(page: Page, locale: CaptureLocale, name: string): Pro
   if (wrong.length > 0) {
     throw new Error(wrong.join(", "));
   }
-  await page.evaluate((css) => {
-    for (const avatar of document.querySelectorAll<HTMLElement>(css)) {
-      avatar.style.filter = "blur(4px)";
-    }
-  }, AVATARS);
+  // A hover card can open after the page loaded, with friends in it.
+  await hideAccount(page);
   const path = screenshotPath(locale, name);
   // A locale folder such as es/ does not exist until its first capture.
   await mkdir(dirname(path), { recursive: true });

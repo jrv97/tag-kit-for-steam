@@ -35,8 +35,12 @@ import {
 
 const STORE = "https://store.steampowered.com";
 const SEARCH = `${STORE}/search/?term=Electronic+Arts`;
-/** THE FINALS: an AI disclosure with a developer note, plus several other tags. */
-const APP = `${STORE}/app/2073850/`;
+/**
+ * Game pages for the app shot, best first: PUBG and inZOI carry an AI disclosure with a developer
+ * note, Delta Force and Apex Legends several other tags. The shot takes the first the account does
+ * not own.
+ */
+const APPS = [578080, 2456740, 2507950, 1172470].map((id) => `${STORE}/app/${id}/`);
 const HOME = `${STORE}/`;
 const WISHLIST = `${STORE}/wishlist/`;
 
@@ -50,6 +54,8 @@ const HOVER_CARD = ">>> .tks-hovercard";
 const HIDDEN_NOTICE = ">>> .tks-list-notice-text";
 const BANNER = ">>> .tks-banner-host";
 const TAG_SECTION = ".tks-tag-section-label";
+/** Steam's "already in your library" bar on a game the account owns. */
+const OWNED = ".game_area_already_owned";
 const ORDER_HANDLE = ".tks-order-handle";
 const ORDER_CARD = ".tks-card:has(.tks-order-handle)";
 /** The open tab's preview: every tag's panel is in the page, and only one is shown. */
@@ -136,6 +142,18 @@ async function searchAtFullest(): Promise<Page> {
   return page;
 }
 
+/** The first game page in `APPS` for a game the account does not own. */
+async function unownedApp(): Promise<Page> {
+  for (const url of APPS) {
+    const page = await storePage(browser, locale, url);
+    if ((await countOf(page, OWNED)) === 0) {
+      return page;
+    }
+    await page.close();
+  }
+  throw new Error(OWNED);
+}
+
 /**
  * Opens the toolbar popup in a background tab. The popup reports the load of the active tab, so
  * it shows the store page under it, as it does when its button is clicked.
@@ -173,7 +191,7 @@ it("01-search: chips, dimmed and hidden games, and a hover card", async () => {
 
 it("02-app: the banner and the tag row on a game page", async () => {
   await use();
-  const page = await storePage(browser, locale, APP);
+  const page = await unownedApp();
   await page.waitForSelector(BANNER, WAIT);
   await page.waitForSelector(TAG_SECTION, WAIT);
   // The banner ends the frame; the tag row and the game's details sit above it.
