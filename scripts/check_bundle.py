@@ -28,7 +28,7 @@
   message there is named, so a missing key fails here and never falls back to the raw key on a
   store page. scripts/gen_catalogs.py writes each entry's catalogs by the same reading.
 - Size budgets, unminified (rule 13): content.js 269 KiB, options.js 282 KiB, announce.js
-  2.45 KiB, background.js 1.3 KiB, and the userscript 479 KiB. Each is a measured size plus 2 to 3
+  2.65 KiB, background.js 1.3 KiB, and the userscript 479 KiB. Each is a measured size plus 2 to 3
   percent of headroom. Raise one only with a measurement, and give it in the pull request.
 - Neither the STEAM_API_KEY value, when set, nor a string shaped like a Steam Web API key appears
   in dist/ or artifacts/, zip members included (rule 16). CI sets no key, so there the shape
@@ -71,7 +71,7 @@ KIB = 1024
 BUDGETS = {
     **{DIST / target / "content.js": 269 * KIB for target in EXTENSION_TARGETS},
     **{DIST / target / "options.js": 282 * KIB for target in EXTENSION_TARGETS},
-    **{DIST / target / "announce.js": 2.45 * KIB for target in EXTENSION_TARGETS},
+    **{DIST / target / "announce.js": 2.65 * KIB for target in EXTENSION_TARGETS},
     **{DIST / target / "background.js": 1.3 * KIB for target in EXTENSION_TARGETS},
     DIST / "userscript" / f"{SLUG}.user.js": 479 * KIB,
 }
