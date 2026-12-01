@@ -1,6 +1,7 @@
 // @vitest-environment-options {"url":"https://store.steampowered.com/search/?term=roguelike"}
 import { afterEach, describe, expect, it } from "vitest";
 import searchItems from "../../../tests/fixtures/getitems/search-roguelike-50.json";
+import { frames } from "../../../tests/helpers/dom";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
@@ -151,5 +152,20 @@ describe("startUserscript", () => {
     app = await startUserscript(env);
 
     expect(filterOf("ai")).toBe("dim");
+  });
+
+  it("does nothing while stored off, and badges once another tab turns it on", async () => {
+    const watch = fake.watch();
+    const { env, gm, server, added } = setup({ watchValue: watch.watch });
+    await gm.setValue(SETTINGS_KEY, encodeSettings(make.settings({ enabled: false })));
+    app = await startUserscript(env);
+    await frames();
+    const marks = [...document.querySelectorAll("*")].flatMap((node) =>
+      node.getAttributeNames().filter((name) => name.startsWith("data-tks-"))
+    );
+    expect([server.calls.length, marks, added]).toStrictEqual([0, [], []]);
+
+    watch.notify(SETTINGS_KEY, encodeSettings(make.settings()));
+    await expect.poll(() => document.querySelectorAll(".tks-badge").length).toBe(DISCLOSED_BADGES);
   });
 });
