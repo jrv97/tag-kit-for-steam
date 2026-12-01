@@ -549,9 +549,9 @@ class CheckBundle:
 class CheckWording:
     """Phrases and repo files for the wording guard of check_wording.py."""
 
-    # (text, forbidden phrases found): each phrase in any case and both languages; Steam's AI
-    # headings and the names of other projects pass, a claim before a heading does not, and a
-    # phrase inside a longer word is no phrase.
+    # (text, forbidden phrases found): each phrase in any case and both languages.
+    # Steam's AI headings, other projects' names and inline link targets pass.
+    # A claim before a heading fails, and a phrase inside a longer word is no phrase.
     HITS: Final[tuple[tuple[str, list[str]], ...]] = (
         ("This game uses AI.", ["uses AI"]),
         ("AI-free!", ["AI-free"]),
@@ -565,6 +565,7 @@ class CheckWording:
         ("AI Generated Content Disclosure", []),
         ("No AI Generated Content Disclosure", ["No AI"]),
         ("AI Generated Content Filter for Steam and Slop-Inator", []),
+        ("[AI slop](https://example.com/ai-slop-flood/)", ["slop"]),
         ("cleaning, sloppy, humane, piano AI", []),
         ("Este juego usa IA, sin IA", ["usa IA", "sin IA"]),
         ("Libre de IA y limpio, hecho por humanos", ["Libre de IA", "limpio", "humanos"]),

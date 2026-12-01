@@ -8,7 +8,8 @@ the store copy under docs/store/ must not use these phrases, in any case:
   generado por IA".
 Steam's own AI headings ("AI Generated Content Disclosure" and its Spanish form) are the one
 context where the content phrase may stand, and the names of other projects that the README
-credits are quoted words. Catalog descriptions are notes for translators and are not scanned.
+credits are quoted words. The check skips the target of an inline Markdown link `[words](url)`
+and scans its words. Catalog descriptions are notes for translators and are not scanned.
 
 tests/catalog-wording.test.ts owns the other rule 4 wording check, a tag's absence stated as a
 claim ("no" and a tag's name, "none", "<tag>-free"), because it reads the tag registry.
@@ -30,13 +31,15 @@ FORBIDDEN = re.compile(
 )
 # Names of other projects, quoted as their authors wrote them (README, prior art).
 OTHER_NAMES = ("AI Generated Content Filter for Steam", "Slop-Inator")
+LINK_TARGET = re.compile(r"\]\([^)\s]*\)")
 CATALOGS = tuple(f"{folder}/*/messages.json" for folder in (SHIPPED_DIR, TEST_DIR))
 README = "README.md"
 STORE_COPY = "docs/store"
 
 
 def hits(text: str) -> list[str]:
-    """The forbidden phrases in a text, once the quoted names are removed."""
+    """The forbidden phrases in a text, once the quoted names and link targets are removed."""
+    text = LINK_TARGET.sub("]", text)
     for name in OTHER_NAMES:
         text = text.replace(name, "")
     return FORBIDDEN.findall(text)
