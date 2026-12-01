@@ -118,7 +118,10 @@ interface Run {
   apply(after: Settings): void;
   reloadIgnored(): void;
   recheck(): void;
-  /** Scans the page and reads the ignore lists again after a bfcache `pageshow`. */
+  /**
+   * Sends the requests held since `pagehide`, then scans the page and reads the ignore lists again
+   * after a bfcache `pageshow`.
+   */
   resume(): void;
   /** When GetItems requests go out again, while Steam's limit holds them. */
   pausedUntil(): number | undefined;
@@ -282,15 +285,15 @@ export async function start(deps: AppDeps): Promise<App> {
   }
   hear = onSettings;
 
-  // A page back from the bfcache may have missed a change while it slept. Its run waits for the
-  // settings, so a switch turned off elsewhere ends it before it looks anything up.
+  // A page back from the bfcache may have missed a change while it slept, which the read tells.
+  // Its run waits for the read, so a switch turned off elsewhere ends it before any lookup.
   const view = doc.defaultView;
   function onPageShow(event: PageTransitionEvent): void {
     if (!event.persisted) {
       return;
     }
     const slept = run;
-    void deps.settings.read().then(onSettings).catch((problem: unknown) => {
+    void deps.settings.read().catch((problem: unknown) => {
       logger.error(problem);
     }).then(follow).then(() => {
       if (run === slept) {
@@ -334,9 +337,21 @@ async function startRun(context: RunContext): Promise<Run> {
 
   const language = steamLanguage(root.lang) ?? DEFAULT_STEAM_LANGUAGE;
   let stopped = false;
+  const send = (url: string) => (stopped ? Promise.resolve(STOPPED) : deps.http.get(url));
+  // From `pagehide` to `resume` or `stop`, so a timer due in the bfcache waits for the settings
+  let asleep: Promise<void> | undefined;
+  let wake = (): void => undefined;
+  function sleep(): void {
+    asleep ??= new Promise((resolve) => {
+      wake = () => {
+        asleep = undefined;
+        resolve();
+      };
+    });
+  }
   // Under each throttle, so a request still queued when the run ends is never sent
   const http: Http = {
-    get: (url) => (stopped ? Promise.resolve(STOPPED) : deps.http.get(url)),
+    get: (url) => (asleep === undefined ? send(url) : asleep.then(() => send(url))),
   };
   const pageId = appIdFromHref(doc.URL, doc.URL);
   // An English app page holds its own verdicts, so nothing fetches the page that is open.
@@ -442,9 +457,11 @@ async function startRun(context: RunContext): Promise<Run> {
   // Last, so a part that throws above leaves no scanner running that nothing can stop
   scanner.start();
   notice.start();
+  doc.defaultView?.addEventListener("pagehide", sleep);
   return {
     reloadIgnored,
     resume() {
+      wake();
       scanner.start();
       reloadIgnored();
     },
@@ -491,6 +508,8 @@ async function startRun(context: RunContext): Promise<Run> {
     },
     stop() {
       stopped = true;
+      doc.defaultView?.removeEventListener("pagehide", sleep);
+      wake();
       cancelHeld?.();
       held.length = 0;
       scanner.stop();

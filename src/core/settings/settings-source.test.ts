@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { writeSettings } from "../../../tests/helpers/settings";
+import { SETTINGS_KEY } from "../storage-keys";
 import { DEFAULT_SETTINGS, encodeSettings, parseSettings, type Settings } from "./settings";
 import { createSettingsSource } from "./settings-source";
 
@@ -208,6 +209,40 @@ describe("createSettingsSource", () => {
     await writeSettings(source, DIMMED);
     events.fire(await source.read());
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells a new value a read finds, so a later change back still reaches them", async () => {
+    const events = fake.remoteSettings();
+    const store = fake.store();
+    const source = createSettingsSource(store, events.remote);
+    const listener = fake.listener();
+    source.subscribe(listener);
+    const off = encodeSettings(make.settings({ enabled: false }));
+    events.fire(off);
+    // A change this context never heard, as while its page slept in the bfcache
+    await writeSettings(createSettingsSource(store), DIMMED);
+    await source.read();
+    events.fire(off);
+    expect(listener.mock.calls).toStrictEqual([[off], [encodeSettings(DIMMED)], [off]]);
+  });
+
+  it("does not tell what a read finds over a change heard while the read ran", async () => {
+    const events = fake.remoteSettings();
+    const reads = fake.readHold();
+    const stale = new Map([[SETTINGS_KEY, encodeSettings(DIMMED)]]);
+    const source = createSettingsSource(
+      fake.loggingStore(fake.store(stale), reads.before),
+      events.remote,
+    );
+    const listener = fake.listener();
+    source.subscribe(listener);
+    const reached = reads.hold(SETTINGS_KEY);
+    const reading = source.read();
+    await reached;
+    events.fire(encodeSettings(DEFAULT_SETTINGS));
+    reads.release();
+    await reading;
+    expect(listener.mock.calls).toStrictEqual([[encodeSettings(DEFAULT_SETTINGS)]]);
   });
 
   it("listens to the platform only while someone is subscribed", () => {

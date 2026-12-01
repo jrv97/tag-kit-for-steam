@@ -79,7 +79,8 @@ export interface SettingsSource {
   read(): Promise<unknown>;
   /**
    * Calls `listener` with the new stored value when this context changes the settings.
-   * It also hears another tab's change that the platform reports. Others wait for a reload.
+   * It also hears another tab's change that the platform reports, and a new value a `read`
+   * finds. Others wait for a reload or the next read.
    */
   subscribe(listener: (value: unknown) => void): Unsubscribe;
 }

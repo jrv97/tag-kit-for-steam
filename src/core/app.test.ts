@@ -272,6 +272,35 @@ describe("the power switch", () => {
     expect(http.calls).toHaveLength(1);
   });
 
+  it.each<[string, Settings, number]>([
+    ["drops it when a missed off ends the run", OFF, 0],
+    ["sends it once the settings keep the run on", DEFAULT_SETTINGS, 1],
+  ])("holds a lookup a timer due in the bfcache asks for, and %s", async (_name, stored, asked) => {
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const { http } = await startOnSearch({
+      store,
+      route: make.item.route(SEARCH_ITEMS, { status: 429 }),
+      clock: fake.timerClock(),
+    });
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * MAX_RETRIES);
+    await expect.poll(() => app?.progress.snapshot().failed).toBe(SEARCH_IDS.length);
+    const refused = http.calls.length;
+    // Held until Steam's pause ends, which comes while the page sleeps
+    app?.recheck();
+    globalThis.dispatchEvent(pageTransition("pagehide"));
+    await store.set(storing(stored));
+    const reached = reads.hold(SETTINGS_KEY);
+    globalThis.dispatchEvent(pageTransition("pageshow"));
+    await reached;
+    await vi.advanceTimersByTimeAsync(DEFAULT_BACKOFF.baseMs + DEFAULT_BACKOFF.jitterMs);
+    expect(http.calls).toHaveLength(refused);
+    reads.release();
+    await vi.advanceTimersByTimeAsync(DEFAULT_SPACING_MS);
+    await frames();
+    expect(http.calls).toHaveLength(refused + asked);
+  });
+
   it("follows a change it missed while in the bfcache", async () => {
     const { http, store } = await startOnSearch();
     await drawn(http);
