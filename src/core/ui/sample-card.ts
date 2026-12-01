@@ -70,7 +70,7 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): SampleCar
 
   const { button, actionOf } = actionButtons(doc, i18n, ACTION_ATTRIBUTE, ACTIONS);
   const download = button("download", "options_sample_download", "file-down");
-  const opener = button("apply", "options_sample_apply");
+  const opener = button("apply", "options_sample_apply", "file-up");
   const confirm = button("confirm", "options_sample_apply_confirm");
   const cancel = button("cancel", "options_backup_cancel");
   const undo = button("undo", "options_sample_undo", "undo-2");
