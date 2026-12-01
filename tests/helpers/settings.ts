@@ -141,8 +141,15 @@ export function applyFilters(modes: Partial<Record<KindId, ListFilter>>): void {
   );
 }
 
+/** Settings changes from the platform, which a test sends with `fire`. */
+export interface RemoteSettings {
+  readonly remote: RemoteSettingsChanges;
+  fire(value: unknown): void;
+  subscribers(): number;
+}
+
 /** A platform change event that the test can fire, and that counts its subscribers. */
-export function remoteSettings() {
+export function remoteSettings(): RemoteSettings {
   const listeners = new Set<(value: unknown) => void>();
   const remote: RemoteSettingsChanges = (listener) => {
     listeners.add(listener);
@@ -152,12 +159,12 @@ export function remoteSettings() {
   };
   return {
     remote,
-    fire(value: unknown) {
+    fire(value: unknown): void {
       for (const listener of listeners) {
         listener(value);
       }
     },
-    subscribers: () => listeners.size,
+    subscribers: (): number => listeners.size,
   };
 }
 
