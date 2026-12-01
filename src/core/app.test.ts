@@ -4,7 +4,7 @@ import kindItems from "../../tests/fixtures/getitems/kinds.json";
 import searchItems from "../../tests/fixtures/getitems/search-roguelike-50.json";
 import { clearRoot, frames, setBody } from "../../tests/helpers/dom";
 import { make } from "../../tests/helpers/factory";
-import type { Route } from "../../tests/helpers/fake-http";
+import type { FakeHttp, HeldHttp, Route } from "../../tests/helpers/fake-http";
 import { fake } from "../../tests/helpers/fakes";
 import { getItemsRequest, itemIds, requestFlags } from "../../tests/helpers/getitems";
 import { englishI18n } from "../../tests/helpers/i18n";
@@ -24,7 +24,7 @@ import { FAMILY_CATEGORY_ID } from "./kinds/family";
 import type { KindId } from "./kinds/id";
 import { parseOrder } from "./kinds/order";
 import { KIND_BY_ID } from "./kinds/registry";
-import type { Clock, Http, KeyValueStore, SettingsSource } from "./ports";
+import type { Clock, KeyValueStore, SettingsSource } from "./ports";
 import { HOVER_CANDIDATE } from "./scan/candidates";
 import { HOST_APPID, TKS_NODE } from "./scan/marks";
 import type { AllowScope } from "./settings/allow-data";
@@ -62,7 +62,8 @@ interface StartOptions {
   /** Replaces the store over `initial`. */
   readonly store?: KeyValueStore;
   /** Replaces the fake server over `route`. */
-  readonly http?: Http & { readonly calls: readonly string[]; };
+  readonly http?: FakeHttp | HeldHttp;
+  /** Replaces the page stylesheet, which a test counts. */
   readonly addPageStyles?: (doc: Document) => void;
 }
 
