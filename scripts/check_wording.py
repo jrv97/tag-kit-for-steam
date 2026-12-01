@@ -8,8 +8,8 @@ the store copy under docs/store/ must not use these phrases, in any case:
   generado por IA".
 Steam's own AI headings ("AI Generated Content Disclosure" and its Spanish form) are the one
 context where the content phrase may stand, and the names of other projects that the README
-credits are quoted words. A Markdown link's target is an address and is not scanned; the
-link's words are. Catalog descriptions are notes for translators and are not scanned.
+credits are quoted words. The check skips the target of an inline Markdown link `[words](url)`
+and scans its words. Catalog descriptions are notes for translators and are not scanned.
 
 tests/catalog-wording.test.ts owns the other rule 4 wording check, a tag's absence stated as a
 claim ("no" and a tag's name, "none", "<tag>-free"), because it reads the tag registry.
