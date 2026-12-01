@@ -16,7 +16,7 @@ import type { CreatorRole } from "./creator";
 import { API_BREAKER_KEY, DEFAULT_BACKOFF } from "./detect/breaker";
 import { MAX_RETRIES, RETRY_DELAY_MS } from "./detect/retry";
 import { DEFAULT_SPACING_MS } from "./detect/throttle";
-import { dateFormat } from "./i18n/date-format";
+import { dateFormat } from "./i18n/intl";
 import { SHIPPED_CATALOGS } from "./i18n/shipped";
 import type { JsonValue } from "./json";
 import type { CompatFacet } from "./kinds/compat";

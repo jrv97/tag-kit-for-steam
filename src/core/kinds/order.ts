@@ -32,11 +32,6 @@ export function parseOrder(stored: readonly unknown[]): readonly KindId[] {
   return order;
 }
 
-/** Whether two orders list the same kinds in the same places. */
-export function sameOrder(a: readonly KindId[], b: readonly KindId[]): boolean {
-  return a.length === b.length && a.every((id, index) => id === b[index]);
-}
-
 /** The registry's order, for a surface no setting reorders. */
 export function registryOrder(): readonly TagKind[] {
   return KINDS;

@@ -5,6 +5,7 @@ import { API_BREAKER_KEY } from "../detect/breaker";
 import type { JsonValue } from "../json";
 import { AI_KIND } from "../kinds/ai";
 import { EARLY_ACCESS_KIND } from "../kinds/early-access";
+import { DAY_MS } from "../kinds/kind-ttl";
 import {
   CACHE_SCHEMA,
   LEGACY_ALLOW_KEY,
@@ -14,7 +15,6 @@ import {
 } from "../storage-keys";
 import { countVerdicts, isUnanswered, maintainCache, removeVerdicts } from "./maintenance";
 import { encodeVerdicts } from "./stored";
-import { DAY_MS } from "./ttl";
 
 const T = make.time();
 // An app whose kinds are all in one state expires with the shortest-lived kind: Early Access when

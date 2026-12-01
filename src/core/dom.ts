@@ -19,6 +19,41 @@ export function animationFrame(doc: Document): (callback: () => void) => void {
   };
 }
 
+/** Whether a clamped box hides part of what it holds. */
+export function isClipped(box: HTMLElement): boolean {
+  return box.scrollHeight > box.clientHeight;
+}
+
+/** The `pagehide` and `pageshow` listeners of a module that pauses while the page sleeps. */
+export interface PageTransitions {
+  /** Adds the listeners; adding them again changes nothing. */
+  listen(): void;
+  unlisten(): void;
+}
+
+/** Calls `pause` on `pagehide`, and `resume` when the page comes back from the bfcache. */
+export function pageTransitions(
+  view: Window | null,
+  pause: () => void,
+  resume: () => void,
+): PageTransitions {
+  function onPageShow(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      resume();
+    }
+  }
+  return {
+    listen() {
+      view?.addEventListener("pagehide", pause);
+      view?.addEventListener("pageshow", onPageShow);
+    },
+    unlisten() {
+      view?.removeEventListener("pagehide", pause);
+      view?.removeEventListener("pageshow", onPageShow);
+    },
+  };
+}
+
 /** A frame's DOM read, which returns the write it decided on, or nothing to write. */
 type FrameRead = () => (() => void) | undefined;
 

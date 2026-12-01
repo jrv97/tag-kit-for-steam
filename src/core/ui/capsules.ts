@@ -1,6 +1,6 @@
 import { failedForGood } from "../cache/ttl";
 import { createTransientRetry, type Delay } from "../detect/retry";
-import { animationFrame, type FramePhases, framePhases } from "../dom";
+import { animationFrame, type FramePhases, framePhases, pageTransitions } from "../dom";
 import type { KindId } from "../kinds/id";
 import { KINDS, perKind } from "../kinds/registry";
 import { type KindVerdicts, recheckIds, type Relations, UNKNOWN_KINDS } from "../kinds/verdicts";
@@ -506,16 +506,14 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
   }
 
   /** Watches the image boxes again after the page comes back from the back-forward cache. */
-  function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) {
-      for (const record of knownRecords(() => true)) {
-        queue(record);
-      }
+  function watchAgain(): void {
+    for (const record of knownRecords(() => true)) {
+      queue(record);
     }
   }
 
-  doc.defaultView?.addEventListener("pagehide", disconnect);
-  doc.defaultView?.addEventListener("pageshow", onPageShow);
+  const transitions = pageTransitions(doc.defaultView, disconnect, watchAgain);
+  transitions.listen();
 
   return {
     render(batch: ScanBatch) {
@@ -594,8 +592,7 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
 
     stop() {
       disconnect();
-      doc.defaultView?.removeEventListener("pagehide", disconnect);
-      doc.defaultView?.removeEventListener("pageshow", onPageShow);
+      transitions.unlisten();
     },
   };
 }

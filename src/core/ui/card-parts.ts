@@ -1,3 +1,5 @@
+import type { BareMessageKey } from "../i18n/t";
+import type { MessageCatalog } from "../ports";
 import {
   createElement,
   errorLine,
@@ -20,24 +22,40 @@ export interface ActionCard {
   handle(target: EventTarget | null): boolean;
 }
 
-/** The action that the clicked element's button names in `attribute`, if it is one of `actions`. */
-export function actionOf<A extends string>(
-  target: EventTarget | null,
-  attribute: string,
-  actions: readonly A[],
-): A | undefined {
-  const value = target instanceof Element
-    ? target.closest(`[${attribute}]`)?.getAttribute(attribute)
-    : undefined;
-  return actions.find((action) => action === value);
-}
-
 /** A secondary button with its text, and with a Lucide icon before it when given. */
 export function cardButton(doc: Document, text: string, icon?: LucideName): HTMLButtonElement {
   if (icon === undefined) {
     return secondaryButton(doc, text);
   }
   return withIcon(secondaryButton(doc), icon, text);
+}
+
+/** A card's buttons, each naming one of its actions in an attribute of the card's own. */
+export interface ActionButtons<A extends string> {
+  readonly button: (action: A, label: BareMessageKey, icon?: LucideName) => HTMLButtonElement;
+  /** The action the clicked element's button names, if it is one of the card's. */
+  readonly actionOf: (target: EventTarget | null) => A | undefined;
+}
+
+export function actionButtons<A extends string>(
+  doc: Document,
+  i18n: MessageCatalog,
+  attribute: string,
+  actions: readonly A[],
+): ActionButtons<A> {
+  return {
+    button(action, label, icon) {
+      const node = cardButton(doc, i18n.t(label), icon);
+      node.setAttribute(attribute, action);
+      return node;
+    },
+    actionOf(target) {
+      const value = target instanceof Element
+        ? target.closest(`[${attribute}]`)?.getAttribute(attribute)
+        : undefined;
+      return actions.find((action) => action === value);
+    },
+  };
 }
 
 /** A wrapping row of buttons; `end` puts it on the right, as the store's dialogs do. */
@@ -139,13 +157,24 @@ export function createCardReport(doc: Document, announce: (text: string) => void
   };
 }
 
-/** A card titled by a heading that takes focus without being a tab stop. */
-export function actionCard(doc: Document, title: string, id: string): HTMLElement {
+/** A card and its title, a heading that takes focus without being a tab stop. */
+export interface TitledCard {
+  readonly section: HTMLElement;
+  readonly heading: HTMLElement;
+}
+
+/** A card that holds only its title so far. Focus lands on the title after a restore. */
+export function titledCard(
+  doc: Document,
+  title: string,
+  id: string,
+  level: "h2" | "h3" = "h3",
+): TitledCard {
   const section = createElement(doc, "section", "tks-card");
-  const heading = createElement(doc, "h3", "tks-card-title", title);
+  const heading = createElement(doc, level, "tks-card-title", title);
   heading.id = id;
   heading.tabIndex = -1;
   section.setAttribute("aria-labelledby", heading.id);
   section.append(heading);
-  return section;
+  return { section, heading };
 }

@@ -1,11 +1,12 @@
 import * as v from "valibot";
 import type { KindId } from "../kinds/id";
+import { DAY_MS } from "../kinds/kind-ttl";
 import { KINDS } from "../kinds/registry";
 import type { KindVerdicts } from "../kinds/verdicts";
 import type { Clock, KeyValueStore } from "../ports";
 import { CACHE_SCHEMA, isVerdictKey, META_KEY } from "../storage-keys";
 import { decodeVerdicts, type TimedVerdicts } from "./stored";
-import { DAY_MS, isFresh, isStoredReason } from "./ttl";
+import { isFresh, isStoredReason } from "./ttl";
 
 const MetaSchema = v.object({
   schema: v.number(),

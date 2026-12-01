@@ -1,6 +1,7 @@
 import { detach } from "../dom";
 import type { ChipWords } from "../kinds/kind-settings";
-import { type AnyDisclosed, sameVerdicts } from "../kinds/verdicts";
+import type { AnyDisclosed } from "../kinds/verdicts";
+import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
 import { createChip, createChipGroup } from "./badge";
 import { createElement } from "./element";
@@ -102,7 +103,7 @@ export function createTagSection(
       }
       if (
         drawn === undefined || !drawn.element.isConnected || drawn.words !== words
-        || !sameVerdicts(drawn.verdicts, verdicts)
+        || !sameList(drawn.verdicts, verdicts)
       ) {
         remove();
         drawn = { element: build(verdicts, words), verdicts, words };

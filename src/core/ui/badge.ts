@@ -5,7 +5,8 @@ import type { TagKind } from "../kinds/kind";
 import type { ChipWords } from "../kinds/kind-settings";
 import { registryOrder } from "../kinds/order";
 import { KIND_BY_ID } from "../kinds/registry";
-import { type AnyDisclosed, sameVerdicts } from "../kinds/verdicts";
+import type { AnyDisclosed } from "../kinds/verdicts";
+import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
 import { createElement } from "./element";
 import type { BadgeSlot, CompactSize, HostRenderer } from "./host";
@@ -167,10 +168,7 @@ function cutShort(group: Element): boolean {
  * a new tag order a change.
  */
 function sameChips(a: readonly AnyDisclosed[], b: readonly AnyDisclosed[]): boolean {
-  return a.length === b.length && a.every((verdict, index) => {
-    const other = b[index];
-    return other?.kind === verdict.kind && facetOf(other) === facetOf(verdict);
-  });
+  return sameList(a, b, (x, y) => x.kind === y.kind && facetOf(x) === facetOf(y));
 }
 
 export interface BadgeRendererOptions {
@@ -310,7 +308,7 @@ export function createBadgeRenderer(
     present: readonly AnyDisclosed[],
     slot: BadgeSlot,
   ): void {
-    if (!sameVerdicts(current.present, present)) {
+    if (!sameList(current.present, present)) {
       bind(current.group, present);
     }
     drawn.set(host, { ...current, present, slot });

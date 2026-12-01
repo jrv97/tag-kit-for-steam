@@ -1,8 +1,10 @@
-import { animationFrame, detach } from "../dom";
-import { dateFormat } from "../i18n/date-format";
+import { type Delay, timeout } from "../detect/retry";
+import { animationFrame, detach, isClipped } from "../dom";
+import { dateFormat } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
 import { KIND_BY_ID } from "../kinds/registry";
-import { type AnyDisclosed, sameVerdicts } from "../kinds/verdicts";
+import type { AnyDisclosed } from "../kinds/verdicts";
+import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
 import { createElement } from "./element";
 import { KIND_ATTRIBUTE } from "./kind-attributes";
@@ -90,7 +92,7 @@ export interface HoverCard extends CardTriggers {
 
 export interface HoverCardOptions {
   /** Runs a callback after a delay and returns its cancel; `setTimeout` by default. */
-  readonly delay?: (callback: () => void, ms: number) => () => void;
+  readonly delay?: Delay;
   /** Whether the clamped notes hide text; compares scroll and client height by default. */
   readonly overflows?: (notes: HTMLElement) => boolean;
   /** Schedules the follow after a scroll; `requestAnimationFrame` by default. */
@@ -153,10 +155,6 @@ function leaveTopLayer(root: HTMLElement): void {
   }
 }
 
-function defaultOverflows(notes: HTMLElement): boolean {
-  return notes.scrollHeight > notes.clientHeight;
-}
-
 /**
  * The hover card: one panel per page, built like the store's game hover popup, that lists every
  * kind of the chip under the pointer or focus: Steam's line for the kind, its details and the
@@ -170,16 +168,8 @@ export function createHoverCard(
   options: HoverCardOptions = {},
 ): HoverCard {
   const view = doc.defaultView;
-  const delay = options.delay ?? ((callback: () => void, ms: number) => {
-    if (view === null) {
-      return () => undefined;
-    }
-    const id = view.setTimeout(callback, ms);
-    return () => {
-      view.clearTimeout(id);
-    };
-  });
-  const overflows = options.overflows ?? defaultOverflows;
+  const delay = options.delay ?? (view === null ? () => () => undefined : timeout);
+  const overflows = options.overflows ?? isClipped;
   const frame = options.frame ?? animationFrame(doc);
   const bindings = new WeakMap<Element, Binding>();
 
@@ -291,7 +281,7 @@ export function createHoverCard(
 
   /** Rebuilds the shown card for other verdicts; the same verdicts keep what is there. */
   function fill(target: Card, { entries, ownPage }: Binding): void {
-    if (filled === undefined || !sameVerdicts(filled, entries)) {
+    if (filled === undefined || !sameList(filled, entries)) {
       filled = entries;
       quotes = [];
       target.root.replaceChildren(

@@ -4,16 +4,14 @@ import { CREATOR_ROLES, type CreatorRole } from "../creator";
 import type { BareMessageKey } from "../i18n/t";
 import type { FileTransfer, MessageCatalog, PickedFile } from "../ports";
 import {
+  actionButtons,
   type ActionCard,
-  actionCard,
-  actionOf,
   cardActions,
-  cardButton,
   cardHelp,
   createCardReport,
   createConfirmBox,
+  titledCard,
 } from "./card-parts";
-import type { LucideName } from "./lucide";
 
 /** What the Backup card needs beyond the stored settings and lists. */
 export interface BackupCardDeps extends BackupDeps {
@@ -31,7 +29,6 @@ export interface BackupCardDeps extends BackupDeps {
 /** Names what a button of the card does. */
 const ACTION_ATTRIBUTE = "data-tks-backup";
 const ACTIONS = ["save", "pick", "confirm", "cancel"] as const;
-type Action = (typeof ACTIONS)[number];
 
 type Backup = Extract<BackupReading, { kind: "backup"; }>;
 
@@ -47,13 +44,8 @@ const LIST_TITLES = {
 export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCard {
   const { i18n, idPrefix } = deps;
 
-  function button(action: Action, label: BareMessageKey, icon?: LucideName): HTMLButtonElement {
-    const node = cardButton(doc, i18n.t(label), icon);
-    node.setAttribute(ACTION_ATTRIBUTE, action);
-    return node;
-  }
-
-  const section = actionCard(doc, i18n.t("options_section_backup"), `${idPrefix}backup`);
+  const { button, actionOf } = actionButtons(doc, i18n, ACTION_ATTRIBUTE, ACTIONS);
+  const { section } = titledCard(doc, i18n.t("options_section_backup"), `${idPrefix}backup`);
   const pickButton = button("pick", "options_backup_restore", "file-up");
   const confirm = button("confirm", "options_backup_confirm");
   const check = createConfirmBox(doc, {
@@ -164,7 +156,7 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
   }
 
   function handle(target: EventTarget | null): boolean {
-    const action = actionOf(target, ACTION_ATTRIBUTE, ACTIONS);
+    const action = actionOf(target);
     switch (action) {
       case undefined:
         return false;

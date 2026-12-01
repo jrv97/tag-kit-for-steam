@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KIND_IDS, type KindId } from "./id";
-import { kindsInOrder, parseOrder, sameOrder } from "./order";
+import { kindsInOrder, parseOrder } from "./order";
 import { KIND_BY_ID } from "./registry";
 
 /** The registry order with `moved` taken out and put first. */
@@ -22,16 +22,6 @@ describe("parseOrder", () => {
     ],
   ])("keeps %s", (_case, stored, expected) => {
     expect(parseOrder(stored)).toStrictEqual(expected);
-  });
-});
-
-describe("sameOrder", () => {
-  it.each<[readonly KindId[], readonly KindId[], boolean]>([
-    [KIND_IDS, [...KIND_IDS], true],
-    [KIND_IDS, first("family"), false],
-    [KIND_IDS, KIND_IDS.slice(1), false],
-  ])("compares places, not lists", (a, b, same) => {
-    expect(sameOrder(a, b)).toBe(same);
   });
 });
 

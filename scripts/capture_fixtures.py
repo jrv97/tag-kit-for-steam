@@ -20,17 +20,15 @@ import re
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
-from repo import ROOT, fail
+from repo import ROOT, fail, getitems_url
 
 FIXTURES = ROOT / "tests" / "fixtures"
-GETITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1"
 USER_AGENT = "tag-kit-for-steam-fixtures (+https://github.com/jrv97/tag-kit-for-steam)"
 TIMEOUT_SECONDS = 30
 SPACING_SECONDS = 1.0
@@ -324,25 +322,6 @@ def features_page(text: str) -> str:
         f"{element_html(text, 'appHubAppName')}\n{element_html(text, 'category_block')}\n"
         "</body>\n</html>\n"
     )
-
-
-def getitems_url(
-    ids: list[dict[str, int]],
-    language: str,
-    country: str,
-    sections: tuple[str, ...] = (),
-) -> str:
-    """The request the extension sends; `sections` are the flags of the kinds that are on, such as
-    `include_platforms` for a Steam Deck or Machine tag and `include_release` for Early Access."""
-    flags = {"include_extra_details": True, "include_basic_info": True}
-    for section in sections:
-        flags[section] = True
-    request = {
-        "ids": ids,
-        "context": {"language": language, "country_code": country},
-        "data_request": flags,
-    }
-    return f"{GETITEMS_URL}?input_json={urllib.parse.quote(json.dumps(request), safe='')}"
 
 
 def trim_item(entry: object, removed: tuple[str, ...]) -> object:

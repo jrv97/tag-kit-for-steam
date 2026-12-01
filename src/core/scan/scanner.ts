@@ -1,4 +1,4 @@
-import { detach } from "../dom";
+import { detach, pageTransitions } from "../dom";
 import type { AppId } from "../types";
 import { appIdFromHref } from "./appid";
 import {
@@ -320,23 +320,17 @@ export function createScanner(options: ScannerOptions): Scanner {
     pageScanDue = false;
   }
 
-  function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) {
-      connect();
-    }
-  }
+  const transitions = pageTransitions(view, disconnect, connect);
 
   return {
     start() {
       disconnect();
       connect();
-      view?.addEventListener("pagehide", disconnect);
-      view?.addEventListener("pageshow", onPageShow);
+      transitions.listen();
     },
     stop() {
       disconnect();
-      view?.removeEventListener("pagehide", disconnect);
-      view?.removeEventListener("pageshow", onPageShow);
+      transitions.unlisten();
     },
   };
 }

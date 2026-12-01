@@ -6,7 +6,7 @@ import {
   perRole,
   toCreatorKey,
 } from "../creator";
-import { type JsonValue, parseJson } from "../json";
+import { isPlainObject, type JsonValue, parseJson } from "../json";
 import { type AllowEntries, decodeScopes, encodeAllow, parseGameKey } from "../settings/allow-data";
 import { encodeSettings, parseSettings, type Settings } from "../settings/settings";
 
@@ -68,10 +68,6 @@ const BodySchema = v.object({
     {},
   ),
 });
-
-function isPlainObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** How many entries a list's value holds, valid or not: one per key of each scope's object. */
 function rawEntries(list: unknown): number {

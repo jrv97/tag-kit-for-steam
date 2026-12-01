@@ -29,9 +29,10 @@ import {
   type KindSettings,
   taggedFacets,
 } from "./kinds/kind-settings";
-import { kindsInOrder, sameOrder } from "./kinds/order";
+import { kindsInOrder } from "./kinds/order";
 import { KINDS } from "./kinds/registry";
 import { coversSections, requestSections, type Section } from "./kinds/sections";
+import { sameList } from "./lists";
 import { type ConsoleSink, createLogger, type Logger } from "./log";
 import type { Clock, Http, KeyValueStore, SettingsSource, Unsubscribe } from "./ports";
 import { createLoadProgress, type PageProgress, type Recheck } from "./progress";
@@ -255,7 +256,7 @@ export async function start(deps: AppDeps): Promise<App> {
     }
     // Chosen values, the order and the chip text decide what chips show: each draws again
     const badges = changed(before, settings, SHOWS_BADGE) || facetsChanged(before, settings)
-      || !sameOrder(before.order, settings.order) || words === settings.kinds;
+      || !sameList(before.order, settings.order) || words === settings.kinds;
     if (badges) {
       capsules.refresh();
     }

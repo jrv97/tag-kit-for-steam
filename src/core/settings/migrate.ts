@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { TksError } from "../errors";
-import { type JsonValue, parseWithDefaults } from "../json";
+import { isPlainObject, type JsonValue, parseWithDefaults } from "../json";
 import { LIST_FILTERS } from "../kinds/kind-settings";
 import type { KeyValueStore } from "../ports";
 import { ALLOW_KEY, LEGACY_ALLOW_KEY, LEGACY_SETTINGS_KEY, SETTINGS_KEY } from "../storage-keys";
@@ -69,15 +69,9 @@ const ALLOW_MOVE: Move = { from: LEGACY_ALLOW_KEY, to: ALLOW_KEY, convert: allow
 
 const MOVES: readonly Move[] = [SETTINGS_MOVE, ALLOW_MOVE];
 
-const ObjectSchema = v.record(v.string(), v.unknown());
-
 /** Whether a stored v2 value is usable: an object, of which readers take every valid field. */
-function isUsable(value: unknown): boolean {
-  return v.is(ObjectSchema, value) && !Array.isArray(value);
-}
-
 async function usableValue(store: KeyValueStore, key: string): Promise<boolean> {
-  return isUsable((await store.get([key])).get(key));
+  return isPlainObject((await store.get([key])).get(key));
 }
 
 /**
@@ -95,7 +89,7 @@ async function migrateMove(store: KeyValueStore, move: Move): Promise<Migration>
   }
   await store.set(new Map([[move.to, move.convert(legacy.get(move.from))]]));
   const stored = (await store.get([move.to])).get(move.to);
-  if (!isUsable(stored)) {
+  if (!isPlainObject(stored)) {
     throw new TksError("error_settings_load", {}, { cause: { key: move.to, stored } });
   }
   return "migrated";
@@ -152,7 +146,7 @@ export function migrateSettings(store: KeyValueStore): Promise<Migration> {
  */
 async function readMigrated(store: KeyValueStore, move: Move): Promise<unknown> {
   const stored = (await store.get([move.to])).get(move.to);
-  if (isUsable(stored) || !(await store.get([move.from])).has(move.from)) {
+  if (isPlainObject(stored) || !(await store.get([move.from])).has(move.from)) {
     return stored;
   }
   await migrateOnce(store, move);
