@@ -1,0 +1,3 @@
+kind: Fixed
+body: Restoring a backup in another language keeps the restore report on the settings page after the page switches to that language.
+time: 2026-12-01T03:15:00.0000000+01:00
