@@ -11,11 +11,11 @@ import {
 import { withIcon } from "./icon";
 import type { LucideName } from "./lucide";
 
-// The parts the General cards with actions share: Backup, Lookup results and Reset. Each card
-// names its buttons' actions in an attribute of its own, and the form's one click listener on its
-// root hands it each click (rule 13).
+// The parts the cards with actions share: Sample settings, Backup, Lookup results and Reset. Each
+// card names its buttons' actions in an attribute of its own, and the form's one click listener on
+// its root hands it each click (rule 13).
 
-/** A card of General with buttons. */
+/** A card of the settings with buttons. */
 export interface ActionCard {
   readonly section: HTMLElement;
   /** Runs the action of the clicked button when it is one of the card's; true then. */
@@ -125,6 +125,41 @@ export function createConfirmBox(doc: Document, spec: ConfirmSpec): ConfirmBox {
     close() {
       node.hidden = true;
       spec.confirm.disabled = false;
+    },
+  };
+}
+
+/** A card's guard while it writes: its clicks do nothing and its buttons are disabled. */
+export interface Hold {
+  /** Whether a write is running. */
+  readonly busy: () => boolean;
+  /** Runs `work` with the buttons disabled; true when it resolved, false when it rejected. */
+  readonly run: (work: () => Promise<unknown>) => Promise<boolean>;
+}
+
+/** Holds `buttons` while a card writes, so no second write starts under the first. */
+export function createHold(buttons: readonly HTMLButtonElement[]): Hold {
+  let busy = false;
+
+  function set(on: boolean): void {
+    busy = on;
+    for (const each of buttons) {
+      each.disabled = on;
+    }
+  }
+
+  return {
+    busy: () => busy,
+    async run(work) {
+      set(true);
+      try {
+        await work();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        set(false);
+      }
     },
   };
 }

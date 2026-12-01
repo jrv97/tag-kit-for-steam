@@ -10,6 +10,7 @@ import {
   cardActions,
   cardHelp,
   createCardReport,
+  createHold,
   titledCard,
 } from "./card-parts";
 import { createElement } from "./element";
@@ -79,32 +80,29 @@ export function createLookupCard(doc: Document, deps: LookupCardDeps): ActionCar
     }
   }
 
-  let busy = false;
+  // The buttons stay enabled; a click while a clear runs does nothing
+  const hold = createHold([]);
 
   async function run(action: Action): Promise<void> {
-    busy = true;
-    let removed: number;
-    try {
-      removed = await removeVerdicts(store, action === "clear" ? undefined : isUnanswered);
-    } catch {
+    const done = await hold.run(async () => {
+      const removed = await removeVerdicts(store, action === "clear" ? undefined : isUnanswered);
+      const counted = await recount();
+      report(
+        i18n.plural(
+          action === "clear" ? "notice_lookups_cleared" : "notice_lookups_rechecked",
+          removed,
+        ),
+        counted ? undefined : i18n.t("error_lookups_read"),
+      );
+    });
+    if (!done) {
       report(undefined, i18n.t("error_lookups_clear"));
-      busy = false;
-      return;
     }
-    const counted = await recount();
-    report(
-      i18n.plural(
-        action === "clear" ? "notice_lookups_cleared" : "notice_lookups_rechecked",
-        removed,
-      ),
-      counted ? undefined : i18n.t("error_lookups_read"),
-    );
-    busy = false;
   }
 
   function handle(target: EventTarget | null): boolean {
     const action = actionOf(target);
-    if (action !== undefined && !busy) {
+    if (action !== undefined && !hold.busy()) {
       void run(action);
     }
     return action !== undefined;
