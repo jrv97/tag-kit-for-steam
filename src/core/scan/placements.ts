@@ -340,8 +340,8 @@ export interface Placed {
 }
 
 /** The first placement that fits the host, or undefined when none does. Reads only. */
-export function placeHost(host: Element, placements: readonly Placement[]): Placed | undefined {
-  for (const placement of placements) {
+export function placeHost(host: Element): Placed | undefined {
+  for (const placement of PLACEMENTS) {
     if (host.matches(placement.host)) {
       const anchor = placement.anchor(host);
       if (anchor !== undefined) {
