@@ -99,3 +99,18 @@ Each PyPI tool update downloads uv again whenever Renovate rebuilds its branch.
 ## Amendment 2026-12-01: runtime dependencies wait for review
 
 Runtime dependencies, the `dependencies` of `package.json`, no longer auto-merge. They ship inside the bundles, and an update reaches a release only with a changelog fragment. [ADR 0035](0035-release-runtime-dependency-updates-through-a-fragment.mdx) records the choice.
+
+## Amendment 2026-12-01: routine updates open once a week
+
+In its first three weeks Renovate opened 56 pull requests, about 18 a week, at any of the four daily runs. `minimumReleaseAge` delays an update by a week and batches nothing: pnpm, oxlint, knip, ruff and `jdx/mise-action` each release about once a week, and each produced a PR every week at a different hour. `separateMinorPatch` split every group in two; knip 6.46.0 and 6.46.1 arrived as two PRs six hours apart. With minor and patch updates both merging on green CI, the split guards no review.
+
+Four settings change:
+
+- `schedule: ["* * * * 1"]` lets Renovate open new branches on Mondays (UTC) only. The window spans four workflow runs, so one failed run does not skip a week. Renovate keeps updating open branches outside the window (`updateNotScheduled` defaults to true), and GitHub's auto-merge runs at any time.
+- `prHourlyLimit: 0` lifts Renovate's default of two new PRs an hour, which capped a Monday at eight across its four runs. The default `prConcurrentLimit` of 10 still applies, and PRs held for review count toward it.
+- `separateMinorPatch` is gone. npm, mise tool and GitHub Actions updates move in one group each.
+- The mise group opens on the first day of each month. mise shipped 12 releases between 2026-11-10 and 2026-12-01 under date versions (a new month reads as a minor, a new year as a major), and each update waits for a manual review. mise 2026.11.12 stayed open for 14 days.
+
+Vulnerability PRs still ignore the schedule and the hourly limit. Lockfile maintenance keeps its own Monday schedule.
+
+A routine update now waits its release age plus up to a week. Core mise tools have no advisory feed, and a node or pnpm security release can wait two weeks for its PR. Ticking its entry on the Dependency Dashboard opens the branch outside the schedule.
