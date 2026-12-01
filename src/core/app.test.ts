@@ -207,6 +207,19 @@ describe("the power switch", () => {
     expect(document.documentElement.style.getPropertyValue("--tks-kind-color-ai")).toBe(color);
   });
 
+  it("turns on again after a part failed to come off", async () => {
+    const tinted = make.settings.kind("ai", { color: make.color() });
+    const { http, settings } = await startOnSearch({ initial: storing(tinted) });
+    await drawn(http);
+    // The tag colors come off last, so only this step fails
+    vi.spyOn(document.documentElement.style, "removeProperty").mockImplementationOnce(() => {
+      throw new Error();
+    });
+    await settings.patch({ enabled: false });
+    await settings.patch({ enabled: true });
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+  });
+
   it("draws nothing from a lookup that lands after it turned off", async () => {
     const http = fake.heldHttp([make.item.route(SEARCH_ITEMS)]);
     const { settings } = await startOnSearch({ http });

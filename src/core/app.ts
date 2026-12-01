@@ -238,6 +238,16 @@ export async function start(deps: AppDeps): Promise<App> {
     },
   };
 
+  /** Ends the run and empties the progress record, forgetting the run before a part can throw. */
+  function end(): void {
+    const ending = run;
+    if (ending !== undefined) {
+      run = undefined;
+      progress.clear();
+      ending.stop();
+    }
+  }
+
   const turns = createSerial();
   /** Starts or ends the run to match the switch, after the turns queued before it. */
   function follow(): Promise<void> {
@@ -247,10 +257,8 @@ export async function start(deps: AppDeps): Promise<App> {
         // A run that outlived an off and an on still draws from the settings before them
         run ??= await startRun(context);
         run.apply(settings);
-      } else if (run !== undefined) {
-        run.stop();
-        run = undefined;
-        progress.clear();
+      } else {
+        end();
       }
     }).catch((problem: unknown) => {
       logger.error(problem);
@@ -292,9 +300,7 @@ export async function start(deps: AppDeps): Promise<App> {
       stopped = true;
       unsubscribe();
       view?.removeEventListener("pageshow", onPageShow);
-      run?.stop();
-      run = undefined;
-      progress.clear();
+      end();
       // A run still starting ends once it has
       void follow();
     },
