@@ -115,8 +115,8 @@ interface RunContext {
 
 /** One stretch of the power switch turned on: the page's scanning, lookups and drawing. */
 interface Run {
-  /** Draws again what a settings change decides, from the settings before and after it. */
-  apply(before: Settings, after: Settings): void;
+  /** Draws again what a settings change decides, from the settings it last drew and `after`. */
+  apply(after: Settings): void;
   reloadIgnored(): void;
   recheck(): void;
   /** When GetItems requests go out again, while Steam's limit holds them. */
@@ -243,9 +243,11 @@ export async function start(deps: AppDeps): Promise<App> {
   function follow(): Promise<void> {
     return turns(async () => {
       const on = settings.enabled && !stopped;
-      if (on && run === undefined) {
-        run = await startRun(context);
-      } else if (!on && run !== undefined) {
+      if (on) {
+        // A run that outlived an off and an on still draws from the settings before them
+        run ??= await startRun(context);
+        run.apply(settings);
+      } else if (run !== undefined) {
         run.stop();
         run = undefined;
         progress.clear();
@@ -259,7 +261,7 @@ export async function start(deps: AppDeps): Promise<App> {
     const before = settings;
     settings = parseSettings(value);
     if (settings.enabled === before.enabled) {
-      run?.apply(before, settings);
+      run?.apply(settings);
     } else {
       void follow();
     }
@@ -339,12 +341,13 @@ async function startRun(context: RunContext): Promise<Run> {
   const ignored = await loadIgnored(lists, logger);
 
   context.addStyles();
-  applyKindSettings(root, settings().kinds);
+  let drawnFrom = settings();
+  applyKindSettings(root, drawnFrom.kinds);
 
   const card = createHoverCard(doc, i18n);
   const order = () => kindsInOrder(settings().order);
   // A new object only when a chip text changed, which tells the chips to draw again
-  let words: ChipWords = settings().kinds;
+  let words: ChipWords = drawnFrom.kinds;
   // One read-then-write pass per frame, so the chips' fit check reads before the draws write
   const frame = framePhases(animationFrame(doc), (problem) => {
     logger.error(problem);
@@ -438,7 +441,12 @@ async function startRun(context: RunContext): Promise<Run> {
   return {
     reloadIgnored,
     pausedUntil: () => detectors.apiBreaker.pausedUntil(),
-    apply(before, after) {
+    apply(after) {
+      const before = drawnFrom;
+      if (after === before) {
+        return;
+      }
+      drawnFrom = after;
       applyKindSettings(root, after.kinds);
       if (chipTexts(before) !== chipTexts(after)) {
         words = after.kinds;

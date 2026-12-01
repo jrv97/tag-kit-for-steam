@@ -195,6 +195,18 @@ describe("the power switch", () => {
     expect(styles).toHaveBeenCalledOnce();
   });
 
+  it("draws the latest settings after an off and an on that land in one turn", async () => {
+    const events = fake.remoteSettings();
+    const source = createSettingsSource(fake.store(), events.remote);
+    const { http } = await startOnSearch({ source });
+    await drawn(http);
+    const color = make.color();
+    events.fire(encodeSettings(OFF));
+    events.fire(encodeSettings(make.settings.kind("ai", { color })));
+    await frames();
+    expect(document.documentElement.style.getPropertyValue("--tks-kind-color-ai")).toBe(color);
+  });
+
   it("draws nothing from a lookup that lands after it turned off", async () => {
     const http = fake.heldHttp([make.item.route(SEARCH_ITEMS)]);
     const { settings } = await startOnSearch({ http });
