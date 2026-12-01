@@ -57,13 +57,13 @@ it("chromium: the power switch takes the tags off a store tab and back, icon inc
     store.on("request", (request) => {
       lookups += isLookup(request) ? 1 : 0;
     });
-    /** Our nodes on the page, and our marks on its root. */
+    /** Our nodes on the page, and the elements that carry a mark of ours, the root included. */
     const drawn = () =>
       store.evaluate((selector) => {
-        const root = [...document.documentElement.attributes].filter((each) =>
-          each.name.startsWith("data-tks-")
+        const marked = [...document.querySelectorAll("*")].filter((node) =>
+          [...node.attributes].some((each) => each.name.startsWith("data-tks-"))
         );
-        return document.querySelectorAll(selector).length + root.length;
+        return document.querySelectorAll(selector).length + marked.length;
       }, TKS_NODE);
     await expect.poll(drawn, LIVE_WAIT).toBeGreaterThan(0);
     expect(await lastMessage()).toBe(STORE_TAB_MESSAGE);
