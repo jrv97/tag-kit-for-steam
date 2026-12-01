@@ -173,9 +173,21 @@ Only app IDs and the page's language, and only to Valve. The app IDs of the game
 
 Nothing is collected. App IDs of the items on the page go, without cookies, only to Valve's own hosts you are already using. See [PRIVACY.md](PRIVACY.md).
 
-## Development
+## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers translations, changelog fragments and the branch, commit and pull request conventions.
+Contributions are welcome. Open an issue with one of the [issue forms](https://github.com/jrv97/tag-kit-for-steam/issues/new/choose) before you write a change, so we can agree on it first. [CONTRIBUTING.md](CONTRIBUTING.md) covers the setup, translations, changelog fragments and the branch, commit and pull request conventions.
+
+### On large language models
+
+Use of LLMs in writing software is welcome. They're valuable tools that help us explore ideas, solve problems and write better code.
+
+However, I require contributors to understand what they push. I won't spend time reviewing low-effort work or raw, unoptimized LLM output. Before you open a pull request:
+
+- read every line of the diff and be ready to explain any of it in review;
+- run `mise run ci` and make it pass;
+- trim the change to what the issue asks for.
+
+## Development
 
 Requirements: [mise](https://mise.jdx.dev) and Git. mise installs every other tool at the pinned version (Node, pnpm, Python, uv, dprint, ruff, mypy, shellcheck, shfmt, actionlint, zizmor, changie, gh, web-ext), and pnpm installs the JavaScript libraries (esbuild, TypeScript, oxlint, knip, valibot, vitest) and the test DOM (happy-dom) from the lockfile. On Windows, use Git for Windows; see `mise.local.toml.example` for putting Git Bash ahead of WSL's `bash` when running tasks from PowerShell.
 

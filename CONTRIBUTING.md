@@ -2,6 +2,8 @@
 
 Open an issue with one of the [issue forms](https://github.com/jrv97/tag-kit-for-steam/issues/new/choose) before you write a change, so we can agree on it. [AGENTS.md](AGENTS.md) holds the project's hard rules; a change that breaks one needs an ADR in `docs/adr/` first.
 
+Read the README's [On large language models](README.md#on-large-language-models) section before you open a pull request.
+
 ## Set up
 
 Follow the README's [Development](README.md#development) section. It covers mise, `mise run setup`, the tasks and loading a build in your browser.
