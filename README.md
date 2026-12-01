@@ -55,7 +55,7 @@ Tag Kit adds chips to Steam store items for the tags you switch on. Hovering or 
 
 - AI Generated Content Disclosure: the card and the banner quote the developer's report verbatim and name any AI service they listed.
 - Steam Deck and Steam Machine: Valve rates a game Verified, Playable or Unsupported on each device. A game Valve has not rated gets no chip.
-- Family Sharing: Valve computes each game's feature list. "Family Sharing" shows when the list holds it. "No Family Sharing" shows for a paid game whose list leaves it out, and its card reads "Family Sharing is not supported for this game" and "According to the features Steam lists for this game". Free games, DLC, demos and games whose features Steam does not send never get that value. The banner and the settings keep Steam's words, "Family Sharing not Available".
+- Family Sharing: Valve computes each game's feature list. "Family Sharing" shows when the list holds it. "No Family Sharing" shows for a paid game whose list leaves it out, and its card reads "Family Sharing is not supported for this game" and "According to the features Steam lists for this game". Free games, DLC, demos and games whose features Steam does not send never get that value. The banner keeps Steam's words, "Family Sharing not Available".
 - Early Access: the card shows Steam's line "Early Access Game", the developer's note on the plan and the release date. On the game's own page it adds the date of the developer's latest update post.
 
 </details>
@@ -77,7 +77,7 @@ Tag Kit adds chips to Steam store items for the tags you switch on. Hovering or 
 - Its chip text in your own words, with a shorter one for game images narrower than 400 pixels.
 - Its color (experimental) for the chip, the banner entry and the hover card.
 - For Steam Deck and Steam Machine, the one rating to tag, Unsupported at first. Its chips and list filter act on that rating only.
-- For Family Sharing, which values to tag, only "Family Sharing not Available" at first.
+- For Family Sharing, which values to tag, only "Not Available" at first.
 
 ### Demos, ignoring and backup
 
@@ -145,6 +145,8 @@ The toolbar popup counts the games on the page whose tags have loaded, then list
 - <img src="https://cdn.simpleicons.org/greasyfork" alt="" width="16" height="16"> Userscript on [Greasy Fork](https://greasyfork.org/en/scripts/604708-tag-kit-for-steam), for Tampermonkey or Violentmonkey.
 - <img src="https://cdn.simpleicons.org/github/8b949e" alt="" width="16" height="16"> Userscript from GitHub: open the `.user.js` file from the [latest release](https://github.com/jrv97/tag-kit-for-steam/releases/latest) in Tampermonkey or Violentmonkey.
 
+In Chrome, Edge and other Chromium browsers, the userscript runs only after you turn on "Allow User Scripts" for the script manager. The [FAQ](#faq) shows how.
+
 ## Help and feedback
 
 - <img src="https://api.iconify.design/lucide/message-circle-question-mark.svg?color=%238f73f3" alt="" width="16" height="16"> [Read the FAQ](https://github.com/jrv97/tag-kit-for-steam#faq)
@@ -158,9 +160,11 @@ The toolbar popup counts the games on the page whose tags have loaded, then list
 <details>
 <summary><strong>Why does a game have no chip?</strong></summary>
 
-A chip appears only when Steam's data carries one of the tags you switched on and that tag's badge switch is on. A game whose developer reported nothing for a tag, or for which Steam sent no data, gets no chip, and no other mark stands in for one. A missing AI chip means Steam's data for the game lacks an AI Generated Content Disclosure, or the lookup got no answer. It says nothing about how the game was made.
+A chip appears only when Steam's data carries one of the tags you switched on and that tag's "Badge on games" switch is on. A game whose developer reported nothing for a tag, or for which Steam sent no data, gets no chip, and no other mark stands in for one. A missing AI chip means Steam's data for the game lacks an AI Generated Content Disclosure, or the lookup got no answer. It says nothing about how the game was made.
 
-The Steam Deck and Steam Machine tags work the same way: a game Valve has not rated gets no chip. Family Sharing is the one tag that can show a missing feature. A paid game whose features Steam lists without Family Sharing gets "No Family Sharing", and its card names the features Steam lists as the source.
+The Steam Deck and Steam Machine tags work the same way: a game Valve has not rated gets no chip. Each one tags only the rating chosen under "Value to tag" in its tab, Unsupported at first. A Verified or Playable game gets no chip until you choose that rating.
+
+Family Sharing is the one tag that can show a missing feature. A paid game whose features Steam lists without Family Sharing gets "No Family Sharing", and its card names the features Steam lists as the source. The tag starts with only "Not Available" ticked under "Values to tag". Tick "Available" there to get a "Family Sharing" chip on games that list it.
 
 A game you ignored shows no chip for the tags you ignored it for, and the same goes for games by a developer or publisher you ignored. The settings list what you ignored.
 
@@ -193,9 +197,9 @@ In the General tab of the settings, Lookup results shows how many games are kept
 <details>
 <summary><strong>The userscript does nothing in Chrome or Edge. What do I turn on?</strong></summary>
 
-Chrome, Edge and other Chromium browsers run userscripts only after you allow it for the script manager. Open `chrome://extensions` (`edge://extensions` in Edge), choose Details on Tampermonkey or Violentmonkey and turn on "Allow User Scripts". Before Chrome 138, the switch was Developer mode on the extensions page. Then reload the store page.
+Chrome, Edge and other Chromium browsers run userscripts only after you allow it for the script manager. Open `chrome://extensions` (`edge://extensions` in Edge), choose Details on Tampermonkey or Violentmonkey and turn on "Allow User Scripts" (before Chrome 138, Developer mode on the extensions page). Then reload the store page.
 
-The userscript opens its settings from the script manager's menu, under "Settings". Changes apply right away. A script manager without `GM_addValueChangeListener` applies them on the next page load, and the dialog says so.
+The userscript opens its settings from the script manager's menu, under "Settings". Changes apply on the open page without a reload. Other open store tabs pick them up at once, unless the script manager lacks `GM_addValueChangeListener`. Then those tabs apply them on their next page load, and the dialog says so.
 
 </details>
 
@@ -284,7 +288,7 @@ To test what a release ships, run `mise run package`. It writes these files to `
 - `tag-kit-for-steam.user.js` and `tag-kit-for-steam.meta.js`.
 - `tag-kit-for-steam-source-<version>.zip`, the archive for store reviewers.
 
-`<version>` is the `package.json` version, which holds the last release, so a local package carries that number. Load it like this:
+`<version>` is the `package.json` version, which holds the last release. A local package carries that number. Load it like this:
 
 - Chromium: open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick `dist/chromium`. Chromium cannot load the zip.
 - Firefox Nightly: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick the Gecko zip. The browser removes it on restart.
@@ -299,7 +303,7 @@ Run `mise run ci` before trusting a package. It adds the reproducibility check a
 <details>
 <summary>Build steps</summary>
 
-For store reviewers and anyone who wants to reproduce a release. The build runs on Linux, macOS and Windows; releases are built on Ubuntu 24.04. The source archive in each release (`tag-kit-for-steam-source-<version>.zip`) holds everything below needs, including the lockfiles. It leaves out `docs/` apart from `docs/design/tokens.css`, which the build reads.
+For store reviewers and anyone who wants to reproduce a release. The build runs on Linux, macOS and Windows; releases are built on Ubuntu 24.04. The source archive in each release (`tag-kit-for-steam-source-<version>.zip`) holds everything the steps below need, including the lockfiles. It leaves out `docs/` apart from `docs/design/tokens.css`, which the build reads.
 
 1. Install mise: `curl https://mise.run | sh` (see [mise's install guide](https://mise.jdx.dev/getting-started.html) for other options).
 2. In the source folder, run `mise trust`, then `mise install`. This installs the exact tool versions pinned in `mise.toml` and `mise.lock`.
