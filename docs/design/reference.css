@@ -1211,7 +1211,7 @@
 }
 
 /* Power switch (ADR 0036): a button with role="switch" for the whole extension on store pages.
-   Large and centered above the popup's rows, compact in the page's header and the dialog's head.
+   Large and centered under the popup's header, compact in the page's header and the dialog's head.
    The state reads in words and in color, so it never relies on color alone. */
 .tks-power {
   display: grid;
@@ -1246,6 +1246,20 @@
 
 .tks-power-button[aria-checked="true"] .tks-icon {
   color: var(--tks-toggle-track-on);
+}
+
+/* Both words share one grid cell, so the button keeps one width in either state (rule 18) */
+.tks-power-state {
+  display: grid;
+}
+
+.tks-power-state > * {
+  grid-area: 1 / 1;
+}
+
+.tks-power-button[aria-checked="true"] .tks-power-off,
+.tks-power-button:not([aria-checked="true"]) .tks-power-on {
+  visibility: hidden;
 }
 
 .tks-power-button:disabled {
@@ -1311,8 +1325,8 @@
 }
 
 /* Power switch off: the tags' controls keep their place and size, disabled and dimmed (rule 18).
-   The popup's rows are one fieldset; on the page and in the dialog every panel sits in one
-   fieldset that draws no box, so the tabs keep their grid and stay usable. */
+   The popup's rows are one fieldset; on the page and in the dialog the tags' panels sit in one
+   fieldset that draws no box. Links, labels and the other tabs keep full contrast. */
 .tks-kind-rows,
 .tks-panels {
   min-inline-size: 0;
@@ -1325,8 +1339,9 @@
   display: contents;
 }
 
-.tks-kind-rows:disabled,
-.tks-panels:disabled > .tks-tabpanel {
+/* A segment greys its own labels, and a tag that is off has dimmed its options already */
+:is(.tks-kind-rows, .tks-panels):disabled
+  :disabled:not(fieldset, .tks-segment input, .tks-kind-options[disabled] *) {
   opacity: var(--tks-dim-opacity);
 }
 
@@ -1340,7 +1355,7 @@
   border-block-start: 1px solid var(--tks-color-divider);
 }
 
-.tks-kind-options:disabled {
+.tks-kind-options[disabled] {
   opacity: var(--tks-dim-opacity);
 }
 

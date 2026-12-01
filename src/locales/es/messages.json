@@ -1681,19 +1681,27 @@
   },
   "options_state_on": {
     "message": "Activada",
-    "description": "Short status that says a switch is on: on a tag's settings tab after its name, where it describes the tag's kind switch, and on the power switch of the settings, where it describes the whole extension on store pages. It describes a switch, not any game."
+    "description": "Short status on a tag's settings tab, after its name: the tag is switched on. It describes the tag's kind switch, not any game."
   },
   "options_state_off": {
     "message": "Desactivada",
-    "description": "Short status that says a switch is off: on a tag's settings tab after its name, where it describes the tag's kind switch, and on the power switch of the settings, where it describes the whole extension on store pages. It describes a switch, not any game."
+    "description": "Short status on a tag's settings tab, after its name: the tag is switched off. It describes the tag's kind switch, not any game."
+  },
+  "options_power_on": {
+    "message": "Activado",
+    "description": "Short status on the power switch of the settings, which turns the whole extension on or off on store pages: Tag Kit is switched on. It describes the extension, not any game. Where words take a gender, agree with \"Tag Kit\", the extension, rather than with a tag (Spanish: Activado, Desactivado). The switch keeps one width for both words, so keep them short."
+  },
+  "options_power_off": {
+    "message": "Desactivado",
+    "description": "Short status on the power switch of the settings, which turns the whole extension on or off on store pages: Tag Kit is switched off. It describes the extension, not any game. Where words take a gender, agree with \"Tag Kit\", the extension, rather than with a tag (Spanish: Activado, Desactivado). The switch keeps one width for both words, so keep them short."
   },
   "options_power_name": {
     "message": "$state$: Tag Kit en las páginas de la tienda",
-    "description": "Name that screen readers give the power switch of the settings, a large button in the toolbar popup and a small one in the settings header, which turns the whole extension on or off on store pages. $state$ is the switch's visible text, options_state_on or options_state_off; keep it first, so the name starts with the words on the button. \"Tag Kit\" is the brand, kept as is.",
+    "description": "Name that screen readers give the power switch of the settings, a large button in the toolbar popup and a small one in the settings header, which turns the whole extension on or off on store pages. $state$ is the switch's visible text, options_power_on or options_power_off; keep it first, so the name starts with the words on the button. \"Tag Kit\" is the brand, kept as is.",
     "placeholders": {
       "state": {
         "content": "$1",
-        "example": "Activada"
+        "example": "Activado"
       }
     }
   },

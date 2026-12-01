@@ -32,8 +32,14 @@ export function createPowerSwitch(
   button.type = "button";
   button.setAttribute("role", "switch");
   const icon = parseIcon(doc, POWER_SVG);
+  // Both words stay in one grid cell, so the button keeps the width of the longer one
   const state = createElement(doc, "span", "tks-power-state");
   state.setAttribute("aria-hidden", String(true));
+  const onWords = createElement(doc, "span", "tks-power-on");
+  onWords.textContent = i18n.t("options_power_on");
+  const offWords = createElement(doc, "span", "tks-power-off");
+  offWords.textContent = i18n.t("options_power_off");
+  state.append(onWords, offWords);
   const name = createElement(doc, "span", "tks-vh");
   button.append(...(icon === undefined ? [] : [icon]), state, name);
   element.append(button);
@@ -41,9 +47,8 @@ export function createPowerSwitch(
     element,
     button,
     sync(on) {
-      const words = i18n.t(on ? "options_state_on" : "options_state_off");
       button.setAttribute("aria-checked", String(on));
-      state.textContent = words;
+      const words = (on ? onWords : offWords).textContent;
       name.textContent = i18n.t("options_power_name", { state: words });
     },
   };

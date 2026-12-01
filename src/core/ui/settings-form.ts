@@ -742,7 +742,7 @@ export async function mountSettingsForm(
   /** The fixed tabs, then a tab per kind with its settings and what is ignored for it. */
   function tabbedBody(tabs: Tabs<TabId>): {
     readonly frame: HTMLElement;
-    /** Every panel, which the power switch disables; the tabs stay usable. */
+    /** The tags' panels, which the power switch disables; the tabs and fixed panels stay usable. */
     readonly panels: HTMLFieldSetElement;
     readonly picker: HTMLSelectElement;
     readonly allIgnored: ScopeCard;
@@ -898,8 +898,8 @@ export async function mountSettingsForm(
 
     const frame = element("div", "tks-tabs");
     const panels = element("fieldset", "tks-panels");
-    panels.append(...TAB_IDS.map((id) => tabs.panel(id)));
-    frame.append(tabs.list, panels);
+    panels.append(...KIND_IDS.map((id) => tabs.panel(id)));
+    frame.append(tabs.list, ...FIXED_TABS.map((id) => tabs.panel(id)), panels);
     const cards = [sampleCard, backupCard, ...dataCards].filter((each) => each !== undefined);
     return { frame, panels, picker, allIgnored, order, cards, sample: sampleCard };
   }
@@ -920,6 +920,9 @@ export async function mountSettingsForm(
     ? undefined
     : createLoadStrip(doc, i18n, deps.progress, { idPrefix: prefix });
   const top: HTMLElement[] = deps.header === undefined ? [] : header(deps.header);
+  if (deps.layout === "list") {
+    top.push(power.element);
+  }
   if (strip !== undefined) {
     top.push(strip.element);
   }
@@ -930,8 +933,7 @@ export async function mountSettingsForm(
   // Above the tabs, where no tab can hide it
   // The feedback bar goes with the tabs, on the page and in the dialog; the popup has none
   const feedback = built === undefined ? [] : [createFeedbackFooter(doc, i18n)];
-  const body = built === undefined ? [power.element, rows] : [built.frame];
-  root.replaceChildren(...top, loadError, ...body, footer, ...feedback, live);
+  root.replaceChildren(...top, loadError, built?.frame ?? rows, footer, ...feedback, live);
   mounted = true;
   if (unsaid !== undefined) {
     announce(doc, live, unsaid);
