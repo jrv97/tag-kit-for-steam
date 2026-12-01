@@ -158,11 +158,15 @@ def json_string(value: object, where: str) -> str:
     return value
 
 
-def package_version(revision: str | None = None) -> str:
-    """The package.json version in the working tree, or at a Git revision."""
+def package_json(revision: str | None = None) -> dict[str, object]:
+    """package.json in the working tree, or at a Git revision."""
     if revision is None:
         text = (ROOT / "package.json").read_text(encoding="utf-8")
     else:
         text = git("show", f"{revision}:package.json")
-    package = json_object(json.loads(text), "package.json")
-    return json_string(package.get("version"), "package.json version")
+    return json_object(json.loads(text), "package.json")
+
+
+def package_version(revision: str | None = None) -> str:
+    """The package.json version in the working tree, or at a Git revision."""
+    return json_string(package_json(revision).get("version"), "package.json version")

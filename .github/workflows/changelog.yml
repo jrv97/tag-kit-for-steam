@@ -1,6 +1,6 @@
-# Fails a pull request that changes src/ without a changie fragment, unless it carries the
-# no-changelog-fragment label. A separate workflow, so a label event reruns only this gate and
-# not the whole CI.
+# Fails a pull request that changes src/ or a runtime dependency without a changie fragment,
+# unless it carries the no-changelog-fragment label. A separate workflow, so a label event reruns
+# only this gate and not the whole CI.
 name: changelog
 
 on:

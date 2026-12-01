@@ -79,7 +79,6 @@ export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void
     uiState: deps.uiState,
     context: "popup",
     layout: "tabs",
-    colors: true,
     locales: Object.keys(deps.catalogs),
     // The page around a modal dialog is inert, so the file input lives inside it
     backup: { files: createFileTransfer(dialog), clock: deps.clock },

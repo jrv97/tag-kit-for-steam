@@ -17,7 +17,7 @@ import {
 } from "../kinds/kind-settings";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
 import { sameList } from "../lists";
-import type { Clock, FileTransfer, KeyValueStore, MessageCatalog } from "../ports";
+import type { KeyValueStore, MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
 import { ALLOW_ALL, type AllowScope, parseGameKey } from "../settings/allow-data";
 import {
@@ -39,7 +39,7 @@ import {
   SCOPE_ATTRIBUTE,
 } from "./allow-view";
 import { announce, liveRegion } from "./announce";
-import { createBackupCard } from "./backup-card";
+import { type BackupCardDeps, createBackupCard } from "./backup-card";
 import { ownText } from "./badge";
 import { type ActionCard, cardButton, titledCard } from "./card-parts";
 import { createChipFields } from "./chip-fields";
@@ -85,13 +85,11 @@ export interface SettingsFormDeps {
   readonly uiState: UiState;
   /** Density and the page-only pieces: the privacy card and the long footer. */
   readonly context: SettingsContext;
-  /** Tabs on the page and in the dialog; one row per tag in the toolbar popup. */
-  readonly layout: SettingsLayout;
   /**
-   * Whether each tag gets a color field. The full page and the userscript dialog show it; the
-   * toolbar popup does not. It is a capability, not a context, so the layout stays the same.
+   * Tabs on the page and in the dialog, each tag with a color field; one row per tag in the
+   * toolbar popup, without one.
    */
-  readonly colors: boolean;
+  readonly layout: SettingsLayout;
   /** The catalog locales this build ships, for the language picker. */
   readonly locales: readonly string[];
   /** Renders the product heading; omitted where the host already titles the form. */
@@ -123,11 +121,11 @@ export interface SettingsFormDeps {
   readonly progress?: ProgressSource;
 }
 
-/** The download and file chooser of the Backup card, and the clock that dates a backup. */
-interface BackupFormDeps {
-  readonly files: FileTransfer;
-  readonly clock: Clock;
-}
+/**
+ * The download and file chooser of the Backup card, the clock that dates a backup, and the
+ * restore report a page keeps across its reload.
+ */
+type BackupFormDeps = Pick<BackupCardDeps, "files" | "clock" | "restored" | "onRestoring">;
 
 export interface SettingsForm {
   /** Reads the ignore lists again, after another tab changed one. */
@@ -567,18 +565,14 @@ export async function mountSettingsForm(
     );
     badgeHelp.set(kind.id, badge.help);
     const filter = filterField(kind);
-    const color = deps.colors ? colorField(kind) : undefined;
+    const color = colorField(kind);
     const facetList: readonly FacetDefinition<FacetId>[] = kind.facets ?? [];
     const facets = facetList.length === 0 ? undefined : facetsField(kind, facetList);
     const options = element("fieldset", "tks-kind-options");
     if (facets !== undefined) {
       options.append(facets.row);
     }
-    options.append(badge.row, banner.row, ...chipFields.rows(kind));
-    if (color !== undefined) {
-      options.append(color.row);
-    }
-    options.append(filter.row);
+    options.append(badge.row, banner.row, ...chipFields.rows(kind), color.row, filter.row);
     section.append(enabled.row, options);
     controls.set(kind.id, {
       options,
@@ -591,7 +585,7 @@ export async function mountSettingsForm(
       radios: filter.radios,
       filterHelp: filter.help,
       facets: facets?.boxes ?? new Map(),
-      color: color?.controls,
+      color: color.controls,
     });
     return section;
   }
@@ -688,6 +682,9 @@ export async function mountSettingsForm(
     });
   const scopes = new Map<AllowScope, ScopeCard>();
   const live = liveRegion(doc, "div");
+  // A card that reports while the form mounts speaks once the live region is in the page
+  let mounted = false;
+  let unsaid: string | undefined;
   // The popup's rows follow the same order as the tabs
   const rows = element("div", "tks-kind-rows");
   const rowOf = new Map<KindId, HTMLElement>();
@@ -753,11 +750,9 @@ export async function mountSettingsForm(
     languageCard.append(languageField);
     general.append(languageCard);
 
-    if (deps.colors) {
-      const colors = card(i18n.t("options_color_label"), "colors");
-      colors.append(colorHelp);
-      general.append(colors);
-    }
+    const colors = card(i18n.t("options_color_label"), "colors");
+    colors.append(colorHelp);
+    general.append(colors);
 
     const allIgnored = scopeCard(ALLOW_ALL, "options_allow_all_title");
     scopes.set(ALLOW_ALL, allIgnored);
@@ -784,7 +779,11 @@ export async function mountSettingsForm(
 
     // Backup, Lookup results and Reset: cards of buttons, which the root's click listener serves
     const say = (text: string): void => {
-      announce(doc, live, text);
+      if (mounted) {
+        announce(doc, live, text);
+      } else {
+        unsaid = text;
+      }
     };
     const { backup, store } = deps;
     const cards: readonly ActionCard[] = [
@@ -861,6 +860,10 @@ export async function mountSettingsForm(
   // The feedback bar goes with the tabs, on the page and in the dialog; the popup has none
   const feedback = built === undefined ? [] : [createFeedbackFooter(doc, i18n)];
   root.replaceChildren(...top, loadError, built?.frame ?? rows, footer, ...feedback, live);
+  mounted = true;
+  if (unsaid !== undefined) {
+    announce(doc, live, unsaid);
+  }
   // The links to the settings work from the first frame; other events wait for the reads.
   let ready = false;
   const events = ["change", "input", "click", "keydown", "pointerdown"] as const;

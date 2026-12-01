@@ -7,6 +7,7 @@ import { createLogger } from "../../core/log";
 import type { KeyValueStore } from "../../core/ports";
 import { parseSettings } from "../../core/settings/settings";
 import { UI_STATE_KEY } from "../../core/storage-keys";
+import { type RestoreReport, RestoreReportSchema } from "../../core/ui/backup-card";
 import { checkRelease } from "../../core/ui/release-notice";
 import { mountSettingsForm, type SettingsContext } from "../../core/ui/settings-form";
 import { parseTabHash, tabHash, type TabId } from "../../core/ui/tab-id";
@@ -110,6 +111,10 @@ async function main(): Promise<void> {
   fillText(document, i18n);
 
   const initialTab = page ? parseTabHash(location.hash) : undefined;
+  // A restore that changes the language reloads the page; its report rides in the history entry.
+  const carried = v.safeParse(RestoreReportSchema, history.state);
+  history.replaceState(null, "");
+  let restoring: RestoreReport | undefined;
   const optionsUrl = extensionUrl(OPTIONS_PAGE);
   const form = await mountSettingsForm(document.body, {
     i18n,
@@ -118,7 +123,6 @@ async function main(): Promise<void> {
     uiState,
     context,
     layout: page ? "tabs" : "list",
-    colors: page,
     locales: Object.keys(catalogs),
     header: {
       version,
@@ -129,7 +133,14 @@ async function main(): Promise<void> {
     // A file chooser can close the toolbar popup before the file arrives, so backup is page only
     ...(page
       ? {
-        backup: { files: createFileTransfer(document.body), clock },
+        backup: {
+          files: createFileTransfer(document.body),
+          clock,
+          ...(carried.success ? { restored: carried.output } : {}),
+          onRestoring: (report) => {
+            restoring = report;
+          },
+        },
         store,
         goBack: createGoBack({
           tabs: browserTabs,
@@ -153,6 +164,7 @@ async function main(): Promise<void> {
   // The page's own copy follows a new language on the next load; reload now.
   settings.subscribe((value) => {
     if (parseSettings(value).locale !== setting) {
+      history.replaceState(restoring ?? null, "");
       location.reload();
     }
   });

@@ -22,7 +22,6 @@ function formDeps(overrides: Partial<SettingsFormDeps> = {}): SettingsFormDeps {
     uiState: createUiState(fake.store()),
     context: "page",
     layout: "tabs",
-    colors: true,
     locales: ["en"],
     ...overrides,
   };

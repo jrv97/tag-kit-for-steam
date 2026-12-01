@@ -20,6 +20,8 @@ export const HOST_KINDS = "data-tks-kinds";
 export const HOST_FAILED = "data-tks-failed";
 /** On hosts whose placement must not be hidden (`"false"`); the list filter dims them instead. */
 export const HOST_HIDEABLE = "data-tks-hideable";
+/** Every mark a host carries; the scanner removes them all from a stale host. */
+export const HOST_MARKS = [HOST_APPID, HOST_KINDS, HOST_FAILED, HOST_HIDEABLE] as const;
 
 /** Whether the element is one of ours: a badge, a banner host or anything else core injected. */
 export function isTksNode(element: Element): boolean {

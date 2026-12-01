@@ -64,7 +64,7 @@ const SURFACES: readonly Surface[] = [
   ],
   [
     "the toolbar popup",
-    async () => (await mountForm({ context: "popup", layout: "list", colors: false })).root,
+    async () => (await mountForm({ context: "popup", layout: "list" })).root,
     [],
   ],
 ];

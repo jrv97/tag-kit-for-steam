@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, amended 2026-12-01
 date: 2026-10-20
 decision-makers: Jorge Rodriguez de la Vega
 ---
@@ -98,6 +98,12 @@ The first version goes to each store by hand. Chrome Web Store API v2 cannot cre
 The nightly runs in two jobs. The build job builds, runs the reproducibility check and packages, and its token can only read. The publish job runs on a fresh runner and runs no build step. It validates the tag and creates the prerelease from the build job's artifacts, and it is the only job that can write.
 
 The release workflows set `MISE_AUTO_INSTALL=false`. Each job's mise-action step installs the tools that job names, and a step that holds a token installs none.
+
+## Amendment 2026-12-01: shipped dependencies and the wait for a tag
+
+The changelog gate also fails a pull request that changes a runtime dependency in `package.json` without a fragment, since the bundles carry that code. [ADR 0035](0035-release-runtime-dependency-updates-through-a-fragment.mdx) records the choice.
+
+The train fails while `main` holds a `package.json` version that has no tag. Between a batch merge and its tag, the newest green commit can still be the one before the batch, with the batched fragments in place, and the train would open a second batch of them. A red train run shows the batch never got its tag. A CI rerun on the batch commit lets the tag job run. When the batch commit's CI fails for a real defect, reverting that commit brings back its fragments and the tagged version, and the next train batches them again with the fix.
 
 ## More information
 

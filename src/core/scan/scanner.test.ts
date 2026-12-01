@@ -17,7 +17,7 @@ import {
 import type { AppId } from "../types";
 import { appIdFromHref } from "./appid";
 import { HOVER_CANDIDATE, LINK_CANDIDATE } from "./candidates";
-import { HOST_APPID, HOST_HIDEABLE, HOST_KINDS } from "./marks";
+import { HOST_APPID, HOST_FAILED, HOST_HIDEABLE, HOST_KINDS } from "./marks";
 import type { CapsuleHost } from "./renderer";
 import { DEBOUNCE_MS, type Scanner, type ScanReport } from "./scanner";
 
@@ -668,10 +668,11 @@ describe("observing", () => {
     const row = the("a.search_result_row");
     row.setAttribute(HOST_APPID, String(make.fixture.searchRows[0]));
     row.setAttribute(HOST_KINDS, "ai");
+    row.setAttribute(HOST_FAILED, "drm");
     row.append(...nodes(`<span class="tks-badge"></span><span class="tks-badge"></span>`));
     await startScanner({ badges: true });
     expect(hostElements()).toContain(row);
-    expect(row.hasAttribute(HOST_KINDS)).toBe(false);
+    expect([HOST_KINDS, HOST_FAILED].filter((mark) => row.hasAttribute(mark))).toStrictEqual([]);
     expect(row.querySelectorAll(".tks-badge")).toHaveLength(1);
   });
 

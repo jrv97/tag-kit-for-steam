@@ -36,7 +36,7 @@ class ScriptTest(unittest.TestCase):
 
 
 class SecretTest(unittest.TestCase):
-    def test_reports_each_file_that_holds_the_api_key(self) -> None:
+    def test_reports_each_file_that_holds_the_api_key_or_its_shape(self) -> None:
         for secret, files, holders in CheckBundle.SECRETS:
             with (
                 self.subTest(files=files),
@@ -47,7 +47,7 @@ class SecretTest(unittest.TestCase):
                 write_tree(root, files)
                 self.assertEqual(
                     secret_problems([root]),
-                    [f"{root / name}: contains the STEAM_API_KEY value" for name in holders],
+                    [f"{root / name}: {problem}" for name, problem in holders],
                 )
 
 

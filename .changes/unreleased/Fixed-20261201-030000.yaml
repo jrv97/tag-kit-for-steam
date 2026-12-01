@@ -1,0 +1,3 @@
+kind: Fixed
+body: When a store carousel reused a game tile for content that names no game, the hidden results notice could keep counting that tile as a game Tag Kit could not check. Reused tiles now drop every mark Tag Kit put on them.
+time: 2026-12-01T03:00:00.0+01:00

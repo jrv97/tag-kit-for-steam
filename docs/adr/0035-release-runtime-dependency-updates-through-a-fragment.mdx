@@ -1,0 +1,58 @@
+---
+status: accepted
+date: 2026-12-01
+decision-makers: Jorge Rodriguez de la Vega
+---
+
+# Release runtime dependency updates through a changelog fragment
+
+## Context and problem statement
+
+valibot is the one runtime dependency in `package.json`, and esbuild inlines it into every bundle. Renovate grouped it with the dev dependencies, and [ADR 0021](0021-dependency-updates-with-self-hosted-renovate.mdx) auto-merges their minor, patch and digest updates once the required checks pass. The changelog gate asked for a fragment only when a pull request touched `src/`, and the release train cuts a release only when `.changes/unreleased/` holds a fragment ([ADR 0005](0005-release-pipeline.mdx)). A valibot update merged with no review and no fragment, and reached users only when an unrelated fragment cut the next release. A security fix in valibot could wait days for one. How does a runtime dependency update reach a release?
+
+## Decision drivers
+
+- An update to a library the bundles carry reaches users in a release, with a note on what changed.
+- A person writes the release notes.
+- Dev dependencies, tools and lockfile maintenance keep merging on green CI.
+
+## Considered options
+
+1. The changelog gate treats a change to the runtime dependencies as a shipped change, and Renovate stops auto-merging them (chosen).
+2. Renovate writes the fragment through a post-upgrade task (`changie new`) and keeps auto-merging.
+3. The release train cuts a release whenever the bundles changed since the last tag, with or without fragments.
+
+## Decision outcome
+
+Chosen option 1. `scripts/changelog_gate.py` compares the `dependencies` object of `package.json` at the merge base and at the head of the pull request. A difference needs a fragment or the `no-changelog-fragment` label, as a change under `src/` does. `scripts/check_versions.py` fails any dependency that is not an exact version, because a range lets the lockfile move shipped code while `package.json` stays the same. Renovate puts runtime dependencies in their own `runtime dependencies` group with auto-merge off. The review adds a fragment in words a user understands, or labels the pull request when users see no change; that update then ships with the next release.
+
+Renovate still turns on auto-merge for a security fix (`vulnerabilityAlerts`). The gate is a required check, so that pull request waits for its fragment and merges once the review pushes one.
+
+### Consequences
+
+- Good: a valibot update reaches users in the next nightly batch, with a note.
+- Good: every other update keeps merging on green CI.
+- Bad: each valibot update waits for a person.
+- Bad: Renovate stops rebasing a branch once a fragment commit lands on it.
+- Bad: the gate reads `package.json` only. It covers valibot because valibot has no dependencies of its own; a runtime dependency that brings some would need the lockfile compared as well.
+- Bad: build tools such as esbuild stay dev dependencies that auto-merge, and an update to one can change the bundle output with no fragment. It reaches users with the next release.
+
+## Pros and cons of the options
+
+### 1. The gate covers runtime dependencies (chosen)
+
+- Good: one rule for everything that ships, in the gate that already runs on every pull request.
+- Good: a person decides what the note says and whether the update matters to users.
+- Bad: a manual step per update.
+
+### 2. Renovate writes the fragment
+
+- Good: no manual step.
+- Bad: every update becomes a release whose note reads like "Update valibot to 1.5.1", which tells a user nothing.
+- Bad: `changie new` joins the commands `scripts/renovate.sh` allows, and runtime code still merges unreviewed.
+
+### 3. Release on any bundle change
+
+- Good: nothing waits on a person.
+- Bad: a release without fragments has empty notes on the release page and on AMO.
+- Bad: the train would need to build and compare bundles, which it never does today.
