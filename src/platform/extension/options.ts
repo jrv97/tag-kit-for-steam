@@ -1,5 +1,4 @@
 import * as v from "valibot";
-import { type RestoreReport, RestoreReportSchema } from "../../core/backup/backup";
 import { readSettingsI18n } from "../../core/i18n/settings-i18n";
 import type { BareMessageKey, I18n } from "../../core/i18n/t";
 import { createIgnoreLists } from "../../core/ignored";
@@ -7,6 +6,7 @@ import { createLogger } from "../../core/log";
 import type { KeyValueStore } from "../../core/ports";
 import { parseSettings } from "../../core/settings/settings";
 import { UI_STATE_KEY } from "../../core/storage-keys";
+import { type RestoreReport, RestoreReportSchema } from "../../core/ui/backup-card";
 import { checkRelease } from "../../core/ui/release-notice";
 import { mountSettingsForm, type SettingsContext } from "../../core/ui/settings-form";
 import { parseTabHash, tabHash, type TabId } from "../../core/ui/tab-id";
@@ -111,7 +111,7 @@ async function main(): Promise<void> {
 
   const initialTab = page ? parseTabHash(location.hash) : undefined;
   // A restore that changes the language reloads the page; its report rides in the history entry.
-  const kept = v.safeParse(RestoreReportSchema, history.state);
+  const carried = v.safeParse(RestoreReportSchema, history.state);
   history.replaceState(null, "");
   let restoring: RestoreReport | undefined;
   const optionsUrl = extensionUrl(OPTIONS_PAGE);
@@ -135,7 +135,7 @@ async function main(): Promise<void> {
         backup: {
           files: createFileTransfer(document.body),
           clock,
-          ...(kept.success ? { restored: kept.output } : {}),
+          ...(carried.success ? { restored: carried.output } : {}),
           onRestoring: (report) => {
             restoring = report;
           },

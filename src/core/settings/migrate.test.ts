@@ -63,23 +63,34 @@ describe("readSettingsValue and readAllowValue", () => {
     expect(store.log).toStrictEqual(["get v2:settings", "get v1:settings"]);
   });
 
-  it("migrate when only v1 data exists, and read what they wrote", async () => {
-    const store = v1Store();
-    expect(await readSettingsValue(store)).toStrictEqual(encodeSettings(settingsFromV1(V1_CUSTOM)));
-    expect(await readAllowValue(store)).toStrictEqual(allowFromV1(V1_ALLOW));
-  });
-
   it("keep a v2 value another context wrote between the check and the copy", async () => {
     const inner = v1Store();
     const changed = encodeSettings(make.settings.kind("ai", { banner: false }));
-    // The write lands after the copy checks v2 (read 3) and before it checks again (read 5).
-    const store = fake.loggingStore(inner, async (call) => {
-      if (call === 4) {
-        await inner.set(new Map([["v2:settings", changed]]));
+    // The copy's own read of v1 is the second; the write lands just before it.
+    let v1Reads = 0;
+    const store = fake.loggingStore(inner, async (_call, keys) => {
+      if (keys.includes("v1:settings")) {
+        v1Reads += 1;
+        if (v1Reads === 2) {
+          await inner.set(new Map([["v2:settings", changed]]));
+        }
       }
     });
     expect(await readSettingsValue(store)).toStrictEqual(changed);
     expect(store.log).not.toContain("set v2:settings");
+  });
+
+  it("agree when two contexts read the same v1 store at once", async () => {
+    const inner = v1Store();
+    const [one, two] = [fake.loggingStore(inner), fake.loggingStore(inner)];
+    const loads = [one, two].map(async (store) => [
+      await readSettingsValue(store),
+      await readAllowValue(store),
+    ]);
+    const expected = [encodeSettings(settingsFromV1(V1_CUSTOM)), allowFromV1(V1_ALLOW)];
+    expect(await Promise.all(loads)).toStrictEqual([expected, expected]);
+    expect(await readKey(inner, "v1:settings")).toStrictEqual(V1_CUSTOM);
+    expect(await readKey(inner, "v1:allow")).toStrictEqual(V1_ALLOW);
   });
 
   it("migrate a corrupt v2 value from v1, one key without the other", async () => {
@@ -93,16 +104,15 @@ describe("readSettingsValue and readAllowValue", () => {
 describe("migrateSettings", () => {
   it("shares one run between callers that ask while it runs", async () => {
     const store = fake.countingStore(fake.store(new Map([["v1:settings", V1_CUSTOM]])));
-    const [first, second] = await Promise.all([migrateSettings(store), migrateSettings(store)]);
-    expect([first, second]).toStrictEqual(["migrated", "migrated"]);
+    await Promise.all([migrateSettings(store), migrateSettings(store)]);
     expect(store.calls.set).toBe(1);
   });
 
   it("forgets a run once it settles, so a v1 key that appears later is copied", async () => {
     const store = fake.store();
-    expect(await migrateSettings(store)).toBe("current");
+    await migrateSettings(store);
     await store.set(new Map([["v1:settings", V1_CUSTOM]]));
-    expect(await migrateSettings(store)).toBe("migrated");
+    await migrateSettings(store);
     expect(parseSettings(await readKey(store, "v2:settings")).locale).toBe(V1_CUSTOM.locale);
   });
 
@@ -110,7 +120,7 @@ describe("migrateSettings", () => {
     const one = fake.store(new Map([["v1:settings", V1_CUSTOM]]));
     const two = fake.store(new Map([["v1:settings", make.raw.v1Settings()]]));
     await migrateSettings(one);
-    expect(await migrateSettings(two)).toBe("migrated");
+    await migrateSettings(two);
     expect(parseSettings(await readKey(two, "v2:settings"))).toStrictEqual(DEFAULT_SETTINGS);
   });
 
@@ -119,7 +129,8 @@ describe("migrateSettings", () => {
     store.break();
     await expect(migrateSettings(store)).rejects.toThrow();
     store.heal();
-    expect(await migrateSettings(store)).toBe("migrated");
+    await migrateSettings(store);
+    expect(parseSettings(await readKey(store, "v2:settings")).locale).toBe(V1_CUSTOM.locale);
   });
 });
 

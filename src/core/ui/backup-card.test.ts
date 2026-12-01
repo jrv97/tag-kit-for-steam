@@ -3,15 +3,15 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { nextTask } from "../../../tests/helpers/tasks";
-import type { RestoreReport } from "../backup/backup";
 import { BACKUP_VERSION, encodeBackup, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
 import type { BareMessageKey } from "../i18n/t";
 import { createIgnoreLists } from "../ignored";
 import type { PickedFile } from "../ports";
 import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
 import { createSettingsSource } from "../settings/settings-source";
+import type { BackupCardDeps, RestoreReport } from "./backup-card";
 import { FIELD_ERROR } from "./element";
-import { mountSettingsForm, type SettingsFormDeps } from "./settings-form";
+import { mountSettingsForm } from "./settings-form";
 import { createUiState } from "./ui-state";
 
 const i18n = englishI18n();
@@ -24,7 +24,15 @@ type Games = NonNullable<Parameters<typeof make.allow.games>[0]>;
 const game = () => [make.appId(), make.text.name(), make.time()] as const;
 
 /** The page's side of a restore report that it keeps across a reload. */
-type KeptReport = Pick<NonNullable<SettingsFormDeps["backup"]>, "restored" | "onRestoring">;
+type KeptReport = Pick<BackupCardDeps, "restored" | "onRestoring">;
+
+/** The card's line after a restore that skipped some entries of the file. */
+function restoredLine({ added, skipped }: RestoreReport): string {
+  return [
+    i18n.plural("notice_backup_restored", added),
+    i18n.plural("notice_backup_skipped", skipped),
+  ].join(" ");
+}
 
 /** The full page form over one store, with a fake file transfer and these games ignored. */
 async function setup(games: Games = {}, kept: KeptReport = {}) {
@@ -217,46 +225,36 @@ describe("confirming a restore", () => {
     expect(card()?.querySelector(".tks-confirm-list")?.textContent).toContain(skipped);
     await click("options_backup_confirm");
     expect(shown(".tks-card-status")).toBe(
-      [
-        i18n.plural("notice_backup_restored", 0),
-        i18n.plural("notice_backup_skipped", broken.length),
-      ].join(" "),
+      restoredLine(make.backup.report({ added: 0, skipped: broken.length })),
     );
   });
 
   it("holds its report for the page while the restored settings land", async () => {
-    let holding: RestoreReport | undefined;
-    const atSettings: (RestoreReport | undefined)[] = [];
-    const { settings, pick, click } = await setup({}, {
-      onRestoring: (report) => {
-        holding = report;
-      },
-    });
+    const onRestoring = fake.listener();
+    const heard = fake.listener();
+    const { settings, pick, click } = await setup({}, { onRestoring });
     settings.subscribe(() => {
-      atSettings.push(holding);
+      heard(onRestoring.mock.lastCall?.[0]);
     });
     await pick(backupFile({ all: [game()] }));
     await click("options_backup_confirm");
-    expect(atSettings).toStrictEqual([make.backup.report({ added: 1, skipped: 0 })]);
-    expect(holding).toBeUndefined();
+    expect(heard.mock.calls).toStrictEqual([[make.backup.report({ added: 1, skipped: 0 })]]);
+    expect(onRestoring).toHaveBeenLastCalledWith(undefined);
   });
 
   it("shows the report the page kept across its reload", async () => {
     const report = make.backup.report();
     const { shown } = await setup({}, { restored: report });
-    expect(shown(".tks-card-status")).toBe(
-      [
-        i18n.plural("notice_backup_restored", report.added),
-        i18n.plural("notice_backup_skipped", report.skipped),
-      ].join(" "),
-    );
+    expect(shown(".tks-card-status")).toBe(restoredLine(report));
   });
 
   it("keeps the check open with the restore error when the write fails", async () => {
-    const { store, pick, click, shown } = await setup();
+    const onRestoring = fake.listener();
+    const { store, pick, click, shown } = await setup({}, { onRestoring });
     await pick(backupFile());
     store.break();
     await click("options_backup_confirm");
+    expect(onRestoring).toHaveBeenLastCalledWith(undefined);
     expect(shown(`.${FIELD_ERROR}`)).toBe(i18n.t("error_backup_restore"));
     expect(shown(".tks-confirm-title")).toBeDefined();
   });

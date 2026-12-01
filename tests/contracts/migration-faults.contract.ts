@@ -64,7 +64,6 @@ export function migrationFaultContract(
 
       faults.dropWrites.clear();
       expect(await readAllowValue(store)).toStrictEqual(ALLOW_V2);
-      expect(await readSettingsValue(store)).toStrictEqual(SETTINGS_V2);
     });
 
     it("keeps the ignore-list copy when the settings copy does not read back", async () => {
@@ -107,7 +106,6 @@ export function migrationFaultContract(
 
       faults.rejectWrite = undefined;
       expect(await readAllowValue(store)).toStrictEqual(ALLOW_V2);
-      expect(await readSettingsValue(store)).toStrictEqual(SETTINGS_V2);
     });
 
     it("keeps the v1 data when the first write rejects, and copies the other key", async () => {

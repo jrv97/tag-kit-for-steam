@@ -1,9 +1,5 @@
-import {
-  type BackupDeps,
-  createBackupFile,
-  restoreBackup,
-  type RestoreReport,
-} from "../backup/backup";
+import * as v from "valibot";
+import { type BackupDeps, createBackupFile, restoreBackup } from "../backup/backup";
 import { type BackupReading, countEntries, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
 import { CREATOR_ROLES, type CreatorRole } from "../creator";
 import type { BareMessageKey } from "../i18n/t";
@@ -19,6 +15,13 @@ import {
   createConfirmBox,
 } from "./card-parts";
 import type { LucideName } from "./lucide";
+
+const CountSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
+
+/** The card's report of a restore: entries new on this browser, and entries the file skipped. */
+export const RestoreReportSchema = v.object({ added: CountSchema, skipped: CountSchema });
+
+export type RestoreReport = v.InferOutput<typeof RestoreReportSchema>;
 
 /** What the Backup card needs beyond the stored settings and lists. */
 export interface BackupCardDeps extends BackupDeps {

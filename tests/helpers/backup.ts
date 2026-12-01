@@ -1,9 +1,9 @@
-import type { RestoreReport } from "../../src/core/backup/backup";
 import { BACKUP_FORMAT, BACKUP_VERSION, type BackupContents } from "../../src/core/backup/format";
 import type { CreatorKey } from "../../src/core/creator";
 import type { PickedFile } from "../../src/core/ports";
 import { type AllowEntries, type AllowScope, perScope } from "../../src/core/settings/allow-data";
 import { DEFAULT_SETTINGS } from "../../src/core/settings/settings";
+import type { RestoreReport } from "../../src/core/ui/backup-card";
 import sampleConfig from "../fixtures/backup/sample-config.json?raw";
 import { appId } from "./app-ids";
 import { keyOf } from "./creators";

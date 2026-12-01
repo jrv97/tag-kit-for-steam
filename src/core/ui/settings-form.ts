@@ -582,18 +582,14 @@ export async function mountSettingsForm(
     );
     badgeHelp.set(kind.id, badge.help);
     const filter = filterField(kind);
-    const color = deps.layout === "tabs" ? colorField(kind) : undefined;
+    const color = colorField(kind);
     const facetList: readonly FacetDefinition<FacetId>[] = kind.facets ?? [];
     const facets = facetList.length === 0 ? undefined : facetsField(kind, facetList);
     const options = element("fieldset", "tks-kind-options");
     if (facets !== undefined) {
       options.append(facets.row);
     }
-    options.append(badge.row, banner.row, ...chipFields.rows(kind));
-    if (color !== undefined) {
-      options.append(color.row);
-    }
-    options.append(filter.row);
+    options.append(badge.row, banner.row, ...chipFields.rows(kind), color.row, filter.row);
     section.append(enabled.row, options);
     controls.set(kind.id, {
       options,
@@ -606,7 +602,7 @@ export async function mountSettingsForm(
       radios: filter.radios,
       filterHelp: filter.help,
       facets: facets?.boxes ?? new Map(),
-      color: color?.controls,
+      color: color.controls,
     });
     return section;
   }
@@ -705,6 +701,9 @@ export async function mountSettingsForm(
     });
   const scopes = new Map<AllowScope, ScopeCard>();
   const live = liveRegion(doc, "div");
+  // A card that reports while the form mounts speaks once the live region is in the page
+  let mounted = false;
+  let unsaid: string | undefined;
   // The popup's rows follow the same order as the tabs
   const rows = element("div", "tks-kind-rows");
   const rowOf = new Map<KindId, HTMLElement>();
@@ -770,11 +769,9 @@ export async function mountSettingsForm(
     languageCard.append(languageField);
     general.append(languageCard);
 
-    if (deps.layout === "tabs") {
-      const colors = card(i18n.t("options_color_label"), "colors");
-      colors.append(colorHelp);
-      general.append(colors);
-    }
+    const colors = card(i18n.t("options_color_label"), "colors");
+    colors.append(colorHelp);
+    general.append(colors);
 
     const allIgnored = scopeCard(ALLOW_ALL, "options_allow_all_title");
     scopes.set(ALLOW_ALL, allIgnored);
@@ -801,7 +798,11 @@ export async function mountSettingsForm(
 
     // Backup, Lookup results and Reset: cards of buttons, which the root's click listener serves
     const say = (text: string): void => {
-      announce(doc, live, text);
+      if (mounted) {
+        announce(doc, live, text);
+      } else {
+        unsaid = text;
+      }
     };
     const { backup, store } = deps;
     const cards: readonly ActionCard[] = [
@@ -878,6 +879,10 @@ export async function mountSettingsForm(
   // The feedback bar goes with the tabs, on the page and in the dialog; the popup has none
   const feedback = built === undefined ? [] : [createFeedbackFooter(doc, i18n)];
   root.replaceChildren(...top, loadError, built?.frame ?? rows, footer, ...feedback, live);
+  mounted = true;
+  if (unsaid !== undefined) {
+    announce(doc, live, unsaid);
+  }
   // The links to the settings work from the first frame; other events wait for the reads.
   let ready = false;
   const events = ["change", "input", "click", "keydown", "pointerdown"] as const;

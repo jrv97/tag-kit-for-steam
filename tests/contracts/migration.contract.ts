@@ -11,6 +11,7 @@ import {
 import { DEFAULT_SETTINGS, encodeSettings, parseSettings } from "../../src/core/settings/settings";
 import { CACHE_SCHEMA, META_KEY, verdictKey } from "../../src/core/storage-keys";
 import { make } from "../helpers/factory";
+import { fake } from "../helpers/fakes";
 import { readKey } from "../helpers/store-read";
 
 // What the version that stored layout v1 wrote: one flat settings object, and one object from app
@@ -167,9 +168,9 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
       const store = harness();
       await seed(store, { "v1:settings": V1_CUSTOM, "v1:allow": V1_ALLOW });
       const first = await load(store);
-      expect(await load(store)).toStrictEqual(first);
-      expect(await readKey(store, "v2:settings")).toStrictEqual(first.settings);
-      expect(await readKey(store, "v2:allow")).toStrictEqual(first.allow);
+      const again = fake.loggingStore(store);
+      expect(await load(again)).toStrictEqual(first);
+      expect(again.log.filter((line) => line.startsWith("set"))).toStrictEqual([]);
     });
 
     it("keeps v2 data a person changed, and leaves the v1 keys as they are", async () => {

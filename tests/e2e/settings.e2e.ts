@@ -15,6 +15,7 @@ it.each(ENGINES)("%s: a restore that changes the language keeps its report", asy
     const page = await browser.open(`options.html${tabHash("general")}`);
     await page.locator('button[data-tks-backup="pick"]').click();
     const input = await page.waitForSelector("input[type=file]");
+    expect(input).not.toBeNull();
     // Gecko's driver cannot set files on an extension page, so the page picks one itself
     await input?.evaluate((node, text) => {
       const picked = new DataTransfer();

@@ -38,8 +38,10 @@ describe("toAllowScope", () => {
   });
 });
 
-describe("decodeScope over game keys", () => {
-  it("reads an object from app ID to name and date", () => {
+describe("decodeScope", () => {
+  const tagged = (text: string) => (text.startsWith("t:") ? text.slice(2) : undefined);
+
+  it("reads an object from app ID to name and date over game keys", () => {
     const id = make.appId();
     const entry = make.raw.allowEntry();
     expect(decodeScope({ [String(id)]: entry }, parseGameKey)).toStrictEqual(
@@ -50,10 +52,6 @@ describe("decodeScope over game keys", () => {
   it.each([undefined, ...make.raw.junk()])("reads %j as no games", (stored) => {
     expect(decodeScope(stored, parseGameKey)).toStrictEqual(new Map());
   });
-});
-
-describe("decodeScope", () => {
-  const tagged = (text: string) => (text.startsWith("t:") ? text.slice(2) : undefined);
 
   it("keeps the entries whose key the parser reads, under the key it returns", () => {
     const entry = make.raw.allowEntry();
