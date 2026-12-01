@@ -160,8 +160,11 @@ export function startAppPage(
     },
   }, { card: deps.card });
 
+  // An ignore or a restore can land after stop(), which took the banner off for good
   function render(): void {
-    ui.render(view());
+    if (!stopped) {
+      ui.render(view());
+    }
   }
 
   function disagree(kind: KindId, page: KindVerdict, data: KindVerdict): void {

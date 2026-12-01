@@ -162,6 +162,21 @@ describe("start on an English app page", () => {
     await expect.poll(() => document.body.querySelectorAll(TKS_NODE).length).toBe(0);
   });
 
+  it("draws no banner again for an ignore that lands after the switch turned off", async () => {
+    const reads = fake.readHold();
+    const { settings } = await startOnAiPage({
+      store: fake.loggingStore(fake.store(), reads.before),
+    });
+    const reached = reads.hold(ALLOW_KEY);
+    control("#tks-banner-option-tag-ai")?.click();
+    await reached;
+    await settings.patch({ enabled: false });
+    await expect.poll(banner).toBeNull();
+    reads.release();
+    await frames();
+    expect(banner()).toBeNull();
+  });
+
   it.each<[string, Route]>([
     ["has no item for it", make.item.route([])],
     ["cannot answer", [GETITEMS_URL, "network-error"]],
