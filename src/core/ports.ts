@@ -34,6 +34,8 @@ interface HttpFailure {
 /** The request was not sent: a breaker is open or the page view's request budget is spent. */
 export interface HttpWithheld {
   readonly kind: "withheld";
+  /** What held it back. The budget stays spent for the page view; a breaker closes again. */
+  readonly by: "breaker" | "budget";
 }
 
 export type HttpResult = HttpResponse | HttpFailure | HttpWithheld;

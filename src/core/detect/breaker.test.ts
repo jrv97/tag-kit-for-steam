@@ -8,12 +8,14 @@ import type { JsonValue } from "../json";
 import type { HttpResult } from "../ports";
 import {
   API_BREAKER_KEY,
+  type Breaker,
   type BreakerOptions,
   createBreaker,
   DEFAULT_BACKOFF,
   HTML_BREAKER_KEY,
   tripsBreaker,
 } from "./breaker";
+import { WITHHELD } from "./throttle";
 
 const T0 = make.time();
 const URL = make.text.url();
@@ -51,7 +53,7 @@ describe("tripsBreaker", () => {
     ["a 200", result({ status: 200 }), false],
     ["a 400", result({ status: 400 }), false],
     ["a 404", result({ status: 404 }), false],
-    ["a withheld request", { kind: "withheld" }, false],
+    ["a withheld request", WITHHELD, false],
   ])("%s trips: %s", (_name, answer, trips) => {
     expect(tripsBreaker(answer)).toBe(trips);
   });
@@ -173,12 +175,15 @@ describe("createBreaker", () => {
     expect(sink.error).toHaveBeenCalledTimes(2 * perStreak);
   });
 
-  it("never shortens a pause when it trips again", async () => {
+  it.each<readonly [string, (first: Breaker, options: BreakerOptions) => Breaker]>([
+    ["the same tab", (first) => first],
+    ["another tab", (_, options) => createBreaker(options)],
+  ])("never shortens a pause when %s trips again", async (_, second) => {
     const jitter = [0.999_99, 0];
-    const { breaker, clock, store } = setup({ random: () => jitter.shift() ?? 0 });
+    const { breaker, clock, store, options } = setup({ random: () => jitter.shift() ?? 0 });
     await breaker.record(result({ status: 429 }));
     clock.advance(1_000);
-    await breaker.record(result({ status: 429 }));
+    await second(breaker, options).record(result({ status: 429 }));
     expect(await store.get([API_BREAKER_KEY])).toStrictEqual(
       new Map([[API_BREAKER_KEY, { until: T0 + baseMs + jitterMs - 1 }]]),
     );

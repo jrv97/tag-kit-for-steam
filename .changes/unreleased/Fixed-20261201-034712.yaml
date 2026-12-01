@@ -1,0 +1,3 @@
+kind: Fixed
+body: Games past the limit of 10 app pages per page view no longer wait for two retry rounds that each asked Steam again; they show as unknown at once and are looked up on the next page view. A tab that trips the pause no longer shortens a longer pause another tab set.
+time: 2026-12-01T03:47:12.0000000+01:00

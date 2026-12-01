@@ -88,6 +88,7 @@ describe("isStoredReason", () => {
     ["unrequested", true],
     ["error", false],
     ["rate-limited", false],
+    ["over-budget", false],
   ])("%s: %s", (reason, stored) => {
     expect(isStoredReason(reason)).toBe(stored);
   });
@@ -97,6 +98,7 @@ describe("isFailed", () => {
   it.each<readonly [string, Verdict, boolean]>([
     ["unknown error", make.verdict.unknown("error"), true],
     ["unknown rate-limited", make.verdict.unknown("rate-limited"), true],
+    ["unknown over-budget", make.verdict.unknown("over-budget"), true],
     ["unknown malformed", make.verdict.unknown("malformed"), true],
     ["unknown gated", make.verdict.unknown("gated"), false],
     ["unknown missing", make.verdict.unknown("missing"), false],
@@ -125,6 +127,7 @@ describe("isTransient", () => {
     [
       ["unknown error", true, make.verdicts.uniform("error")],
       ["unknown rate-limited", true, make.verdicts.uniform("rate-limited")],
+      ["unknown over-budget", false, make.verdicts.uniform("over-budget")],
       ["error and rate-limited mixed", true, {
         ...UNKNOWN_KINDS.error,
         ai: make.verdict.unknown("rate-limited"),

@@ -1,5 +1,5 @@
 import type { Fetch } from "../../src/core/http";
-import type { Clock, Http, HttpResult } from "../../src/core/ports";
+import type { Clock, Http, HttpResult, HttpWithheld } from "../../src/core/ports";
 
 /** What a fake server answers to one request. */
 export type Reply =
@@ -156,14 +156,14 @@ export interface WithheldHttp extends Http {
   readonly calls: readonly string[];
 }
 
-/** An `Http` that withholds every request, like a throttle behind an open breaker. */
-export function withheldHttp(): WithheldHttp {
+/** An `Http` that withholds every request, as an open breaker or a spent budget does. */
+export function withheldHttp(by: HttpWithheld["by"] = "breaker"): WithheldHttp {
   const calls: string[] = [];
   return {
     calls,
     get(url) {
       calls.push(url);
-      return Promise.resolve({ kind: "withheld" });
+      return Promise.resolve({ kind: "withheld", by });
     },
   };
 }

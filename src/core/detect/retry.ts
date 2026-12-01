@@ -1,6 +1,6 @@
 import { isTransient } from "../cache/ttl";
 import type { KindVerdicts } from "../kinds/verdicts";
-import { DEFAULT_BACKOFF } from "./breaker";
+import { LONGEST_PAUSE_MS } from "./breaker";
 
 /** How many times one item is asked again after a transient answer. */
 export const MAX_RETRIES = 2;
@@ -10,7 +10,7 @@ const RETRY_MARGIN_MS = 1000;
  * The wait before a retry round: past the longest breaker pause, so the breaker has closed and the
  * page memory entry of the transient answer (`TRANSIENT_TTL_MS`) has expired.
  */
-export const RETRY_DELAY_MS = DEFAULT_BACKOFF.baseMs + DEFAULT_BACKOFF.jitterMs + RETRY_MARGIN_MS;
+export const RETRY_DELAY_MS = LONGEST_PAUSE_MS + RETRY_MARGIN_MS;
 
 /** Runs a callback after a delay and returns its cancel. */
 export type Delay = (callback: () => void, ms: number) => () => void;

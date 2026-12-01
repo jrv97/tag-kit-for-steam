@@ -18,16 +18,24 @@ export const UNKNOWN_TTL_MS = 6 * HOUR_MS;
 export const TRANSIENT_TTL_MS = 60_000;
 
 /**
- * The unknown reasons that are written to storage. `error` and `rate-limited` say nothing about
- * the app, so they live in page memory only.
+ * The unknown reasons that are written to storage. `error`, `rate-limited` and `over-budget` say
+ * nothing about the app, so they live in page memory only.
  */
 export const STORED_REASONS = ["gated", "missing", "malformed", "unrequested"] as const;
 
 export type StoredReason = (typeof STORED_REASONS)[number];
 
+const STORED: ReadonlySet<UnknownReason> = new Set(STORED_REASONS);
+
 export function isStoredReason(reason: UnknownReason): reason is StoredReason {
-  return reason !== "error" && reason !== "rate-limited";
+  return STORED.has(reason);
 }
+
+/**
+ * The unknown reasons a retry round in this page view may answer. A spent budget of app pages
+ * stays spent until the next page view.
+ */
+const TRANSIENT: ReadonlySet<UnknownReason> = new Set(["error", "rate-limited"]);
 
 function isUnrequested(verdict: Verdict): boolean {
   return verdict.state === "unknown" && verdict.reason === "unrequested";
@@ -42,7 +50,7 @@ export function isTransient(verdicts: KindVerdicts): boolean {
   let transient = false;
   for (const kind of KINDS) {
     const verdict = verdicts[kind.id];
-    if (verdict.state === "unknown" && !isStoredReason(verdict.reason)) {
+    if (verdict.state === "unknown" && TRANSIENT.has(verdict.reason)) {
       transient = true;
     } else if (verdict.state !== "disclosed" && !isUnrequested(verdict)) {
       return false;
@@ -53,12 +61,13 @@ export function isTransient(verdicts: KindVerdicts): boolean {
 
 /**
  * The unknown reasons of a lookup that failed: the request or its answer broke (`error`,
- * `malformed`) or a breaker held it back. `gated`, `missing` and `unrequested` are answers Steam
- * gave.
+ * `malformed`), or a breaker or the page's budget held it back. `gated`, `missing` and
+ * `unrequested` are answers Steam gave.
  */
 const FAILED_REASONS = [
   "error",
   "rate-limited",
+  "over-budget",
   "malformed",
 ] as const satisfies readonly UnknownReason[];
 
