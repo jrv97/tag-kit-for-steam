@@ -1234,7 +1234,7 @@
     "description": "Line of the Apply sample check: what happens to each tag's settings."
   },
   "options_sample_apply_words": {
-    "message": "Los colores de los marcadores toman los del ejemplo, y los textos se borran.",
+    "message": "Los colores de los marcadores toman los del ejemplo, y se borran tus textos de las etiquetas.",
     "description": "Line of the Apply sample check: the sample's colors replace the person's, and their own chip texts are removed."
   },
   "options_sample_apply_order": {
@@ -1247,18 +1247,18 @@
   },
   "options_sample_undo": {
     "message": "Deshacer",
-    "description": "Button beside the Sample settings card's status line after an apply: puts the settings from before it back. It lasts while the page stays open."
+    "description": "Button below the Sample settings card's status line after an apply: puts the settings from before it back. It lasts while the page stays open and nothing else changes the tag settings."
   },
   "notice_sample_downloaded": {
-    "message": "Ejemplo descargado.",
+    "message": "Configuración de ejemplo descargada.",
     "description": "Status line and screen reader announcement after the sample file was handed to the browser's download."
   },
   "notice_sample_applied": {
     "message": "Configuración de ejemplo aplicada. Deshacer recupera tu configuración anterior.",
-    "description": "Status line and screen reader announcement after the sample was applied. Undo is the button beside it (options_sample_undo)."
+    "description": "Status line and screen reader announcement after the sample was applied. Undo is the button below it (options_sample_undo)."
   },
   "notice_sample_undone": {
-    "message": "Tu configuración anterior volvió.",
+    "message": "Se recuperó tu configuración anterior.",
     "description": "Status line and screen reader announcement after Undo put the settings from before the apply back."
   },
   "error_sample_apply": {
@@ -1297,7 +1297,7 @@
   },
   "options_backup_summary_list": {
     "message": "$list$: $number$",
-    "description": "One line of a check in the General tab: a list and how many entries it holds. The Backup check counts the entries in a picked file, and the Stop ignoring everything check those stored now. $list$ is a settings card title such as \"Developers you ignored\", $number$ a number.",
+    "description": "One line of a check in the Backups or Data tab: a list and how many entries it holds. The Backup check counts the entries in a picked file, and the Stop ignoring everything check those stored now. $list$ is a settings card title such as \"Developers you ignored\", $number$ a number.",
     "placeholders": {
       "list": {
         "content": "$1",
@@ -1339,7 +1339,7 @@
   },
   "options_backup_cancel": {
     "message": "Cancelar",
-    "description": "Button of a check in the General tab (Backup restore, Reset all settings, Stop ignoring everything): closes it and changes nothing."
+    "description": "Button of a check (Backup restore, Apply sample, Reset all settings, Stop ignoring everything): closes it and changes nothing."
   },
   "notice_backup_downloaded": {
     "message": "Copia descargada.",
@@ -1425,7 +1425,7 @@
   },
   "options_section_lookups": {
     "message": "Resultados de las consultas",
-    "description": "Card title in the General settings tab. The card is about what Steam said about each game, which the extension keeps on this device."
+    "description": "Card title in the Data settings tab. The card is about what Steam said about each game, which the extension keeps on this device."
   },
   "options_lookups_help": {
     "message": "Lo que Steam dice de cada juego se guarda en este dispositivo hasta $days$ días, o $hours$ horas cuando Steam no dio respuesta. Después, las páginas de la tienda lo vuelven a consultar.",
@@ -1531,7 +1531,7 @@
   },
   "options_section_reset": {
     "message": "Restablecer",
-    "description": "Card title in the General settings tab, for the actions that undo the person's settings or ignore lists."
+    "description": "Card title in the Data settings tab, for the actions that undo the person's settings or ignore lists."
   },
   "options_reset_help": {
     "message": "No se pueden deshacer. Descarga antes una copia si quizá quieras recuperar tu configuración o tus listas.",
