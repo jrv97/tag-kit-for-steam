@@ -162,6 +162,20 @@ describe("the power switch", () => {
     expect(onPage()).toStrictEqual(NOTHING);
   });
 
+  it("follows a change that lands while it reads the settings", async () => {
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const events = fake.remoteSettings();
+    const reached = reads.hold(SETTINGS_KEY);
+    const started = startOnSearch({ store, source: createSettingsSource(store, events.remote) });
+    await reached;
+    events.fire(encodeSettings(OFF));
+    reads.release();
+    const { http } = await started;
+    await frames();
+    expect([http.calls.length, onPage()]).toStrictEqual([0, NOTHING]);
+  });
+
   it("takes everything off the page when off, and draws again from the cache when on", async () => {
     const styles = fake.spy(adoptPageStyles);
     const tinted = make.settings.kind("ai", { filter: "dim", color: make.color() });

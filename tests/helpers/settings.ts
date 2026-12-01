@@ -14,7 +14,10 @@ import {
 } from "../../src/core/kinds/kind-settings";
 import { perKind } from "../../src/core/kinds/registry";
 import { applyPatch, type Settings, wholePatch } from "../../src/core/settings/settings";
-import type { StoredSettings } from "../../src/core/settings/settings-source";
+import type {
+  RemoteSettingsChanges,
+  StoredSettings,
+} from "../../src/core/settings/settings-source";
 import { applyKindSettings } from "../../src/core/ui/kind-attributes";
 
 /** The text as a person's chip text for a field; throws when nothing is left of it. */
@@ -136,6 +139,26 @@ export function applyFilters(modes: Partial<Record<KindId, ListFilter>>): void {
     document.documentElement,
     perKind((kind) => ({ ...kind.defaults, enabled: true, filter: modes[kind.id] ?? "off" })),
   );
+}
+
+/** A platform change event that the test can fire, and that counts its subscribers. */
+export function remoteSettings() {
+  const listeners = new Set<(value: unknown) => void>();
+  const remote: RemoteSettingsChanges = (listener) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return {
+    remote,
+    fire(value: unknown) {
+      for (const listener of listeners) {
+        listener(value);
+      }
+    },
+    subscribers: () => listeners.size,
+  };
 }
 
 /** Stores exactly these settings, telling the source's subscribers, as another tab's save does. */

@@ -26,6 +26,7 @@ import { memoryStore } from "./memory-store";
 import { prototypeJs } from "./prototype-js";
 import { consoleMocks, recordingLogger } from "./recording-logger";
 import { recordingRenderer } from "./recording-renderer";
+import { remoteSettings } from "./settings";
 import { listener, spy } from "./spies";
 import { noFaults } from "./storage-faults";
 import { useTimerClock } from "./timer-clock";
@@ -48,6 +49,8 @@ export const fake = {
   area: fakeArea,
   /** A `storage.local` area that injects `faults`. */
   faultyArea,
+  /** A settings change event from another tab that a test fires by hand. */
+  remoteSettings,
   /** A `storage.onChanged` for one storage area that a test fires by hand. */
   changes: fakeChanges,
   /** A load progress source that a test sends progress through. */

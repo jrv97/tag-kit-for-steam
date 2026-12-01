@@ -198,8 +198,16 @@ function addedSections(before: Settings, after: Settings): readonly Section[] {
  */
 export async function start(deps: AppDeps): Promise<App> {
   const { document: doc } = deps;
+  // Subscribed before the first read, so a change that lands during it is not lost
+  const early: unknown[] = [];
+  let hear = (value: unknown): void => {
+    early.push(value);
+  };
+  const unsubscribe: Unsubscribe = deps.settings.subscribe((value) => {
+    hear(value);
+  });
   const read = await readSettingsOrDefault(deps.settings);
-  let { settings } = read;
+  let settings = early.length === 0 ? read.settings : parseSettings(early.at(-1));
   const { browserLang } = deps;
   const pageLang = doc.documentElement.lang;
   const localeContext: LocaleContext = browserLang === undefined
@@ -256,7 +264,7 @@ export async function start(deps: AppDeps): Promise<App> {
       void follow();
     }
   }
-  const unsubscribe: Unsubscribe = deps.settings.subscribe(onSettings);
+  hear = onSettings;
 
   // A page back from the bfcache may have missed a settings change while it slept
   const view = doc.defaultView;
