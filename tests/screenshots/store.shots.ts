@@ -4,7 +4,9 @@ import { SHIPPED_CATALOGS } from "../../src/core/i18n/shipped";
 import { createI18n } from "../../src/core/i18n/t";
 import { toChipText } from "../../src/core/kinds/chip-text";
 import type { KindId } from "../../src/core/kinds/id";
+import { KIND_BY_ID } from "../../src/core/kinds/registry";
 import type { Settings, SettingsPatch } from "../../src/core/settings/settings";
+import { keyText } from "../../src/core/ui/kind-keys";
 import { GENERAL_TAB, tabHash } from "../../src/core/ui/tab-id";
 import { type ExtensionBrowser, launch } from "../e2e/browser";
 import {
@@ -89,7 +91,11 @@ const { queueWidget, calendarWidget } = locale;
 
 /** The chip text that shot's preview shows, as a person would type it into the fields. */
 const KIND_TAB_CHIP = {
-  chip: toChipText("chip", createI18n(SHIPPED_CATALOGS, locale.setting).t("kind_deck_key")),
+  chip: toChipText(
+    "chip",
+    keyText(createI18n(SHIPPED_CATALOGS, locale.setting), KIND_BY_ID[KIND_TAB]).label,
+  ),
+  // A person's own short text for the compact chip, which no catalog holds
   chipCompact: toChipText("chipCompact", "SD"),
 };
 let browser: ExtensionBrowser;
@@ -177,7 +183,7 @@ async function popupOver(): Promise<Page> {
 }
 
 beforeAll(async () => {
-  base = await sampleSettings();
+  base = sampleSettings();
   browser = await launch("chromium", { locale: locale.browser, profile: captureProfile() });
   await restoreSampleConfig(browser);
 }, 120_000);

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { encodeBackup } from "../../src/core/backup/format";
 import { releaseNotesUrl } from "../../src/core/feedback-links";
 import { RELEASE_KEY } from "../../src/core/storage-keys";
-import { tabHash } from "../../src/core/ui/tab-id";
+import { BACKUPS_TAB, tabHash } from "../../src/core/ui/tab-id";
 import { make } from "../helpers/factory";
 import { englishI18n, spanishI18n } from "../helpers/i18n";
 import { ENGINES, type ExtensionBrowser, launch, WAIT, withBrowser } from "./browser";
@@ -12,7 +12,7 @@ const i18n = englishI18n();
 it.each(ENGINES)("%s: a restore that changes the language keeps its report", async (engine) => {
   const contents = make.backup.contents({ settings: make.settings({ locale: "es" }) });
   await withBrowser(engine, async (browser) => {
-    const page = await browser.open(`options.html${tabHash("backups")}`);
+    const page = await browser.open(`options.html${tabHash(BACKUPS_TAB)}`);
     await page.locator('button[data-tks-backup="pick"]').click();
     const input = await page.waitForSelector("input[type=file]");
     expect(input).not.toBeNull();

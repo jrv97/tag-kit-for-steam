@@ -2,10 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
-import { mountForm } from "../../../tests/helpers/settings-form";
-import { nextTask } from "../../../tests/helpers/tasks";
+import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { CREATOR_ROLES } from "../creator";
-import type { BareMessageKey } from "../i18n/t";
 import { createIgnoreLists } from "../ignored";
 import { KIND_IDS } from "../kinds/id";
 import { perScope } from "../settings/allow-data";
@@ -16,7 +14,6 @@ import { DATA_TAB } from "./tab-id";
 
 const i18n = englishI18n();
 
-/** Lets every promise the last action started settle. */
 /** Every scope empty, as a list reads after Stop ignoring everything. */
 const NOTHING = perScope(() => new Map());
 
@@ -38,30 +35,9 @@ async function setup() {
     make.allow.games({ all: [make.allow.gameRow()], drm: [make.allow.gameRow()] }),
   );
   await lists.creators.developer.merge(make.allow.creators({ all: [make.allow.clanRow()] }));
-  const { root, form } = await mountForm({ settings, lists, store });
-  // The card sits in the Data tab, which a person opens to use it
-  form.selectTab(DATA_TAB);
-  const card = root.querySelector('[aria-labelledby$="-reset"]');
-  const button = (key: BareMessageKey): HTMLButtonElement => {
-    const found = [...(card?.querySelectorAll("button") ?? [])].find((each) =>
-      each.textContent === i18n.t(key)
-    );
-    if (found === undefined) {
-      throw new TypeError(key);
-    }
-    return found;
-  };
-  const click = async (key: BareMessageKey): Promise<void> => {
-    button(key).click();
-    await nextTask();
-  };
-  /** The texts of the card's nodes that `selector` matches and no hidden parent holds. */
-  const shown = (selector: string): readonly string[] =>
-    [...(card?.querySelectorAll(selector) ?? [])]
-      .filter((node) => node.closest("[hidden]") === null)
-      .map((node) => node.textContent);
+  const mounted = await mountForm({ settings, lists, store });
   const stored = async () => parseSettings(await settings.read());
-  return { root, store, lists, button, click, shown, stored };
+  return { ...openCard(mounted, DATA_TAB, "reset"), root: mounted.root, store, lists, stored };
 }
 
 afterEach(() => {

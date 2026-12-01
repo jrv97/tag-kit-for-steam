@@ -2,16 +2,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { nextTask } from "../../../tests/helpers/tasks";
 import { BACKUP_VERSION, encodeBackup, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
-import type { BareMessageKey } from "../i18n/t";
 import { createIgnoreLists } from "../ignored";
 import type { PickedFile } from "../ports";
 import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
 import { createSettingsSource } from "../settings/settings-source";
 import type { BackupCardDeps, RestoreReport } from "./backup-card";
 import { FIELD_ERROR } from "./element";
-import { mountSettingsForm } from "./settings-form";
 import { BACKUPS_TAB } from "./tab-id";
 import { createUiState } from "./ui-state";
 
@@ -43,48 +42,20 @@ async function setup(games: Games = {}, kept: KeptReport = {}) {
   const lists = createIgnoreLists(store, clock);
   await lists.games.merge(make.allow.games(games));
   const files = fake.fileTransfer();
-  const root = document.createElement("main");
-  document.body.append(root);
-  const form = await mountSettingsForm(root, {
-    i18n,
+  const mounted = await mountForm({
     settings,
     lists,
     uiState: createUiState(store),
-    context: "page",
-    layout: "tabs",
-    locales: ["en"],
     backup: { files, clock, ...kept },
   });
-  // The card sits in the Backups tab, which a person opens to use it
-  form.selectTab(BACKUPS_TAB);
-  /** The Backup card, which its title names. */
-  const card = (): Element | null => root.querySelector('[aria-labelledby$="-backup"]');
-  /** A button of the card; another card may carry the same word, such as Cancel. */
-  const button = (key: BareMessageKey): HTMLButtonElement => {
-    const found = [...(card()?.querySelectorAll("button") ?? [])].find((each) =>
-      each.textContent === i18n.t(key)
-    );
-    if (found === undefined) {
-      throw new TypeError(key);
-    }
-    return found;
-  };
-  /** The text of a node of the Backup card, or undefined while it or a parent is hidden. */
-  const shown = (selector: string): string | undefined => {
-    const node = card()?.querySelector(selector);
-    return node?.closest("[hidden]") === null ? node.textContent : undefined;
-  };
+  const card = openCard(mounted, BACKUPS_TAB, "backup");
   const pick = async (file: PickedFile): Promise<void> => {
-    button("options_backup_restore").click();
+    card.button("options_backup_restore").click();
     files.choose(file);
     await nextTask();
   };
-  const click = async (key: BareMessageKey): Promise<void> => {
-    button(key).click();
-    await nextTask();
-  };
   const stored = async () => parseSettings(await settings.read());
-  return { root, store, settings, files, lists, card, button, shown, pick, click, stored };
+  return { ...card, root: mounted.root, store, settings, files, lists, pick, stored };
 }
 
 type Card = Awaited<ReturnType<typeof setup>>;
@@ -102,17 +73,7 @@ afterEach(() => {
 
 describe("the Backup card", () => {
   it("is not in the form without a file transfer, as in the toolbar popup", async () => {
-    const root = document.createElement("main");
-    const store = fake.store();
-    await mountSettingsForm(root, {
-      i18n,
-      settings: createSettingsSource(store),
-      lists: createIgnoreLists(store, fake.clock(make.time())),
-      uiState: createUiState(store),
-      context: "popup",
-      layout: "list",
-      locales: ["en"],
-    });
+    const { root } = await mountForm({ context: "popup", layout: "list" });
     expect(root.textContent).not.toContain(i18n.t("options_section_backup"));
   });
 
@@ -123,7 +84,7 @@ describe("the Backup card", () => {
     expect(files.files.map((file) => readBackup(file.text))).toMatchObject([
       { kind: "backup", contents: { games: make.allow.games(games) } },
     ]);
-    expect(shown(".tks-card-status")).toBe(i18n.t("notice_backup_downloaded"));
+    expect(shown(".tks-card-status")).toStrictEqual([i18n.t("notice_backup_downloaded")]);
   });
 
   it.each<readonly [string, (card: Card) => void]>([
@@ -137,21 +98,21 @@ describe("the Backup card", () => {
     const card = await setup();
     fail(card);
     await card.click("options_backup_download");
-    expect(card.shown(`.${FIELD_ERROR}`)).toBe(i18n.t("error_backup_create"));
+    expect(card.shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t("error_backup_create")]);
   });
 });
 
 describe("picking a backup file", () => {
   it("shows the check with the date and counts, focused, and changes nothing yet", async () => {
-    const { card, pick, shown, stored } = await setup();
+    const { pick, shown, stored } = await setup();
     const games = { all: [game()], drm: [game()] };
     await pick(backupFile(games));
     const number = String(Object.values(games).flat().length);
     const date = new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(make.backup.time);
-    expect(shown(".tks-confirm-title")).toBe(
+    expect(shown(".tks-confirm-title")).toStrictEqual([
       i18n.t("options_backup_summary_title", { date }),
-    );
-    expect(card()?.querySelector(".tks-confirm-list li")?.textContent).toBe(
+    ]);
+    expect(shown(".tks-confirm-list li")[0]).toBe(
       i18n.t("options_backup_summary_list", { list: i18n.t("options_section_allow"), number }),
     );
     expect(document.activeElement?.className).toBe("tks-confirm-title");
@@ -183,8 +144,8 @@ describe("picking a backup file", () => {
   )("names a file that is %s, and opens no check", async (_case, file, key) => {
     const { pick, shown } = await setup();
     await pick(file);
-    expect(shown(`.${FIELD_ERROR}`)).toBe(i18n.t(key, { name }));
-    expect(shown(".tks-confirm-title")).toBeUndefined();
+    expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t(key, { name })]);
+    expect(shown(".tks-confirm-title")).toStrictEqual([]);
   });
 
   it("shows file text as text, never as markup", async () => {
@@ -202,7 +163,7 @@ describe("picking a backup file", () => {
     const { button, pick, click, shown, stored } = await setup();
     await pick(backupFile());
     await click("options_backup_cancel");
-    expect(shown(".tks-confirm-title")).toBeUndefined();
+    expect(shown(".tks-confirm-title")).toStrictEqual([]);
     expect(await stored()).toStrictEqual(DEFAULT_SETTINGS);
     expect(document.activeElement).toBe(button("options_backup_restore"));
   });
@@ -216,21 +177,21 @@ describe("confirming a restore", () => {
     await click("options_backup_confirm");
     expect(await stored()).toStrictEqual(HIDE_AI);
     expect(root.textContent).toContain(added[1]);
-    expect(shown(".tks-card-status")).toBe(i18n.plural("notice_backup_restored", 1));
+    expect(shown(".tks-card-status")).toStrictEqual([i18n.plural("notice_backup_restored", 1)]);
     expect(document.activeElement).toBe(button("options_backup_restore"));
   });
 
   it("counts the entries it left out, in the check and after", async () => {
-    const { card, pick, click, shown } = await setup();
+    const { pick, click, shown } = await setup();
     const broken = make.appIds(2).map((id) => [String(id), {}] as const);
     const all = Object.fromEntries(broken);
     await pick(make.backup.file(make.backup.text({ ignored: { games: { all } } })));
     const skipped = i18n.plural("options_backup_summary_skipped", broken.length);
-    expect(card()?.querySelector(".tks-confirm-list")?.textContent).toContain(skipped);
+    expect(shown(".tks-confirm-list li")).toContain(skipped);
     await click("options_backup_confirm");
-    expect(shown(".tks-card-status")).toBe(
+    expect(shown(".tks-card-status")).toStrictEqual([
       restoredLine(make.backup.report({ added: 0, skipped: broken.length })),
-    );
+    ]);
   });
 
   it("holds its report for the page while the restored settings land", async () => {
@@ -249,7 +210,7 @@ describe("confirming a restore", () => {
   it("shows the report the page kept across its reload", async () => {
     const report = make.backup.report();
     const { shown } = await setup({}, { restored: report });
-    expect(shown(".tks-card-status")).toBe(restoredLine(report));
+    expect(shown(".tks-card-status")).toStrictEqual([restoredLine(report)]);
   });
 
   it("keeps the check open with the restore error when the write fails", async () => {
@@ -259,7 +220,7 @@ describe("confirming a restore", () => {
     store.break();
     await click("options_backup_confirm");
     expect(onRestoring).toHaveBeenLastCalledWith(undefined);
-    expect(shown(`.${FIELD_ERROR}`)).toBe(i18n.t("error_backup_restore"));
-    expect(shown(".tks-confirm-title")).toBeDefined();
+    expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t("error_backup_restore")]);
+    expect(shown(".tks-confirm-title")).toHaveLength(1);
   });
 });

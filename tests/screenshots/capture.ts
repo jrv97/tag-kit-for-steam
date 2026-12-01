@@ -3,12 +3,12 @@
  * page, settings changes per shot, Steam pages in the capture locale, and PNG files at the size
  * both stores take.
  */
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ElementHandle, Page } from "puppeteer-core";
 import * as v from "valibot";
-import { readBackup } from "../../src/core/backup/format";
+import { readSample } from "../../src/core/backup/sample";
 import {
   applyPatch,
   encodeSettings,
@@ -18,6 +18,7 @@ import {
 import { SETTINGS_KEY } from "../../src/core/storage-keys";
 import { BACKUPS_TAB, tabHash } from "../../src/core/ui/tab-id";
 import type { ExtensionBrowser } from "../e2e/browser";
+import { found } from "../helpers/found";
 
 /** The Chrome Web Store screenshot size, which AMO also recommends, at one device pixel per px. */
 const STORE_VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 1 } as const;
@@ -98,12 +99,8 @@ function screenshotPath(locale: CaptureLocale, name: string): string {
 }
 
 /** The sample config's settings. Fails unless the whole file reads as a backup of this build. */
-export async function sampleSettings(): Promise<Settings> {
-  const reading = readBackup(await readFile(SAMPLE_CONFIG, "utf8"));
-  if (reading.kind !== "backup" || reading.skipped > 0) {
-    throw new Error(SAMPLE_CONFIG);
-  }
-  return reading.contents.settings;
+export function sampleSettings(): Settings {
+  return found(readSample(), SAMPLE_CONFIG).contents.settings;
 }
 
 /** Restores the sample config through Restore from a backup in Backups, as a person would. */
