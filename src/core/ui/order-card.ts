@@ -1,4 +1,4 @@
-import { intlLocale } from "../i18n/intl";
+import { listFormat } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import { OVERLAY_CHIPS, ROW_CHIPS, SUGGESTION_CHIPS } from "../kinds/order";
@@ -86,7 +86,7 @@ function cuts(i18n: MessageCatalog): readonly Cut[] {
       surfaces.set(chips, [...(surfaces.get(chips) ?? []), i18n.t(word)]);
     }
   }
-  const list = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" });
+  const list = listFormat(i18n.locale);
   return [...surfaces].sort(([a], [b]) => a - b).map(([after, words]) => ({
     after,
     text: i18n.plural("options_order_cut", after, { surfaces: list.format(words) }),

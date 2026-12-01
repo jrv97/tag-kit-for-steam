@@ -171,7 +171,7 @@ Preview: `previews/Badge.html`.
 
 - The short text as real text, hidden from screen readers: the person's own chip text (`kinds.<id>.chip`) or `kind_<id>_chip`, with Steam's value word after it for a rating.
 - A visually hidden name that starts with that text, then gives Steam's words (`chipText` in `ui/kind-details.ts`, through `kind_chip_name`): the heading for a tag without values or a rating, the value's own word for a value with a chip of its own, and nothing more when they read the same (PvP). "DRM: Incorporates 3rd-party DRM", "Deck Unsupported: Steam Deck Compatibility", "Mine: Incorporates 3rd-party DRM".
-- The "+N" chip (`kind_chip_more`) carries no kind. Its name reads "+2: more tags" (`kind_chip_more_name`).
+- The "+N" chip (`kind_chip_more`) carries no kind. Its name lists Steam's words for each kind it stands for, in tag order and joined as a list in the catalog's language (`kind_chip_more_name_one` and `_other`): "+2: more tags: PvP and In-App Purchases". A kind with values reads as its entry does in the banner. A fit check that folds one more chip draws the name again.
 - Each chip registers with the hover card (section 15), which lists every kind of the host on hover or focus. No `title`.
 
 ### Look
@@ -1269,7 +1269,7 @@ For every translator:
 | `kind_earlyaccess_updated` | Latest update post: `$date$` | Hover card line on the game's own page: the date of the developer's latest update post in the community hub. It says nothing about builds, so keep it about the post. |
 | `kind_chip_name` | `$chip$`: `$heading$` | Accessible name of a chip: the visible chip text, then Steam's line or a value's own word. |
 | `kind_chip_more` | +`$count$` | Chip that stands for the kinds that do not fit. |
-| `kind_chip_more_name` | more tags | After the chip text, names the hidden chips for screen readers. |
+| `kind_chip_more_name_one`, `_other` | one more tag: `$kinds$`; more tags: `$kinds$` | After the chip text, names the hidden chips for screen readers: Steam's words for each, joined as a list. |
 | `kind_facet_chip` | `$chip$` `$value$` | Chip of a tag with values: the short word, then Steam's word for the value ("Deck Unsupported"). Add a colon where the two would read as one phrase. |
 | `kind_facet_name` | `$heading$`: `$value$` | Steam's heading and the value's word: the banner entry heading and the package summary line. |
 | `kind_full_game` | Declared for the full game | In the hover card and the banner on a demo, under a tag its full game declared. Never says the demo declared it. |

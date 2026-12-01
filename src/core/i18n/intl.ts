@@ -14,6 +14,11 @@ export function intlLocale(locale: string): string {
   return Intl.PluralRules.supportedLocalesOf(tag).length > 0 ? tag : DEFAULT_LOCALE;
 }
 
+/** The "A, B and C" list format of a catalog locale. */
+export function listFormat(locale: string): Intl.ListFormat {
+  return new Intl.ListFormat(intlLocale(locale), { type: "conjunction" });
+}
+
 /** The medium date format of a catalog locale. */
 export function dateFormat(locale: string): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium" });
