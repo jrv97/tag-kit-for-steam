@@ -1646,29 +1646,24 @@ const POWER_SURFACES: readonly (readonly [string, () => Partial<SettingsFormDeps
   ],
 ];
 
-/** Each stored state of the power switch and the words it shows. */
-const POWER_WORDS = [[true, "options_power_on"], [false, "options_power_off"]] as const;
-
 describe("the power switch", () => {
   /** The switch, wherever the surface draws it. */
   const power = (): HTMLButtonElement =>
     found(document.querySelector<HTMLButtonElement>(".tks-power-button"), "power switch");
 
-  it.each(POWER_WORDS)(
-    "shows the stored state %s, its words first in its name",
-    async (on, key) => {
-      const settings = createSettingsSource(fake.store());
-      await writeSettings(settings, make.settings({ enabled: on }));
-      await mountForm({ settings, ...PAGE() });
-      expect([power().getAttribute("role"), power().getAttribute("aria-checked")]).toStrictEqual([
-        "switch",
-        String(on),
-      ]);
-      expect(power().querySelector(".tks-vh")?.textContent).toBe(
-        i18n.t("options_power_name", { state: i18n.t(key) }),
-      );
-    },
-  );
+  it.each([true, false])("shows the stored state %s on an icon button with a name", async (on) => {
+    const settings = createSettingsSource(fake.store());
+    await writeSettings(settings, make.settings({ enabled: on }));
+    await mountForm({ settings, ...PAGE() });
+    expect([power().getAttribute("role"), power().getAttribute("aria-checked")]).toStrictEqual([
+      "switch",
+      String(on),
+    ]);
+    expect([power().querySelector(".tks-vh")?.textContent, power().title]).toStrictEqual(
+      [i18n.t("options_power_name"), i18n.t("options_power_name")],
+    );
+    expect(power().querySelector("svg")).not.toBeNull();
+  });
 
   it("turns off only the tags' panels, so General, Backups and Data stay usable", async () => {
     const { panel } = await setup(PAGE());

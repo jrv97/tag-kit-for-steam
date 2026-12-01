@@ -485,9 +485,9 @@
   fill: currentColor;
 }
 
-/* Power switch (ADR 0036): a button with role="switch" for the whole extension on store pages.
-   A pill in the header before the gear (popup and page), and in the dialog's head. The state
-   reads in words and in color, so it never relies on color alone. */
+/* Power switch (ADR 0036): an icon button with role="switch" for the whole extension on store
+   pages. A round button in the header before the gear (popup and page), and in the dialog's head.
+   Off draws a slash over the symbol, so the state never rests on color alone. */
 .tks-power {
   display: grid;
   justify-items: center;
@@ -509,40 +509,25 @@
 .tks-power-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--tks-space-1);
-  min-block-size: var(--tks-control-height-sm);
+  justify-content: center;
+  inline-size: var(--tks-control-height-sm);
+  block-size: var(--tks-control-height-sm);
   margin: 0;
-  padding-block: 0;
-  padding-inline: var(--tks-space-2) var(--tks-space-3);
+  padding: 0;
   border: 1px solid var(--tks-color-border);
-  border-radius: var(--tks-radius-pill);
+  border-radius: 50%;
   background: var(--tks-color-bg-sunken);
   color: var(--tks-color-text-subtle);
-  font: var(--tks-weight-medium) var(--tks-size-sm) / var(--tks-leading-sm) var(--tks-font-ext);
   cursor: pointer;
 }
 
 .tks-power-button[aria-checked="true"] {
   border-color: var(--tks-toggle-track-on);
-  color: var(--tks-color-text-strong);
-}
-
-.tks-power-button[aria-checked="true"] .tks-icon {
   color: var(--tks-toggle-track-on);
 }
 
-/* Both words share one grid cell, so the button keeps one width in either state (rule 18) */
-.tks-power-state {
-  display: grid;
-}
-
-.tks-power-state > * {
-  grid-area: 1 / 1;
-}
-
-.tks-power-button[aria-checked="true"] .tks-power-off,
-.tks-power-button:not([aria-checked="true"]) .tks-power-on {
-  visibility: hidden;
+.tks-power-button[aria-checked="true"] .tks-power-slash {
+  display: none;
 }
 
 .tks-power-button:disabled {
@@ -555,12 +540,12 @@
 }
 
 .tks-power .tks-icon {
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: 18px;
+  block-size: 18px;
 }
 
 @media (forced-colors: active) {
-  .tks-power-button[aria-checked="true"] .tks-icon {
+  .tks-power-button[aria-checked="true"] {
     color: Highlight;
   }
 }

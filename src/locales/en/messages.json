@@ -1687,23 +1687,9 @@
     "message": "Off",
     "description": "Short status on a tag's settings tab, after its name: the tag is switched off. It describes the tag's kind switch, not any game."
   },
-  "options_power_on": {
-    "message": "On",
-    "description": "Short status on the power switch of the settings, which turns the whole extension on or off on store pages: Tag Kit is switched on. It describes the extension, not any game. Where words take a gender, agree with \"Tag Kit\", the extension, rather than with a tag (Spanish: Activado, Desactivado). The switch keeps one width for both words, so keep them short."
-  },
-  "options_power_off": {
-    "message": "Off",
-    "description": "Short status on the power switch of the settings, which turns the whole extension on or off on store pages: Tag Kit is switched off. It describes the extension, not any game. Where words take a gender, agree with \"Tag Kit\", the extension, rather than with a tag (Spanish: Activado, Desactivado). The switch keeps one width for both words, so keep them short."
-  },
   "options_power_name": {
-    "message": "$state$: Tag Kit on store pages",
-    "description": "Name that screen readers give the power switch of the settings, a button in the header of the toolbar popup and of the settings page, which turns the whole extension on or off on store pages. $state$ is the switch's visible text, options_power_on or options_power_off; keep it first, so the name starts with the words on the button. \"Tag Kit\" is the brand, kept as is.",
-    "placeholders": {
-      "state": {
-        "content": "$1",
-        "example": "On"
-      }
-    }
+    "message": "Tag Kit on store pages",
+    "description": "Name that screen readers give the power switch of the settings, an icon button in the header of the toolbar popup and of the settings page, which turns the whole extension on or off on store pages. The button shows no text, and a screen reader adds the on or off state itself, so keep the name free of it. \"Tag Kit\" is the brand, kept as is."
   },
   "options_tabs_label": {
     "message": "Settings sections",
