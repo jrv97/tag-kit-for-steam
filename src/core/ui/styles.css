@@ -96,8 +96,8 @@
 }
 
 /* Compact badge: a row at the inline-end corner, across from the store's deal labels. It ends a
-   gap short of the labels' far edge, or an inset short of the start edge. The app writes that
-   edge in --tks-compact-reserve. Chips shrink to fit. */
+   gap short of the store's text on the image, or an inset short of the start edge. The app
+   writes that edge in --tks-compact-reserve. Chips shrink to fit. */
 
 .tks-chips[data-tks-chips="compact"] {
   position: absolute;

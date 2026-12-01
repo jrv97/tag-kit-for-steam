@@ -18,7 +18,7 @@ export type BadgeSlot =
     readonly size: CompactSize;
     /** The image box's inline size, whole pixels. A new width alone keeps a drawn group. */
     readonly width: number;
-    /** Whole pixels from the box's inline-start edge to the far edge of the store's labels. */
+    /** Whole pixels from the box's inline-start edge to the far edge of the store's text on it. */
     readonly reserve: number;
   };
 
