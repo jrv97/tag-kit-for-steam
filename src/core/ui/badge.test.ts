@@ -6,7 +6,7 @@ import { hostView, type HostViewOptions } from "../../../tests/helpers/host-view
 import { englishI18n } from "../../../tests/helpers/i18n";
 import { STATUS_KINDS } from "../../../tests/helpers/settings";
 import { framePhases } from "../dom";
-import { intlLocale } from "../i18n/intl";
+import { listFormat } from "../i18n/intl";
 import { COMPAT_FACETS } from "../kinds/compat";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import type { ChipWords } from "../kinds/kind-settings";
@@ -58,17 +58,16 @@ describe("compactSize", () => {
 describe("createBadgeRenderer", () => {
   const i18n = englishI18n();
   const chip = (id: KindId) => i18n.t(KIND_BY_ID[id].messages.chip);
-  // The accessible name starts with the visible chip text, then Steam's full line.
-  const nameOf = (id: KindId) =>
-    i18n.t("kind_chip_name", { chip: chip(id), heading: i18n.t(KIND_BY_ID[id].messages.heading) });
-  const AI_NAME = nameOf("ai");
   const heading = (id: KindId) => i18n.t(KIND_BY_ID[id].messages.heading);
-  const list = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" });
+  // The accessible name starts with the visible chip text, then Steam's full line.
+  const nameOf = (id: KindId) => i18n.t("kind_chip_name", { chip: chip(id), heading: heading(id) });
+  const AI_NAME = nameOf("ai");
+  const list = listFormat(i18n.locale);
   /** The +N chip's accessible name: its text, then Steam's words for each kind it stands for. */
   const moreName = (words: readonly string[]) =>
     i18n.t("kind_chip_name", {
       chip: i18n.t("kind_chip_more", { count: String(words.length) }),
-      heading: i18n.t("kind_chip_more_name", { kinds: list.format(words) }),
+      heading: i18n.plural("kind_chip_more_name", words.length, { kinds: list.format(words) }),
     });
   const MANY: readonly KindId[] = ["ai", "drm", "pvp", "eula", "kernel"];
 
@@ -142,10 +141,9 @@ describe("createBadgeRenderer", () => {
       chip: chip(kind),
       value: i18n.t(`kind_compat_${facet}`),
     });
-    const heading = i18n.t(KIND_BY_ID[kind].messages.heading);
     expect(texts(chipAt(host, 0))).toEqual([
       label,
-      i18n.t("kind_chip_name", { chip: label, heading }),
+      i18n.t("kind_chip_name", { chip: label, heading: heading(kind) }),
     ]);
   });
 
@@ -237,8 +235,13 @@ describe("createBadgeRenderer", () => {
       });
     });
 
-    it.each<readonly KindId[]>([KIND_IDS, parseOrder(["pvp", "eula"]), parseOrder(["drm"])])(
-      "shows the first of %j over an image and every kind in the card, in that order",
+    it.each<readonly KindId[]>([
+      KIND_IDS,
+      parseOrder(["pvp", "eula"]),
+      parseOrder(["drm"]),
+      parseOrder([...MANY].reverse()),
+    ])(
+      "shows the first of %j over an image, names the rest in +N and lists all in the card",
       (...moved) => {
         order = moved;
         const { host, image } = capsule();
@@ -250,6 +253,7 @@ describe("createBadgeRenderer", () => {
           }),
         );
         expect(kindsOf(host)).toEqual([...listed.slice(0, OVERLAY_CHIPS), null]);
+        expect(texts(chipAt(host, -1))[1]).toBe(moreName(listed.slice(OVERLAY_CHIPS).map(heading)));
         expect(boundTo(chipAt(host, -1))?.map((v) => v.kind)).toEqual(listed);
       },
     );

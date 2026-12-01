@@ -169,7 +169,7 @@ export function facetName(
 
 /**
  * What names a disclosed kind's entry where no line follows its heading (the banner, the package
- * summary): Steam's heading, or for a kind with facets the value's name.
+ * summary, the "+N" chip's name): Steam's heading, or for a kind with facets the value's name.
  */
 export function entryName(i18n: MessageCatalog, verdict: AnyDisclosed): string {
   const heading = i18n.t(KIND_BY_ID[verdict.kind].messages.heading);

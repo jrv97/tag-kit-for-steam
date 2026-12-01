@@ -1,5 +1,5 @@
 import { animationFrame, detach, type FramePhases, framePhases } from "../dom";
-import { intlLocale } from "../i18n/intl";
+import { listFormat } from "../i18n/intl";
 import { facetOf } from "../kinds/facets";
 import type { KindId } from "../kinds/id";
 import type { TagKind } from "../kinds/kind";
@@ -71,7 +71,7 @@ function moreText(
   const kinds = list.format(folded.map((verdict) => entryName(i18n, verdict)));
   const name = i18n.t("kind_chip_name", {
     chip: label,
-    heading: i18n.t("kind_chip_more_name", { kinds }),
+    heading: i18n.plural("kind_chip_more_name", folded.length, { kinds }),
   });
   return { label, name };
 }
@@ -215,7 +215,7 @@ export function createBadgeRenderer(
   const order = options.order ?? registryOrder;
   const frame = options.frame ?? framePhases(animationFrame(doc));
   const overflows = options.overflows ?? cutShort;
-  const list = new Intl.ListFormat(intlLocale(i18n.locale), { type: "conjunction" });
+  const list = listFormat(i18n.locale);
   const drawn = new WeakMap<Element, Drawn>();
   /** Hosts whose compact chips wait for the next frame to check that they fit. */
   let fitting = new Set<Element>();

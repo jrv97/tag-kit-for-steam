@@ -355,13 +355,23 @@
       }
     }
   },
-  "kind_chip_more_name": {
-    "message": "más etiquetas: $kinds$",
-    "description": "After the chip text, names the hidden chips for screen readers, as in \"+2: more tags: PvP and In-App Purchases\". $kinds$ lists Steam's words for each hidden tag, in tag order, joined as a list in the catalog's language.",
+  "kind_chip_more_name_one": {
+    "message": "una etiqueta más: $kinds$",
+    "description": "After the chip text, names the hidden chips for screen readers, as in \"+2: more tags: PvP and In-App Purchases\". $kinds$ lists Steam's words for each hidden tag, in tag order, joined as a list in the catalog's language. Singular form.",
     "placeholders": {
       "kinds": {
-        "content": "$1",
-        "example": "PvP and In-App Purchases"
+        "content": "$2",
+        "example": "JcJ"
+      }
+    }
+  },
+  "kind_chip_more_name_other": {
+    "message": "más etiquetas: $kinds$",
+    "description": "After the chip text, names the hidden chips for screen readers, as in \"+2: more tags: PvP and In-App Purchases\". $kinds$ lists Steam's words for each hidden tag, in tag order, joined as a list in the catalog's language. Plural form.",
+    "placeholders": {
+      "kinds": {
+        "content": "$2",
+        "example": "JcJ y Compras dentro de la aplicación"
       }
     }
   },
