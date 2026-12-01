@@ -192,8 +192,10 @@ def train(dry_run: bool) -> None:
     # An older green commit still holds the fragments of a batch that merged but has no tag yet.
     merged = package_version("origin/main")
     if parse(merged) is not None and merged not in tags:
-        summary(f"{merged} is on main but not tagged; skipped until its tag job passes.")
-        return
+        fail(
+            f"{merged} is on main without a tag; rerun CI on its batch commit, or revert that "
+            "commit when its CI fails for a real defect, which brings its fragments back"
+        )
     if tags and not git("rev-list", f"{tags[-1]}..{base}").strip():
         summary(f"Nothing landed between {tags[-1]} and {base[:12]}; skipped.")
         return

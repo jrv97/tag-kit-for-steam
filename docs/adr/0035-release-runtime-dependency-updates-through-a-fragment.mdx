@@ -12,7 +12,7 @@ valibot is the one runtime dependency in `package.json`, and esbuild inlines it 
 
 ## Decision drivers
 
-- A change to the code the bundles carry reaches users in a release, with a note on what changed.
+- An update to a library the bundles carry reaches users in a release, with a note on what changed.
 - A person writes the release notes.
 - Dev dependencies, tools and lockfile maintenance keep merging on green CI.
 
@@ -34,6 +34,8 @@ Renovate still turns on auto-merge for a security fix (`vulnerabilityAlerts`). T
 - Good: every other update keeps merging on green CI.
 - Bad: each valibot update waits for a person.
 - Bad: Renovate stops rebasing a branch once a fragment commit lands on it.
+- Bad: the gate reads `package.json` only. It covers valibot because valibot has no dependencies of its own; a runtime dependency that brings some would need the lockfile compared as well.
+- Bad: build tools such as esbuild stay dev dependencies that auto-merge, and an update to one can change the bundle output with no fragment. It reaches users with the next release.
 
 ## Pros and cons of the options
 

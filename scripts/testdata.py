@@ -16,13 +16,14 @@ from check_bundle import (
     BACKGROUND,
     HEADER_END,
     HEADER_START,
+    LEAKED_SHAPE,
+    LEAKED_VALUE,
     OFF_ICONS,
-    SECRET_SHAPE,
-    SECRET_VALUE,
     SETTINGS_LINKS,
     STORE_MATCH,
     fixed_header_fields,
 )
+from release import NIGHTLY_WORKFLOW
 from repo import SLUG
 from ts_literals import Literal
 
@@ -516,11 +517,11 @@ class CheckBundle:
     # Built here, so no 32-digit run sits in the source archive that check_bundle.py scans.
     SHAPED_KEY: Final = "0123456789ABCDEF" * 2
     # (STEAM_API_KEY value, files by path, (file, problem) in path order): a value under 8
-    # characters checks nothing; a key shape needs no value, and a lowercase or longer hex run is
-    # no key; a zip archive is searched member by member.
+    # characters checks nothing; a key shape counts with or without a value, and a lowercase or
+    # longer hex run is no key; a zip archive is searched member by member.
     SECRETS: Final[tuple[tuple[str, dict[str, str], tuple[tuple[str, str], ...]], ...]] = (
         ("1234567", {"content.js": "1234567"}, ()),
-        ("12345678", {"content.js": "x12345678x"}, (("content.js", SECRET_VALUE),)),
+        ("12345678", {"content.js": "x12345678x"}, (("content.js", LEAKED_VALUE),)),
         (
             PLANTED_KEY,
             {
@@ -528,7 +529,7 @@ class CheckBundle:
                 "gecko/options.js": "nothing",
                 "gecko/source.zip": PLANTED_KEY,
             },
-            (("content.js", SECRET_VALUE), ("gecko/source.zip", SECRET_VALUE)),
+            (("content.js", LEAKED_VALUE), ("gecko/source.zip", LEAKED_VALUE)),
         ),
         (
             "",
@@ -536,10 +537,12 @@ class CheckBundle:
                 "content.js": f"key={SHAPED_KEY}&",
                 "hash.js": SHAPED_KEY.lower(),
                 "long.js": f"{SHAPED_KEY}0",
+                "prefix.js": f"0{SHAPED_KEY}",
                 "source.zip": f'"{SHAPED_KEY}"',
             },
-            (("content.js", SECRET_SHAPE), ("source.zip", SECRET_SHAPE)),
+            (("content.js", LEAKED_SHAPE), ("source.zip", LEAKED_SHAPE)),
         ),
+        (PLANTED_KEY, {"content.js": SHAPED_KEY}, (("content.js", LEAKED_SHAPE),)),
     )
 
 
@@ -614,13 +617,33 @@ class Canary:
     WHERE: Final = "app page 1"
 
 
+class ChangelogGate:
+    """package.json versions and changed paths for the shipped-change rule of changelog_gate.py."""
+
+    MERGE_BASE: Final = "base"
+    HEAD: Final = "head"
+    OLD: Final[dict[str, object]] = {
+        "dependencies": {"valibot": "1.5.0"},
+        "devDependencies": {"vitest": "5.1.0"},
+    }
+    NEW_DEV: Final[dict[str, object]] = {**OLD, "devDependencies": {"vitest": "5.1.1"}}
+    NEW_RUNTIME: Final[dict[str, object]] = {**OLD, "dependencies": {"valibot": "1.5.1"}}
+    # (changed paths, package.json at the head, ships): src/ ships; so does a runtime dependency
+    # change, while a dev dependency or lockfile change does not.
+    SHIPS: Final[tuple[tuple[tuple[str, ...], dict[str, object], bool], ...]] = (
+        (("src/core/scan/scanner.ts",), OLD, True),
+        (("package.json", "pnpm-lock.yaml"), NEW_RUNTIME, True),
+        (("package.json", "pnpm-lock.yaml"), NEW_DEV, False),
+        (("pnpm-lock.yaml", "README.md"), OLD, False),
+    )
+
+
 class Release:
     """Versions, tags and changelog files for the release train of release.py."""
 
     # (CalVer version, the SemVer changie takes): a recut goes in as build metadata.
     CHANGIE_VERSIONS: Final = (
         ("2026.12.1", "2026.12.1"),
-        ("2026.12.1.2", "2026.12.1+2"),
         (f"2026.12.10.{MAX_SEGMENT}", f"2026.12.10+{MAX_SEGMENT}"),
     )
 
@@ -636,21 +659,44 @@ class Release:
     NEWEST_FIRST: Final = ("2026.11.10.1", "2026.11.10", "2026.11.9")
 
     SHA: Final = "0123abc"
-    # (package.json version at the commit, at its parent, tags, CI passed, fails, tags it): a commit
-    # that keeps its parent's version or is tagged already is skipped; one older than the newest
-    # tag or without green CI fails; a recut after its day's tag is tagged.
-    TAGS: Final[tuple[tuple[str, str, tuple[str, ...], bool, bool, bool], ...]] = (
-        ("2026.12.1", "2026.12.1", ("2026.11.30",), True, False, False),
-        ("2026.12.1", "2026.11.30", ("2026.11.30", "2026.12.1"), True, False, False),
-        ("2026.12.1", "2026.11.30", ("2026.11.30", "2026.12.2"), True, True, False),
-        ("2026.12.1", "2026.11.30", ("2026.11.30",), False, True, False),
-        ("2026.12.1.1", "2026.12.1", ("2026.12.1",), True, False, True),
+
+    @classmethod
+    def tag_calls(cls, version: str) -> tuple[tuple[str, ...], ...]:
+        """The gh calls that tag the commit as the version and dispatch its nightly."""
+        return (
+            (
+                "api",
+                "repos/{owner}/{repo}/git/refs",
+                "-f",
+                f"ref=refs/tags/{version}",
+                "-f",
+                f"sha={cls.SHA}",
+            ),
+            ("workflow", "run", NIGHTLY_WORKFLOW, "--ref", version, "-f", f"tag={version}"),
+        )
+
+    # (package.json version at the commit, at its parent, tags, the versions it tags): a commit
+    # that keeps its parent's version or is tagged already is skipped; a recut after its day's tag
+    # is tagged. CI passed on each.
+    TAGS: Final[tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...]] = (
+        ("2026.12.1", "2026.12.1", ("2026.11.30",), ()),
+        ("2026.12.1", "2026.11.30", ("2026.11.30", "2026.12.1"), ()),
+        ("2026.12.1.1", "2026.12.1", ("2026.12.1",), ("2026.12.1.1",)),
+    )
+    # (version at the commit, at its parent, tags, CI passed): a batch older than the newest tag,
+    # or one without green CI, fails and tags nothing.
+    TAG_FAILURES: Final[tuple[tuple[str, str, tuple[str, ...], bool], ...]] = (
+        ("2026.12.1", "2026.11.30", ("2026.11.30", "2026.12.2"), True),
+        ("2026.12.1", "2026.11.30", ("2026.11.30",), False),
     )
 
     TODAY: Final = date(2026, 12, 2)
-    # (package.json version on main, tags, the batch the train opens or None): a batch that merged
-    # but waits for its tag holds the train, so its fragments at an older green commit stay put.
-    TRAINS: Final[tuple[tuple[str, tuple[str, ...], str | None], ...]] = (
-        ("2026.12.1", ("2026.11.30", "2026.12.1"), "2026.12.2"),
-        ("2026.12.1", ("2026.11.30",), None),
+    # (package.json version on main, tags, the batches the train opens): a tagged version or one
+    # that is no CalVer at all lets the train open the next batch.
+    TRAINS: Final[tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...]] = (
+        ("2026.12.1", ("2026.11.30", "2026.12.1"), ("2026.12.2",)),
+        ("0.1.0", ("2026.11.30",), ("2026.12.2",)),
     )
+    # A batch merged on main without its tag: an older green commit still holds its fragments.
+    UNTAGGED_MAIN: Final = "2026.12.1"
+    TAGS_BEFORE_IT: Final = ("2026.11.30",)

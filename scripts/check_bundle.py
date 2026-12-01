@@ -101,8 +101,8 @@ SETTINGS_BUNDLES = {"options.js", f"{SLUG}.user.js"}
 # A Steam Web API key is 32 uppercase hex digits; a longer hex run, such as a hash, is no key.
 KEY_SHAPE = re.compile(rb"(?<![0-9A-Fa-f])[0-9A-F]{32}(?![0-9A-Fa-f])")
 MIN_SECRET = 8
-SECRET_VALUE = "contains the STEAM_API_KEY value"
-SECRET_SHAPE = "contains a string shaped like a Steam Web API key"
+LEAKED_VALUE = "contains the STEAM_API_KEY value"
+LEAKED_SHAPE = "contains a string shaped like a Steam Web API key"
 HEADER_START = "// ==UserScript=="
 HEADER_END = "// ==/UserScript=="
 REMOTE_CODE = re.compile(r"\beval\b|\bFunction\s*\(|\bset(?:Timeout|Interval)\(\s*[\"'`]")
@@ -424,9 +424,9 @@ def contents(path: Path) -> list[bytes]:
 
 def secret_problem(blobs: list[bytes], secret: bytes) -> str | None:
     if len(secret) >= MIN_SECRET and any(secret in blob for blob in blobs):
-        return SECRET_VALUE
+        return LEAKED_VALUE
     if any(KEY_SHAPE.search(blob) for blob in blobs):
-        return SECRET_SHAPE
+        return LEAKED_SHAPE
     return None
 
 

@@ -1,7 +1,8 @@
 """Check repo text hygiene (AGENTS.md rules 8 and 15).
 
 - Every text file is ASCII, except non-English message catalogs and store listings.
-- No "--" used as a dash in Markdown or MDX prose (code spans and fences are skipped).
+- No "--" used as a dash in Markdown or MDX prose, or in changelog fragments, which changie turns
+  into Markdown (code spans and fences are skipped).
 - Lines are at most 100 columns in files whose formatter cannot wrap them all (shell has no
   width option; long strings and comments survive the others). Markdown, MDX, message catalogs,
   changelog fragments and generated files are exempt.
@@ -18,6 +19,8 @@ from repo import ROOT, fail, repo_files, staged_files
 MAX_WIDTH = 100
 SKIPPED = ("tests/fixtures/", "node_modules/", "dist/", "artifacts/", ".mise/")
 SKIPPED_FILES = {"pnpm-lock.yaml", "mise.lock", "LICENSE", "CHANGELOG.md"}
+# Changelog fragments: a body is one YAML line, however long the change note.
+CHANGES = ".changes/"
 BINARY_SUFFIXES = {".png", ".ico", ".jpg", ".jpeg", ".gif", ".webp", ".zip", ".woff", ".woff2"}
 PROSE_SUFFIXES = {".md", ".mdx"}
 WIDTH_SUFFIXES = {
@@ -77,10 +80,9 @@ def check(path: str) -> list[str]:
             if column is not None:
                 problems.append(f"{path}:{number}:{column + 1}: non-ASCII byte")
     lines = raw.decode("utf-8", errors="replace").split("\n")
-    if suffix in PROSE_SUFFIXES:
+    if suffix in PROSE_SUFFIXES or path.startswith(CHANGES):
         problems += [f"{path}:{n}: '--' used as a dash" for n in prose_dashes(lines)]
-    # A fragment's body is one YAML line, however long the change note.
-    exempt = CATALOG.search(path) is not None or path.startswith(".changes/")
+    exempt = CATALOG.search(path) is not None or path.startswith(CHANGES)
     if suffix in WIDTH_SUFFIXES and not exempt:
         for number, line in enumerate(lines, start=1):
             if len(line) > MAX_WIDTH:
