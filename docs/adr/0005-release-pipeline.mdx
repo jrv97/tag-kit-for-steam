@@ -99,6 +99,12 @@ The nightly runs in two jobs. The build job builds, runs the reproducibility che
 
 The release workflows set `MISE_AUTO_INSTALL=false`. Each job's mise-action step installs the tools that job names, and a step that holds a token installs none.
 
+## Amendment 2026-12-01: shipped dependencies and the wait for a tag
+
+The changelog gate also fails a pull request that changes a runtime dependency in `package.json` without a fragment, since the bundles carry that code. [ADR 0034](0034-release-runtime-dependency-updates-through-a-fragment.mdx) records the choice.
+
+The train skips while `main` holds a `package.json` version that has no tag. Between a batch merge and its tag, the newest green commit can still be the one before the batch, with the batched fragments in place, and the train would open a second batch of them. The tag job ends the wait, or a CI rerun on the batch commit when its CI failed.
+
 ## More information
 
 - Research: [extension-release-pipeline](../research/extension-release-pipeline.md) and [rq1-prior-art](../research/extension-release-pipeline/rq1-prior-art.md). Items it lists as unverified and that this ADR relies on: Chrome Web Store API v2 from CI with a service account, and Greasy Fork sync (not adopted).

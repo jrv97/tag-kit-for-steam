@@ -3,8 +3,8 @@
 - Every text file is ASCII, except non-English message catalogs and store listings.
 - No "--" used as a dash in Markdown or MDX prose (code spans and fences are skipped).
 - Lines are at most 100 columns in files whose formatter cannot wrap them all (shell has no
-  width option; long strings and comments survive the others). Markdown, MDX, message catalogs
-  and generated files are exempt.
+  width option; long strings and comments survive the others). Markdown, MDX, message catalogs,
+  changelog fragments and generated files are exempt.
 
 Usage: check_text.py [--staged] [paths...]
 """
@@ -43,7 +43,6 @@ def skipped(path: str) -> bool:
     return (
         path.startswith(SKIPPED)
         or path in SKIPPED_FILES
-        or path.startswith(".changes/")
         or PurePosixPath(path).suffix.lower() in BINARY_SUFFIXES
     )
 
@@ -80,7 +79,9 @@ def check(path: str) -> list[str]:
     lines = raw.decode("utf-8", errors="replace").split("\n")
     if suffix in PROSE_SUFFIXES:
         problems += [f"{path}:{n}: '--' used as a dash" for n in prose_dashes(lines)]
-    if suffix in WIDTH_SUFFIXES and CATALOG.search(path) is None:
+    # A fragment's body is one YAML line, however long the change note.
+    exempt = CATALOG.search(path) is not None or path.startswith(".changes/")
+    if suffix in WIDTH_SUFFIXES and not exempt:
         for number, line in enumerate(lines, start=1):
             if len(line) > MAX_WIDTH:
                 problems.append(f"{path}:{number}: {len(line)} columns (limit {MAX_WIDTH})")

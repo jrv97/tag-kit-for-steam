@@ -30,8 +30,9 @@
 - Size budgets, unminified (rule 13): content.js 262 KiB, options.js 260 KiB, announce.js and
   background.js 1 KiB each, and the userscript 456 KiB. Each is a measured size plus 2 to 3
   percent of headroom. Raise one only with a measurement, and give it in the pull request.
-- The STEAM_API_KEY value, when set, appears nowhere in dist/ or artifacts/, zip members
-  included (rule 16).
+- Neither the STEAM_API_KEY value, when set, nor a string shaped like a Steam Web API key appears
+  in dist/ or artifacts/, zip members included (rule 16). CI sets no key, so there the shape
+  check is the one that runs.
 - The dev injection bundle is never packaged into artifacts/, and when artifacts/ exists it holds
   exactly the five release artifacts, with a manifest at the root of each extension zip. The source
   archive holds no dist/, artifacts/ or node_modules/, and from docs/ only the design tokens.
@@ -97,6 +98,11 @@ SETTINGS_LINKS = tuple(
     )
 )
 SETTINGS_BUNDLES = {"options.js", f"{SLUG}.user.js"}
+# A Steam Web API key is 32 uppercase hex digits; a longer hex run, such as a hash, is no key.
+KEY_SHAPE = re.compile(rb"(?<![0-9A-Fa-f])[0-9A-F]{32}(?![0-9A-Fa-f])")
+MIN_SECRET = 8
+SECRET_VALUE = "contains the STEAM_API_KEY value"
+SECRET_SHAPE = "contains a string shaped like a Steam Web API key"
 HEADER_START = "// ==UserScript=="
 HEADER_END = "// ==/UserScript=="
 REMOTE_CODE = re.compile(r"\beval\b|\bFunction\s*\(|\bset(?:Timeout|Interval)\(\s*[\"'`]")
@@ -408,25 +414,31 @@ def catalog_problems(paths: list[Path]) -> list[str]:
     return problems
 
 
-def holds(path: Path, needle: bytes) -> bool:
-    """Whether a file holds the bytes; a zip archive is read member by member."""
+def contents(path: Path) -> list[bytes]:
+    """A file's bytes; a zip archive gives each member's."""
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as archive:
-            return any(needle in archive.read(name) for name in archive.namelist())
-    return needle in path.read_bytes()
+            return [archive.read(name) for name in archive.namelist()]
+    return [path.read_bytes()]
+
+
+def secret_problem(blobs: list[bytes], secret: bytes) -> str | None:
+    if len(secret) >= MIN_SECRET and any(secret in blob for blob in blobs):
+        return SECRET_VALUE
+    if any(KEY_SHAPE.search(blob) for blob in blobs):
+        return SECRET_SHAPE
+    return None
 
 
 def secret_problems(roots: list[Path]) -> list[str]:
-    secret = os.environ.get("STEAM_API_KEY", "")
-    if len(secret) < 8:
-        return []
-    needle = secret.encode()
-    return [
-        f"{path}: contains the STEAM_API_KEY value"
+    secret = os.environ.get("STEAM_API_KEY", "").encode()
+    found = (
+        (path, secret_problem(contents(path), secret))
         for root in roots
         for path in sorted(root.rglob("*"))
-        if path.is_file() and holds(path, needle)
-    ]
+        if path.is_file()
+    )
+    return [f"{path}: {problem}" for path, problem in found if problem]
 
 
 def zip_member(path: Path, name: str, folder: bool) -> str | None:

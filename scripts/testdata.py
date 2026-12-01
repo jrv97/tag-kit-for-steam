@@ -17,6 +17,8 @@ from check_bundle import (
     HEADER_END,
     HEADER_START,
     OFF_ICONS,
+    SECRET_SHAPE,
+    SECRET_VALUE,
     SETTINGS_LINKS,
     STORE_MATCH,
     fixed_header_fields,
@@ -511,11 +513,14 @@ class CheckBundle:
     )
 
     PLANTED_KEY: Final = "fake-steam-api-key-0123"
-    # (STEAM_API_KEY value, files by path, the files that hold it, in path order): a value under 8
-    # characters checks nothing, and a zip archive is searched member by member.
-    SECRETS: Final[tuple[tuple[str, dict[str, str], tuple[str, ...]], ...]] = (
+    # Built here, so no 32-digit run sits in the source archive that check_bundle.py scans.
+    SHAPED_KEY: Final = "0123456789ABCDEF" * 2
+    # (STEAM_API_KEY value, files by path, (file, problem) in path order): a value under 8
+    # characters checks nothing; a key shape needs no value, and a lowercase or longer hex run is
+    # no key; a zip archive is searched member by member.
+    SECRETS: Final[tuple[tuple[str, dict[str, str], tuple[tuple[str, str], ...]], ...]] = (
         ("1234567", {"content.js": "1234567"}, ()),
-        ("12345678", {"content.js": "x12345678x"}, ("content.js",)),
+        ("12345678", {"content.js": "x12345678x"}, (("content.js", SECRET_VALUE),)),
         (
             PLANTED_KEY,
             {
@@ -523,7 +528,17 @@ class CheckBundle:
                 "gecko/options.js": "nothing",
                 "gecko/source.zip": PLANTED_KEY,
             },
-            ("content.js", "gecko/source.zip"),
+            (("content.js", SECRET_VALUE), ("gecko/source.zip", SECRET_VALUE)),
+        ),
+        (
+            "",
+            {
+                "content.js": f"key={SHAPED_KEY}&",
+                "hash.js": SHAPED_KEY.lower(),
+                "long.js": f"{SHAPED_KEY}0",
+                "source.zip": f'"{SHAPED_KEY}"',
+            },
+            (("content.js", SECRET_SHAPE), ("source.zip", SECRET_SHAPE)),
         ),
     )
 
@@ -597,3 +612,45 @@ class Canary:
         ("GetItems only, blank page notes", BLANK_PAGE, True, 1),
     )
     WHERE: Final = "app page 1"
+
+
+class Release:
+    """Versions, tags and changelog files for the release train of release.py."""
+
+    # (CalVer version, the SemVer changie takes): a recut goes in as build metadata.
+    CHANGIE_VERSIONS: Final = (
+        ("2026.12.1", "2026.12.1"),
+        ("2026.12.1.2", "2026.12.1+2"),
+        (f"2026.12.10.{MAX_SEGMENT}", f"2026.12.10+{MAX_SEGMENT}"),
+    )
+
+    HEADER: Final = "# Changelog\n"
+    FRAGMENT: Final = "kind: Fixed\nbody: A recut fix.\ntime: 2026-11-10T12:00:00Z\n"
+    # Released version files; by string order 2026.11.10 would sort before 2026.11.9.
+    RELEASED: Final = {
+        "2026.11.9": "## 2026.11.9 - 2026-11-09\n### Fixed\n- A fix.\n",
+        "2026.11.10": "## 2026.11.10 - 2026-11-10\n### Added\n- A tag.\n",
+    }
+    RECUT: Final = "2026.11.10.1"
+    # The version headings of CHANGELOG.md after the recut batch, newest first.
+    NEWEST_FIRST: Final = ("2026.11.10.1", "2026.11.10", "2026.11.9")
+
+    SHA: Final = "0123abc"
+    # (package.json version at the commit, at its parent, tags, CI passed, fails, tags it): a commit
+    # that keeps its parent's version or is tagged already is skipped; one older than the newest
+    # tag or without green CI fails; a recut after its day's tag is tagged.
+    TAGS: Final[tuple[tuple[str, str, tuple[str, ...], bool, bool, bool], ...]] = (
+        ("2026.12.1", "2026.12.1", ("2026.11.30",), True, False, False),
+        ("2026.12.1", "2026.11.30", ("2026.11.30", "2026.12.1"), True, False, False),
+        ("2026.12.1", "2026.11.30", ("2026.11.30", "2026.12.2"), True, True, False),
+        ("2026.12.1", "2026.11.30", ("2026.11.30",), False, True, False),
+        ("2026.12.1.1", "2026.12.1", ("2026.12.1",), True, False, True),
+    )
+
+    TODAY: Final = date(2026, 12, 2)
+    # (package.json version on main, tags, the batch the train opens or None): a batch that merged
+    # but waits for its tag holds the train, so its fragments at an older green commit stay put.
+    TRAINS: Final[tuple[tuple[str, tuple[str, ...], str | None], ...]] = (
+        ("2026.12.1", ("2026.11.30", "2026.12.1"), "2026.12.2"),
+        ("2026.12.1", ("2026.11.30",), None),
+    )

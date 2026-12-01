@@ -1,13 +1,15 @@
-"""Fail a pull request that changes src/ without adding a changie fragment.
+"""Fail a pull request that changes what ships without adding a changie fragment.
 
-A fragment is a new `.changes/unreleased/*.yaml` file (`mise run change-new`). The gate is skipped
-when the pull request carries the `no-changelog-fragment` label, for changes users do not see.
-Every added fragment must name a kind from .changie.yaml and have a body.
+What ships is src/ and the runtime dependencies in package.json, which the bundles carry
+(ADR 0034). A fragment is a new `.changes/unreleased/*.yaml` file (`mise run change-new`). The gate
+is skipped when the pull request carries the `no-changelog-fragment` label, for changes users do
+not see. Every added fragment must name a kind from .changie.yaml and have a body.
 
 In CI the diff base, head and labels come from the pull_request event (GITHUB_EVENT_PATH).
 Locally the diff runs from the merge base with origin/main to HEAD, with no labels.
 """
 
+import json
 import os
 import re
 from pathlib import Path
@@ -45,6 +47,12 @@ def fragment_problems(path: str, head: str, kinds: set[str]) -> list[str]:
     return problems
 
 
+def runtime_dependencies(revision: str) -> object:
+    # Exact pins (rule 14) make these entries name the code the bundles carry.
+    package = json_object(json.loads(git("show", f"{revision}:package.json")), "package.json")
+    return package.get("dependencies")
+
+
 def main() -> None:
     base, head, labels = event_range()
     changed = git_paths("diff", "--name-only", "-z", f"{base}...{head}")
@@ -56,16 +64,20 @@ def main() -> None:
     if problems:
         print("\n".join(problems))
         fail(f"{len(problems)} fragment problem(s)")
-    touches_src = any(path.startswith("src/") for path in changed)
-    if not touches_src:
-        print("changelog gate: no change under src/")
+    fork = git("merge-base", base, head).strip()
+    ships = any(path.startswith("src/") for path in changed) or (
+        runtime_dependencies(fork) != runtime_dependencies(head)
+    )
+    if not ships:
+        print("changelog gate: no change under src/ or to the runtime dependencies")
     elif fragments:
         print(f"changelog gate: {len(fragments)} new fragment(s)")
     elif LABEL in labels:
         print(f"changelog gate: skipped by the {LABEL} label")
     else:
         fail(
-            "this change touches src/ but adds no .changes/unreleased/*.yaml fragment; run "
+            "this change touches src/ or the runtime dependencies but adds no "
+            ".changes/unreleased/*.yaml fragment; run "
             f"`mise run change-new`, or label the pull request {LABEL} if users see no change"
         )
 
