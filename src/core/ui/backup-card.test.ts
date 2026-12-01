@@ -39,7 +39,6 @@ async function setup(games: Games = {}) {
     uiState: createUiState(store),
     context: "page",
     layout: "tabs",
-    colors: true,
     locales: ["en"],
     backup: { files, clock },
   });
@@ -96,7 +95,6 @@ describe("the Backup card", () => {
       uiState: createUiState(store),
       context: "popup",
       layout: "list",
-      colors: false,
       locales: ["en"],
     });
     expect(root.textContent).not.toContain(i18n.t("options_section_backup"));

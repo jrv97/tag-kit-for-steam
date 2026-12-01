@@ -85,13 +85,11 @@ export interface SettingsFormDeps {
   readonly uiState: UiState;
   /** Density and the page-only pieces: the privacy card and the long footer. */
   readonly context: SettingsContext;
-  /** Tabs on the page and in the dialog; one row per tag in the toolbar popup. */
-  readonly layout: SettingsLayout;
   /**
-   * Whether each tag gets a color field. The full page and the userscript dialog show it; the
-   * toolbar popup does not. It is a capability, not a context, so the layout stays the same.
+   * Tabs on the page and in the dialog, each tag with a color field; one row per tag in the
+   * toolbar popup, without one.
    */
-  readonly colors: boolean;
+  readonly layout: SettingsLayout;
   /** The catalog locales this build ships, for the language picker. */
   readonly locales: readonly string[];
   /** Renders the product heading; omitted where the host already titles the form. */
@@ -584,7 +582,7 @@ export async function mountSettingsForm(
     );
     badgeHelp.set(kind.id, badge.help);
     const filter = filterField(kind);
-    const color = deps.colors ? colorField(kind) : undefined;
+    const color = deps.layout === "tabs" ? colorField(kind) : undefined;
     const facetList: readonly FacetDefinition<FacetId>[] = kind.facets ?? [];
     const facets = facetList.length === 0 ? undefined : facetsField(kind, facetList);
     const options = element("fieldset", "tks-kind-options");
@@ -772,7 +770,7 @@ export async function mountSettingsForm(
     languageCard.append(languageField);
     general.append(languageCard);
 
-    if (deps.colors) {
+    if (deps.layout === "tabs") {
       const colors = card(i18n.t("options_color_label"), "colors");
       colors.append(colorHelp);
       general.append(colors);

@@ -7,7 +7,6 @@ import type { JsonValue } from "../json";
 import {
   allowFromV1,
   migrateSettings,
-  migrateStorage,
   readAllowValue,
   readSettingsValue,
   settingsFromV1,
@@ -27,80 +26,6 @@ function v1Store() {
 }
 
 migrationContract("memory", () => fake.store());
-
-describe("migrateStorage", () => {
-  it("checks, re-checks and verifies each key on its own, and never removes", async () => {
-    const store = fake.loggingStore(v1Store());
-    await migrateStorage(store);
-    expect(store.log).toStrictEqual([
-      "get v2:settings",
-      "get v1:settings",
-      "get v2:settings",
-      "set v2:settings",
-      "get v2:settings",
-      "get v2:allow",
-      "get v1:allow",
-      "get v2:allow",
-      "set v2:allow",
-      "get v2:allow",
-    ]);
-  });
-
-  it("reads no v1 key where v2 holds a usable value", async () => {
-    const store = fake.loggingStore(
-      fake.store(
-        new Map<string, JsonValue>([
-          ["v2:settings", encodeSettings(DEFAULT_SETTINGS)],
-          ["v2:allow", make.raw.noGames()],
-          ["v1:settings", V1_CUSTOM],
-          ["v1:allow", V1_ALLOW],
-        ]),
-      ),
-    );
-    expect(await migrateStorage(store)).toBe("current");
-    expect(store.keysRead()).toStrictEqual(["v2:settings", "v2:allow"]);
-  });
-
-  it("skips a key that another context wrote after the first read", async () => {
-    const inner = v1Store();
-    const changed = encodeSettings(make.settings.kind("ai", { banner: false }));
-    // Another context changes the v2 settings between this run's first read and its re-read.
-    const store = fake.loggingStore(inner, async (call) => {
-      if (call === 3) {
-        await inner.set(new Map([["v2:settings", changed]]));
-      }
-    });
-    expect(await migrateStorage(store)).toBe("migrated");
-    expect(await readKey(inner, "v2:settings")).toStrictEqual(changed);
-    expect(store.log).not.toContain("set v2:settings");
-    expect(store.log).toContain("set v2:allow");
-  });
-
-  it("changes nothing when another context finished the whole migration meanwhile", async () => {
-    const inner = v1Store();
-    const store = fake.loggingStore(inner, async (call) => {
-      if (call === 3) {
-        await migrateStorage(inner);
-      }
-    });
-    expect(await migrateStorage(store)).toBe("current");
-    expect(store.log.filter((line) => line.startsWith("set"))).toStrictEqual([]);
-    expect(await readKey(inner, "v2:settings")).toStrictEqual(
-      encodeSettings(settingsFromV1(V1_CUSTOM)),
-    );
-  });
-
-  it("agrees with itself when two contexts migrate at once", async () => {
-    const inner = v1Store();
-    await Promise.all([migrateStorage(inner), migrateStorage(inner)]);
-    expect(await readKey(inner, "v2:settings")).toStrictEqual(
-      encodeSettings(settingsFromV1(V1_CUSTOM)),
-    );
-    expect(await readKey(inner, "v2:allow")).toStrictEqual(allowFromV1(V1_ALLOW));
-    expect(await readKey(inner, "v1:settings")).toStrictEqual(V1_CUSTOM);
-    expect(await readKey(inner, "v1:allow")).toStrictEqual(V1_ALLOW);
-  });
-});
 
 describe("readSettingsValue and readAllowValue", () => {
   it("read only the v2 key where v2 holds a usable value, v1 data too", async () => {
@@ -142,6 +67,19 @@ describe("readSettingsValue and readAllowValue", () => {
     const store = v1Store();
     expect(await readSettingsValue(store)).toStrictEqual(encodeSettings(settingsFromV1(V1_CUSTOM)));
     expect(await readAllowValue(store)).toStrictEqual(allowFromV1(V1_ALLOW));
+  });
+
+  it("keep a v2 value another context wrote between the check and the copy", async () => {
+    const inner = v1Store();
+    const changed = encodeSettings(make.settings.kind("ai", { banner: false }));
+    // The write lands after the copy checks v2 (read 3) and before it checks again (read 5).
+    const store = fake.loggingStore(inner, async (call) => {
+      if (call === 4) {
+        await inner.set(new Map([["v2:settings", changed]]));
+      }
+    });
+    expect(await readSettingsValue(store)).toStrictEqual(changed);
+    expect(store.log).not.toContain("set v2:settings");
   });
 
   it("migrate a corrupt v2 value from v1, one key without the other", async () => {

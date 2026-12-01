@@ -4,10 +4,10 @@ import { KIND_IDS } from "../kinds/id";
 import {
   ALLOW_ALL,
   ALLOW_SCOPES,
-  decodeAllow,
-  decodeAllowScope,
   decodeScope,
+  decodeScopes,
   encodeAllow,
+  parseGameKey,
   perScope,
   toAllowScope,
 } from "./allow-data";
@@ -38,15 +38,17 @@ describe("toAllowScope", () => {
   });
 });
 
-describe("decodeAllowScope", () => {
+describe("decodeScope over game keys", () => {
   it("reads an object from app ID to name and date", () => {
     const id = make.appId();
     const entry = make.raw.allowEntry();
-    expect(decodeAllowScope({ [String(id)]: entry })).toStrictEqual(new Map([[id, entry]]));
+    expect(decodeScope({ [String(id)]: entry }, parseGameKey)).toStrictEqual(
+      new Map([[id, entry]]),
+    );
   });
 
   it.each([undefined, ...make.raw.junk()])("reads %j as no games", (stored) => {
-    expect(decodeAllowScope(stored)).toStrictEqual(new Map());
+    expect(decodeScope(stored, parseGameKey)).toStrictEqual(new Map());
   });
 });
 
@@ -70,31 +72,33 @@ describe("decodeScope", () => {
   });
 });
 
-describe("decodeAllow and encodeAllow", () => {
+describe("decodeScopes over game keys, and encodeAllow", () => {
+  const decodeGames = (stored: unknown) => decodeScopes(stored, parseGameKey);
+
   it("round trip the games of every scope", () => {
     const all = make.appId();
     const ai = make.appId();
     const entry = make.raw.allowEntry();
-    const entries = decodeAllow({ all: { [String(all)]: entry }, ai: { [String(ai)]: entry } });
+    const entries = decodeGames({ all: { [String(all)]: entry }, ai: { [String(ai)]: entry } });
     expect(entries.all.get(all)).toStrictEqual(entry);
     expect(entries.ai.get(ai)).toStrictEqual(entry);
-    expect(decodeAllow(encodeAllow(entries))).toStrictEqual(entries);
+    expect(decodeGames(encodeAllow(entries))).toStrictEqual(entries);
   });
 
   it("read the games of the scope of any kind, and nothing for a kind not stored", () => {
     const id = make.appId();
     const entry = make.raw.allowEntry();
-    expect(decodeAllow({ drm: { [String(id)]: entry } })).toStrictEqual({
+    expect(decodeGames({ drm: { [String(id)]: entry } })).toStrictEqual({
       ...perScope(() => new Map()),
       drm: new Map([[id, entry]]),
     });
   });
 
   it("encode every scope, empty ones too", () => {
-    expect(encodeAllow(decodeAllow(undefined))).toStrictEqual(make.raw.noGames());
+    expect(encodeAllow(decodeGames(undefined))).toStrictEqual(make.raw.noGames());
   });
 
   it("do not take a v1 list, which kept the games at the top level, for a scope", () => {
-    expect(decodeAllow(make.raw.v1Allow())).toStrictEqual(perScope(() => new Map()));
+    expect(decodeGames(make.raw.v1Allow())).toStrictEqual(perScope(() => new Map()));
   });
 });

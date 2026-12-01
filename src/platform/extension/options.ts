@@ -117,7 +117,6 @@ async function main(): Promise<void> {
     uiState,
     context,
     layout: page ? "tabs" : "list",
-    colors: page,
     locales: Object.keys(catalogs),
     header: {
       version,

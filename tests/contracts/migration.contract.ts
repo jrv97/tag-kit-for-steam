@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { API_BREAKER_KEY } from "../../src/core/detect/breaker";
 import type { JsonValue } from "../../src/core/json";
 import type { KeyValueStore } from "../../src/core/ports";
-import { allowFromV1, migrateStorage, settingsFromV1 } from "../../src/core/settings/migrate";
+import {
+  allowFromV1,
+  readAllowValue,
+  readSettingsValue,
+  settingsFromV1,
+} from "../../src/core/settings/migrate";
 import { DEFAULT_SETTINGS, encodeSettings, parseSettings } from "../../src/core/settings/settings";
 import { CACHE_SCHEMA, META_KEY, verdictKey } from "../../src/core/storage-keys";
 import { make } from "../helpers/factory";
@@ -34,6 +39,11 @@ async function seed(
   await store.set(new Map(Object.entries(entries)));
 }
 
+/** What a page load reads: the settings, then the ignore list, each through its shipped path. */
+async function load(store: KeyValueStore): Promise<{ settings: unknown; allow: unknown; }> {
+  return { settings: await readSettingsValue(store), allow: await readAllowValue(store) };
+}
+
 /**
  * What the move from the v1 settings and ignore list to the v2 keys does on every storage port,
  * from realistic v1 samples: defaults, customized, partial, corrupt and empty. `harness` returns a
@@ -44,13 +54,10 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
     it("copies default v1 settings and an empty list to the v2 keys, removing no key", async () => {
       const store = harness();
       await seed(store, { "v1:settings": V1_DEFAULTS, "v1:allow": {} });
-      expect(await migrateStorage(store)).toBe("migrated");
-      expect(await readKey(store, "v2:settings")).toStrictEqual({
-        locale: "auto",
-        debug: false,
-        kinds: DEFAULT_KINDS,
+      expect(await load(store)).toStrictEqual({
+        settings: { locale: "auto", debug: false, kinds: DEFAULT_KINDS },
+        allow: NO_GAMES,
       });
-      expect(await readKey(store, "v2:allow")).toStrictEqual(NO_GAMES);
       expect([...(await store.keys())].toSorted()).toStrictEqual([
         "v1:allow",
         "v1:settings",
@@ -62,7 +69,7 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
     it("maps customized v1 settings into the AI kind and keeps the global ones", async () => {
       const store = harness();
       await seed(store, { "v1:settings": V1_CUSTOM });
-      await migrateStorage(store);
+      await load(store);
       expect(await readKey(store, "v2:settings")).toStrictEqual({
         locale: "es",
         debug: true,
@@ -74,7 +81,7 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
     it("puts every ignored game in the AI scope, and none in the scope for all kinds", async () => {
       const store = harness();
       await seed(store, { "v1:allow": V1_ALLOW });
-      await migrateStorage(store);
+      await load(store);
       expect(await readKey(store, "v2:allow")).toStrictEqual({
         ...NO_GAMES,
         ai: { [ARC_ID]: ARC, [COURAGE_ID]: COURAGE },
@@ -85,7 +92,7 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
     it("migrates a customized install as the settings read it", async () => {
       const store = harness();
       await seed(store, { "v1:settings": V1_CUSTOM, "v1:allow": V1_ALLOW });
-      await migrateStorage(store);
+      await load(store);
       expect(parseSettings(await readKey(store, "v2:settings"))).toStrictEqual(
         make.settings.kind(
           "ai",
@@ -98,7 +105,7 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
     it("fills the fields a partial v1 object lacks with their defaults", async () => {
       const store = harness();
       await seed(store, { "v1:settings": { badges: false, locale: "es" } });
-      await migrateStorage(store);
+      await load(store);
       expect(parseSettings(await readKey(store, "v2:settings"))).toStrictEqual(
         make.settings.kind("ai", { badge: false }, make.settings({ locale: "es" })),
       );
@@ -121,7 +128,7 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
           [COURAGE_ID]: make.text.note(),
         },
       });
-      await migrateStorage(store);
+      await load(store);
       expect(parseSettings(await readKey(store, "v2:settings"))).toStrictEqual(
         make.settings.kind("ai", { banner: false }),
       );
@@ -136,15 +143,15 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
       async (junk) => {
         const store = harness();
         await seed(store, { "v1:settings": junk, "v1:allow": junk });
-        expect(await migrateStorage(store)).toBe("migrated");
-        expect(parseSettings(await readKey(store, "v2:settings"))).toStrictEqual(DEFAULT_SETTINGS);
-        expect(await readKey(store, "v2:allow")).toStrictEqual(NO_GAMES);
+        const { settings, allow } = await load(store);
+        expect(parseSettings(settings)).toStrictEqual(DEFAULT_SETTINGS);
+        expect(allow).toStrictEqual(NO_GAMES);
       },
     );
 
     it("writes nothing when the store holds no v1 data", async () => {
       const store = harness();
-      expect(await migrateStorage(store)).toBe("current");
+      expect(await load(store)).toStrictEqual({ settings: undefined, allow: undefined });
       expect(await store.keys()).toStrictEqual([]);
     });
 
@@ -152,30 +159,26 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
       const store = harness();
       await seed(store, { "v1:settings": V1_CUSTOM, "v1:allow": V1_ALLOW });
       const before = await store.keys();
-      await migrateStorage(store);
+      await load(store);
       expect(await store.keys()).toStrictEqual(expect.arrayContaining([...before]));
     });
 
     it("is idempotent: a second run changes nothing", async () => {
       const store = harness();
       await seed(store, { "v1:settings": V1_CUSTOM, "v1:allow": V1_ALLOW });
-      await migrateStorage(store);
-      const settings = await readKey(store, "v2:settings");
-      const allow = await readKey(store, "v2:allow");
-      expect(await migrateStorage(store)).toBe("current");
-      expect(await migrateStorage(store)).toBe("current");
-      expect(await readKey(store, "v2:settings")).toStrictEqual(settings);
-      expect(await readKey(store, "v2:allow")).toStrictEqual(allow);
+      const first = await load(store);
+      expect(await load(store)).toStrictEqual(first);
+      expect(await readKey(store, "v2:settings")).toStrictEqual(first.settings);
+      expect(await readKey(store, "v2:allow")).toStrictEqual(first.allow);
     });
 
     it("keeps v2 data a person changed, and leaves the v1 keys as they are", async () => {
       const store = harness();
       await seed(store, { "v1:settings": V1_CUSTOM, "v1:allow": V1_ALLOW });
-      await migrateStorage(store);
+      await load(store);
       const changed = encodeSettings(make.settings.kind("ai", { banner: false }));
       await seed(store, { "v2:settings": changed, "v1:settings": V1_DEFAULTS });
-      expect(await migrateStorage(store)).toBe("current");
-      expect(await readKey(store, "v2:settings")).toStrictEqual(changed);
+      expect((await load(store)).settings).toStrictEqual(changed);
       expect(await readKey(store, "v1:settings")).toStrictEqual(V1_DEFAULTS);
     });
 
@@ -189,11 +192,10 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
           "v1:settings": V1_CUSTOM,
           "v1:allow": V1_ALLOW,
         });
-        expect(await migrateStorage(store)).toBe("migrated");
-        expect(await readKey(store, "v2:settings")).toStrictEqual(
-          encodeSettings(settingsFromV1(V1_CUSTOM)),
-        );
-        expect(await readKey(store, "v2:allow")).toStrictEqual(allowFromV1(V1_ALLOW));
+        expect(await load(store)).toStrictEqual({
+          settings: encodeSettings(settingsFromV1(V1_CUSTOM)),
+          allow: allowFromV1(V1_ALLOW),
+        });
         expect(await readKey(store, "v1:settings")).toStrictEqual(V1_CUSTOM);
         expect(await readKey(store, "v1:allow")).toStrictEqual(V1_ALLOW);
       },
@@ -204,25 +206,23 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
       async (corrupt) => {
         const store = harness();
         await seed(store, { "v2:settings": corrupt, "v2:allow": corrupt });
-        expect(await migrateStorage(store)).toBe("current");
-        expect(await readKey(store, "v2:settings")).toStrictEqual(corrupt);
-        expect(await readKey(store, "v2:allow")).toStrictEqual(corrupt);
+        expect(await load(store)).toStrictEqual({ settings: corrupt, allow: corrupt });
       },
     );
 
     it("keeps a usable v2 value over any v1 value, even one that is mostly defaults", async () => {
       const store = harness();
       await seed(store, { "v2:settings": {}, "v2:allow": {}, "v1:settings": V1_CUSTOM });
-      expect(await migrateStorage(store)).toBe("current");
-      expect(await readKey(store, "v2:settings")).toStrictEqual({});
-      expect(parseSettings(await readKey(store, "v2:settings"))).toStrictEqual(DEFAULT_SETTINGS);
+      const { settings } = await load(store);
+      expect(settings).toStrictEqual({});
+      expect(parseSettings(settings)).toStrictEqual(DEFAULT_SETTINGS);
     });
 
     it("finishes a run that stopped after one key, converting only the missing one", async () => {
       const store = harness();
       const done = encodeSettings(make.settings.kind("ai", { badge: false }));
       await seed(store, { "v2:settings": done, "v1:settings": V1_CUSTOM, "v1:allow": V1_ALLOW });
-      expect(await migrateStorage(store)).toBe("migrated");
+      await load(store);
       expect(await readKey(store, "v2:settings")).toStrictEqual(done);
       expect(await readKey(store, "v2:allow")).toStrictEqual({
         ...NO_GAMES,
@@ -241,7 +241,7 @@ export function migrationContract(name: string, harness: () => KeyValueStore): v
         [API_BREAKER_KEY, { openUntil: make.time() }],
       ]);
       await store.set(new Map([...others, ["v1:settings", V1_CUSTOM]]));
-      await migrateStorage(store);
+      await load(store);
       expect(await store.get([...others.keys()])).toStrictEqual(others);
     });
   });

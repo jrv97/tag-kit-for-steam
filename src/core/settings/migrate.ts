@@ -4,7 +4,7 @@ import { type JsonValue, parseWithDefaults } from "../json";
 import { LIST_FILTERS } from "../kinds/kind-settings";
 import type { KeyValueStore } from "../ports";
 import { ALLOW_KEY, LEGACY_ALLOW_KEY, LEGACY_SETTINGS_KEY, SETTINGS_KEY } from "../storage-keys";
-import { decodeAllowScope, encodeAllow, perScope } from "./allow-data";
+import { decodeScope, encodeAllow, parseGameKey, perScope } from "./allow-data";
 import {
   AUTO_LOCALE,
   DEFAULT_SETTINGS,
@@ -45,7 +45,7 @@ export function settingsFromV1(stored: unknown): Settings {
 
 /** The v2 stored ignore list for a stored v1 list: every valid entry, in the AI scope. */
 export function allowFromV1(stored: unknown): JsonValue {
-  return encodeAllow({ ...perScope(() => new Map()), ai: decodeAllowScope(stored) });
+  return encodeAllow({ ...perScope(() => new Map()), ai: decodeScope(stored, parseGameKey) });
 }
 
 /** What a migration run did to a v2 key: copied the v1 value, or found nothing to copy. */
@@ -66,8 +66,6 @@ const SETTINGS_MOVE: Move = {
 };
 
 const ALLOW_MOVE: Move = { from: LEGACY_ALLOW_KEY, to: ALLOW_KEY, convert: allowFromV1 };
-
-const MOVES: readonly Move[] = [SETTINGS_MOVE, ALLOW_MOVE];
 
 const ObjectSchema = v.record(v.string(), v.unknown());
 
@@ -99,28 +97,6 @@ async function migrateMove(store: KeyValueStore, move: Move): Promise<Migration>
     throw new TksError("error_settings_load", {}, { cause: { key: move.to, stored } });
   }
   return "migrated";
-}
-
-/**
- * Migrates every move on its own: one that fails does not stop or undo another. The first
- * failure is thrown, as the cause of a migration error, after all have run.
- */
-export async function migrateStorage(store: KeyValueStore): Promise<Migration> {
-  let result: Migration = "current";
-  let failure: { readonly problem: unknown; } | undefined;
-  for (const move of MOVES) {
-    try {
-      if (await migrateMove(store, move) === "migrated") {
-        result = "migrated";
-      }
-    } catch (problem) {
-      failure ??= { problem };
-    }
-  }
-  if (failure !== undefined) {
-    throw new TksError("error_settings_load", {}, { cause: failure.problem });
-  }
-  return result;
 }
 
 const running = new WeakMap<KeyValueStore, Map<Move, Promise<Migration>>>();
