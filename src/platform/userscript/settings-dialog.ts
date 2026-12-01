@@ -59,8 +59,9 @@ export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void
   const close = secondaryButton(doc, i18n.t("userscript_close"));
   close.setAttribute(CLOSE_ATTRIBUTE, "");
 
+  const powerSlot = element("div", "tks-dialog-power");
   const head = element("div", "tks-dialog-head");
-  head.append(title, close);
+  head.append(title, powerSlot, close);
 
   const formRoot = element("div");
   const body = element("div", "tks-dialog-body");
@@ -84,6 +85,7 @@ export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void
     backup: { files: createFileTransfer(dialog), clock: deps.clock },
     store: deps.store,
     progress: deps.progress,
+    powerSlot,
   });
 
   // The close button and the backdrop (a click on the dialog itself) share one listener

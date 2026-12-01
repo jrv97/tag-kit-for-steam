@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
+import { found } from "../../../tests/helpers/found";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import {
   BANNERLESS_KINDS,
@@ -27,6 +28,7 @@ import { LEGACY_SETTINGS_KEY, UI_STATE_KEY } from "../storage-keys";
 import type { AppId } from "../types";
 import { FIELD_ERROR, QUIET_VARIANT, VARIANT_ATTRIBUTE } from "./element";
 import { keyDescription, keyText } from "./kind-keys";
+import type { PowerSize } from "./power-switch";
 import { DEFAULT_TAG_COLOR, type SettingsFormDeps } from "./settings-form";
 import { TOKENS_CSS } from "./styles";
 import {
@@ -1623,6 +1625,90 @@ describe("a failed read of the settings", () => {
     expect(banner?.disabled).toBe(false);
     expect(root.querySelector<HTMLElement>(`:scope > .${FIELD_ERROR}`)?.hidden).toBe(true);
     expect(banner?.checked).toBe(false);
+  });
+});
+
+/** A surface's deps, the size of its power switch and the fieldset the switch disables. */
+const POWER_SURFACES:
+  readonly (readonly [string, () => Partial<SettingsFormDeps>, PowerSize, string])[] = [
+    [
+      "the popup",
+      () => ({ ...POPUP, header: { version: make.text.version() } }),
+      "large",
+      ".tks-kind-rows",
+    ],
+    ["the page", () => ({ header: { version: make.text.version() } }), "compact", ".tks-panels"],
+    [
+      "the dialog",
+      () => {
+        const powerSlot = document.createElement("div");
+        document.body.append(powerSlot);
+        return { context: "popup", powerSlot };
+      },
+      "compact",
+      ".tks-panels",
+    ],
+  ];
+
+describe("the power switch", () => {
+  /** The switch, wherever the surface draws it. */
+  const power = (): HTMLButtonElement =>
+    found(document.querySelector<HTMLButtonElement>(".tks-power-button"), "power switch");
+
+  it.each(
+    POWER_SURFACES.flatMap(([name, deps, size, scope]) =>
+      [true, false].map((on) => [name, on, deps, size, scope] as const)
+    ),
+  )("%s draws it for the stored state %s, its words first in its name", async (...row) => {
+    const [, on, deps, size, scope] = row;
+    const settings = createSettingsSource(fake.store());
+    await writeSettings(settings, make.settings({ enabled: on }));
+    const { root } = await mountForm({ settings, ...deps() });
+    const words = i18n.t(on ? STATE_KEYS.true : STATE_KEYS.false);
+    expect(power().getAttribute("role")).toBe("switch");
+    expect(power().getAttribute("aria-checked")).toBe(String(on));
+    expect(power().closest("[data-tks-size]")?.getAttribute("data-tks-size")).toBe(size);
+    expect(power().querySelector(".tks-power-state")?.textContent).toBe(words);
+    expect(power().querySelector(".tks-vh")?.textContent).toBe(
+      i18n.t("options_power_name", { state: words }),
+    );
+    expect(found(root.querySelector<HTMLFieldSetElement>(scope), scope).disabled).toBe(!on);
+  });
+
+  it.each(POWER_SURFACES)(
+    "%s turns the tags off and on again, and keeps its tabs usable",
+    async (_name, deps, _size, scope) => {
+      const { root, settings } = await setup(deps());
+      const fieldset = found(root.querySelector<HTMLFieldSetElement>(scope), scope);
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+      for (const on of [false, true]) {
+        power().click();
+        await vi.waitFor(async () => {
+          expect(parseSettings(await settings.read()).enabled).toBe(on);
+        });
+        expect([fieldset.disabled, power().getAttribute("aria-checked")]).toStrictEqual([
+          !on,
+          String(on),
+        ]);
+        expect(tabs.filter((tab) => tab.disabled)).toStrictEqual([]);
+      }
+    },
+  );
+
+  it("keeps its state and shows an error under it when the change cannot be saved", async () => {
+    const { settings } = await setup({ header: { version: make.text.version() } });
+    vi.spyOn(settings, "patch").mockRejectedValue(new Error());
+    power().click();
+    const error = power().parentElement?.querySelector<HTMLElement>(`.${FIELD_ERROR}`);
+    await vi.waitFor(() => {
+      expect(error?.hidden).toBe(false);
+    });
+    expect(power().getAttribute("aria-checked")).toBe(String(true));
+  });
+
+  it("stays off limits while the settings cannot be read", async () => {
+    await mountForm({ settings: unreadableSettings(), header: { version: make.text.version() } });
+    expect(power().disabled).toBe(true);
   });
 });
 

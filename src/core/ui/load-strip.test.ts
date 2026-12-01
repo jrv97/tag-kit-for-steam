@@ -148,6 +148,20 @@ describe("createLoadStrip", () => {
     expect(read()).toStrictEqual(expected);
   });
 
+  it("says the power switch is off over any progress, and draws it again once on", () => {
+    const { source, strip, timers, read } = setup();
+    source.send(make.progress({ total: 48, answered: 12, pausedUntil: T0 + 41 * SECOND + 1 }));
+    strip.power(false);
+    expect(read()).toStrictEqual({
+      ...none,
+      state: "off",
+      message: i18n.t("options_progress_off"),
+    });
+    expect(timers.size).toBe(0);
+    strip.power(true);
+    expect(read().state).toBe("paused");
+  });
+
   it("draws at most once a second, and counts down once a second while paused", () => {
     const { source, timers, read, nextDraw } = setup();
     source.send(make.progress({ total: 2, answered: 0, pausedUntil: T0 + 2 * SECOND }));

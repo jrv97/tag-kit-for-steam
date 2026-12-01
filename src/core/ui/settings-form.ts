@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { readSample } from "../backup/sample";
 import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "../creator";
+import { detach } from "../dom";
 import { releaseNotesUrl } from "../feedback-links";
 import { dateFormat, languageTag } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
@@ -54,6 +55,7 @@ import { keyDescription, keyText } from "./kind-keys";
 import { createLoadStrip } from "./load-strip";
 import { createLookupCard } from "./lookup-card";
 import { createOrderCard, type OrderCard } from "./order-card";
+import { createPowerSwitch } from "./power-switch";
 import type { ReleaseNotice } from "./release-notice";
 import { createResetCard } from "./reset-card";
 import { createSampleCard, type SampleCard } from "./sample-card";
@@ -133,6 +135,11 @@ export interface SettingsFormDeps {
    * header; the full page passes none.
    */
   readonly progress?: ProgressSource;
+  /**
+   * Where the compact power switch goes when the host titles the form itself, as the userscript
+   * dialog's head does. The popup draws a large one above its rows, the page one in its header.
+   */
+  readonly powerSlot?: HTMLElement;
 }
 
 /**
@@ -270,6 +277,8 @@ function forKind(id: KindId, settings: Partial<KindSettings>): SettingsPatch {
 
 /** The error key of the Tag order card, which holds no `data-tks-setting` control. */
 const ORDER_ERROR = "order";
+/** The error key of the power switch, a button outside the delegated `change` path. */
+const POWER_ERROR = "power";
 
 function errorKey(field: string, kind?: KindId): string {
   return kind === undefined ? field : `${kind}:${field}`;
@@ -339,6 +348,9 @@ export async function mountSettingsForm(
     if (deps.allSettingsUrl !== undefined) {
       node.append(gear(deps.allSettingsUrl));
     }
+    if (deps.layout === "tabs") {
+      node.append(power.element);
+    }
     if (deps.goBack !== undefined) {
       goBackButton = cardButton(doc, i18n.t("options_go_back"), "undo-2");
       node.append(goBackButton);
@@ -384,6 +396,15 @@ export async function mountSettingsForm(
 
   const errors = new Map<string, HTMLElement>();
   const controls = new Map<KindId, KindControls>();
+
+  // Large above the popup's rows; compact in the page's header or the host's slot
+  const power = createPowerSwitch(doc, i18n, deps.layout === "list" ? "large" : "compact");
+  const powerError = fieldError();
+  errors.set(POWER_ERROR, powerError);
+  power.element.append(powerError);
+  // A host's slot sits outside the root, so it hears its own clicks once the form is ready
+  const slot = deps.header === undefined ? deps.powerSlot : undefined;
+  slot?.append(power.element);
 
   function switchField(
     kind: KindId,
@@ -706,8 +727,8 @@ export async function mountSettingsForm(
   // A card that reports while the form mounts speaks once the live region is in the page
   let mounted = false;
   let unsaid: string | undefined;
-  // The popup's rows follow the same order as the tabs
-  const rows = element("div", "tks-kind-rows");
+  // The popup's rows follow the same order as the tabs; the power switch disables them
+  const rows = element("fieldset", "tks-kind-rows");
   const rowOf = new Map<KindId, HTMLElement>();
   for (const kind of tabs === undefined ? KINDS : []) {
     const row = kindRow(kind);
@@ -719,6 +740,8 @@ export async function mountSettingsForm(
   /** The fixed tabs, then a tab per kind with its settings and what is ignored for it. */
   function tabbedBody(tabs: Tabs<TabId>): {
     readonly frame: HTMLElement;
+    /** Every panel, which the power switch disables; the tabs stay usable. */
+    readonly panels: HTMLFieldSetElement;
     readonly picker: HTMLSelectElement;
     readonly allIgnored: ScopeCard;
     readonly order: OrderCard;
@@ -872,9 +895,11 @@ export async function mountSettingsForm(
     }
 
     const frame = element("div", "tks-tabs");
-    frame.append(tabs.list, ...TAB_IDS.map((id) => tabs.panel(id)));
+    const panels = element("fieldset", "tks-panels");
+    panels.append(...TAB_IDS.map((id) => tabs.panel(id)));
+    frame.append(tabs.list, panels);
     const cards = [sampleCard, backupCard, ...dataCards].filter((each) => each !== undefined);
-    return { frame, picker, allIgnored, order, cards, sample: sampleCard };
+    return { frame, panels, picker, allIgnored, order, cards, sample: sampleCard };
   }
 
   const footer = element("div", "tks-options-footer");
@@ -903,7 +928,8 @@ export async function mountSettingsForm(
   // Above the tabs, where no tab can hide it
   // The feedback bar goes with the tabs, on the page and in the dialog; the popup has none
   const feedback = built === undefined ? [] : [createFeedbackFooter(doc, i18n)];
-  root.replaceChildren(...top, loadError, built?.frame ?? rows, footer, ...feedback, live);
+  const body = built === undefined ? [power.element, rows] : [built.frame];
+  root.replaceChildren(...top, loadError, ...body, footer, ...feedback, live);
   mounted = true;
   if (unsaid !== undefined) {
     announce(doc, live, unsaid);
@@ -923,6 +949,7 @@ export async function mountSettingsForm(
     for (const control of settingControls) {
       control.disabled = !allowed;
     }
+    power.button.disabled = !allowed;
   }
 
   let current: Settings = DEFAULT_SETTINGS;
@@ -999,6 +1026,10 @@ export async function mountSettingsForm(
       built.picker.value = current.locale;
       built.order.sync(current.order);
     }
+    // Off, the tags' controls stay in place, disabled and dimmed; the tabs and links still work
+    power.sync(current.enabled);
+    (built?.panels ?? rows).disabled = !current.enabled;
+    strip?.power(current.enabled);
   }
 
   /** The patch for a control's value; an invalid value becomes the default. */
@@ -1325,6 +1356,12 @@ export async function mountSettingsForm(
     if (built?.cards.some((each) => each.handle(target)) === true) {
       return;
     }
+    if (power.button.contains(target)) {
+      if (!loadFailed) {
+        void save({ enabled: !current.enabled }, POWER_ERROR);
+      }
+      return;
+    }
     const tab = tabs?.idOf(target);
     if (tab !== undefined) {
       show(tab);
@@ -1375,6 +1412,7 @@ export async function mountSettingsForm(
   sync();
   await refreshAllowList();
   ready = true;
+  slot?.addEventListener("click", onEvent);
   const unsubscribe = settings.subscribe((value) => {
     current = parseSettings(value);
     built?.sample?.settingsChanged(current);
@@ -1395,6 +1433,8 @@ export async function mountSettingsForm(
       for (const type of events) {
         root.removeEventListener(type, onEvent);
       }
+      slot?.removeEventListener("click", onEvent);
+      detach(power.element);
       root.replaceChildren();
     },
   };

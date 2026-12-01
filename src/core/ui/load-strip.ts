@@ -4,8 +4,8 @@ import type { MessageCatalog } from "../ports";
 import type { LoadProgress, ProgressSource } from "../progress";
 import { createElement, quietButton } from "./element";
 
-/** The strip's five states, as its `data-tks-load` attribute names them. */
-type StripState = "loading" | "paused" | "done" | "empty" | "none";
+/** The strip's six states, as its `data-tks-load` attribute names them. */
+type StripState = "loading" | "paused" | "done" | "empty" | "none" | "off";
 
 /** What one draw shows. */
 interface StripView {
@@ -31,6 +31,8 @@ export interface LoadStripOptions {
 
 export interface LoadStrip {
   readonly element: HTMLElement;
+  /** Follows the power switch: while it is off the strip says so, whatever progress it hears. */
+  power(on: boolean): void;
   /** Stops listening and cancels the next draw. */
   stop(): void;
 }
@@ -137,16 +139,19 @@ export function createLoadStrip(
 
   /** Nothing heard yet: the strip keeps its height and shows no state. */
   let latest: { readonly progress: LoadProgress | undefined; } | undefined;
+  let on = true;
   let drawnAt = Number.NEGATIVE_INFINITY;
   let cancelDraw: (() => void) | undefined;
 
   function draw(): void {
     cancelDraw = undefined;
-    if (latest === undefined) {
+    if (on && latest === undefined) {
       return;
     }
     drawnAt = now();
-    const view = viewOf(i18n, numbers, latest.progress, drawnAt);
+    const view: StripView = on && latest !== undefined
+      ? viewOf(i18n, numbers, latest.progress, drawnAt)
+      : { ...NOTHING, state: "off", message: i18n.t("options_progress_off") };
     element.setAttribute(STATE_ATTRIBUTE, view.state);
     // The countdown sits inside the message; bold it where the message holds it.
     const at = view.seconds === "" ? -1 : view.message.indexOf(view.seconds);
@@ -191,6 +196,13 @@ export function createLoadStrip(
   const unsubscribe = source.subscribe(update);
   return {
     element,
+    power(value) {
+      if (value !== on) {
+        on = value;
+        cancelDraw?.();
+        draw();
+      }
+    },
     stop() {
       unsubscribe();
       recheck.removeEventListener("click", onRecheck);

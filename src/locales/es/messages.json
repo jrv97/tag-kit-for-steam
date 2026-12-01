@@ -1069,6 +1069,10 @@
     "message": "Todavía no hay juegos en esta página",
     "description": "The load strip at the top of the toolbar popup and of the userscript settings dialog, which shows how far the tags of the store page in the current tab have loaded. Its message when the store page has asked for no game yet, as on a page that lists none or before its first games are found. Shown muted, with an empty bar and no count."
   },
+  "options_progress_off": {
+    "message": "Las etiquetas están desactivadas en las páginas de la tienda",
+    "description": "The load strip at the top of the toolbar popup and of the userscript settings dialog, which shows how far the tags of the store page in the current tab have loaded. Its message while the power switch is off, so no store page loads tags. Shown muted, with an empty bar and no count."
+  },
   "options_progress_recheck": {
     "message": "Reintentar",
     "description": "Quiet link-style button in the load strip of the toolbar popup and of the userscript settings dialog, after options_progress_done_failed, once every game on the page has an answer and the lookup of some games failed. Asks Steam again about those games now. It differs from options_lookups_recheck (Check unknown games again) on the options page, which clears stored answers Steam gave. Short: it shares a line with the message in a 360px popup."
@@ -1669,7 +1673,7 @@
   },
   "options_kind_enabled": {
     "message": "Usar esta etiqueta",
-    "description": "Master switch of one tag in the settings. Its section is titled with Steam's line for the tag."
+    "description": "Kind switch of one tag in the settings. Its section is titled with Steam's line for the tag."
   },
   "options_kind_enabled_help": {
     "message": "Si la desactivas, se quitan sus marcadores, su entrada en el aviso y su filtro de listas.",
@@ -1677,11 +1681,21 @@
   },
   "options_state_on": {
     "message": "Activada",
-    "description": "Short status on a tag's settings tab, after its name: the tag is switched on. It describes the tag's kind switch, not any game."
+    "description": "Short status that says a switch is on: on a tag's settings tab after its name, where it describes the tag's kind switch, and on the power switch of the settings, where it describes the whole extension on store pages. It describes a switch, not any game."
   },
   "options_state_off": {
     "message": "Desactivada",
-    "description": "Short status on a tag's settings tab, after its name: the tag is switched off. It describes the tag's kind switch, not any game."
+    "description": "Short status that says a switch is off: on a tag's settings tab after its name, where it describes the tag's kind switch, and on the power switch of the settings, where it describes the whole extension on store pages. It describes a switch, not any game."
+  },
+  "options_power_name": {
+    "message": "$state$: Tag Kit en las páginas de la tienda",
+    "description": "Name that screen readers give the power switch of the settings, a large button in the toolbar popup and a small one in the settings header, which turns the whole extension on or off on store pages. $state$ is the switch's visible text, options_state_on or options_state_off; keep it first, so the name starts with the words on the button. \"Tag Kit\" is the brand, kept as is.",
+    "placeholders": {
+      "state": {
+        "content": "$1",
+        "example": "Activada"
+      }
+    }
   },
   "options_tabs_label": {
     "message": "Secciones de la configuración",
