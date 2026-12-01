@@ -29,7 +29,14 @@ import { FIELD_ERROR, QUIET_VARIANT, VARIANT_ATTRIBUTE } from "./element";
 import { keyDescription, keyText } from "./kind-keys";
 import { DEFAULT_TAG_COLOR, type SettingsFormDeps } from "./settings-form";
 import { TOKENS_CSS } from "./styles";
-import { GENERAL_TAB, type TabId } from "./tab-id";
+import {
+  BACKUPS_TAB,
+  DATA_TAB,
+  FIXED_TABS,
+  GENERAL_TAB,
+  LAST_FIXED_TAB,
+  type TabId,
+} from "./tab-id";
 import { createUiState } from "./ui-state";
 
 const i18n = englishI18n();
@@ -955,7 +962,7 @@ describe("the page around the tabs", () => {
   it("reads Spanish from the shipped catalog, down to the titles and the tab labels", async () => {
     const spanish = createI18n(SHIPPED_CATALOGS, "es");
     const { panel, tab, tabIds } = await mountForm({ i18n: spanish, locales: ["en", "es"] });
-    expect(tabIds()).toEqual([GENERAL_TAB, ...KIND_IDS]);
+    expect(tabIds()).toEqual([...FIXED_TABS, ...KIND_IDS]);
     expect(tab(GENERAL_TAB).textContent).toBe(spanish.t("options_tab_general"));
     for (const kind of KINDS) {
       expect(tab(kind.id).querySelector(".tks-tab-key")?.textContent).toBe(
@@ -1178,7 +1185,7 @@ const SURFACES: readonly (readonly [
     "the tabs",
     {},
     (root) =>
-      [...root.querySelectorAll("[role=tab]")].slice(1).map((each) =>
+      [...root.querySelectorAll("[role=tab]")].slice(FIXED_TABS.length).map((each) =>
         each.getAttribute("data-tks-tab")
       ),
   ],
@@ -1211,12 +1218,42 @@ describe("the tag order", () => {
 });
 
 describe("the tabs", () => {
-  it("shows General first, built apart from the tags, then each tag by default", async () => {
+  it.each(
+    [
+      [GENERAL_TAB, "options_tab_general"],
+      [BACKUPS_TAB, "options_tab_backups"],
+      [DATA_TAB, "options_tab_data"],
+    ] as const,
+  )("names the %s tab and its panel %s, built apart from the tags", async (id, key) => {
+    const { tab, panel } = await setup();
+    expect(tab(id).textContent).toBe(i18n.t(key));
+    expect(panel(id).querySelector(".tks-panel-title")?.textContent).toBe(i18n.t(key));
+    expect(tab(id).classList.contains("tks-tab-general")).toBe(true);
+    expect(tab(id).querySelector(".tks-tab-state")).toBeNull();
+  });
+
+  it.each(
+    [
+      ["options_section_sample", GENERAL_TAB],
+      ["options_section_backup", BACKUPS_TAB],
+      ["options_section_lookups", DATA_TAB],
+      ["options_section_reset", DATA_TAB],
+      ["options_section_privacy", DATA_TAB],
+    ] as const,
+  )("puts the card %s in the %s tab", async (key, id) => {
+    const { panel } = await setup({
+      backup: { files: fake.fileTransfer(), clock: fake.clock(make.backup.time) },
+      store: fake.store(),
+    });
+    const titles = [...panel(id).querySelectorAll(".tks-card-title")].map((each) =>
+      each.textContent
+    );
+    expect(titles).toContain(i18n.t(key));
+  });
+
+  it("shows the fixed tabs first, then each tag with its state", async () => {
     const { tabIds, tab } = await setup();
-    expect(tabIds()).toEqual([GENERAL_TAB, ...KIND_IDS]);
-    expect(tab(GENERAL_TAB).textContent).toBe(i18n.t("options_tab_general"));
-    expect(tab(GENERAL_TAB).classList.contains("tks-tab-general")).toBe(true);
-    expect(tab(GENERAL_TAB).querySelector(".tks-tab-state")).toBeNull();
+    expect(tabIds()).toEqual([...FIXED_TABS, ...KIND_IDS]);
     for (const id of KIND_IDS) {
       expect(tab(id).classList.contains("tks-tab-general")).toBe(false);
       expect(tab(id).querySelector(".tks-tab-state")).not.toBeNull();
@@ -1243,9 +1280,9 @@ describe("the tabs", () => {
     },
   );
 
-  it("puts a Tags caption after General, hidden from readers, wherever the tags move", async () => {
+  it("puts a Tags caption after them, hidden from readers, wherever the tags move", async () => {
     const { tab, settings } = await setup();
-    const caption = () => tab(GENERAL_TAB).nextElementSibling;
+    const caption = () => tab(LAST_FIXED_TAB).nextElementSibling;
     expect(caption()?.textContent).toBe(i18n.t("options_tabs_group_tags"));
     expect(caption()?.getAttribute("aria-hidden")).toBe("true");
     await writeSettings(settings, make.settings({ order: ["pvp"] }));
@@ -1255,9 +1292,9 @@ describe("the tabs", () => {
   it("moves the arrows along the tag order", async () => {
     const { tab, tabIds, settings } = await setup();
     await writeSettings(settings, make.settings({ order: ["pvp"] }));
-    expect(tabIds().slice(0, 2)).toEqual([GENERAL_TAB, "pvp"]);
-    tab(GENERAL_TAB).focus();
-    press(tab(GENERAL_TAB), "ArrowRight");
+    expect(tabIds().slice(0, FIXED_TABS.length + 1)).toEqual([...FIXED_TABS, "pvp"]);
+    tab(LAST_FIXED_TAB).focus();
+    press(tab(LAST_FIXED_TAB), "ArrowRight");
     expect(document.activeElement).toBe(tab("pvp"));
   });
 

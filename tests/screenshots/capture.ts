@@ -3,12 +3,12 @@
  * page, settings changes per shot, Steam pages in the capture locale, and PNG files at the size
  * both stores take.
  */
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ElementHandle, Page } from "puppeteer-core";
 import * as v from "valibot";
-import { readBackup } from "../../src/core/backup/format";
+import { readSample } from "../../src/core/backup/sample";
 import {
   applyPatch,
   encodeSettings,
@@ -16,15 +16,16 @@ import {
   type SettingsPatch,
 } from "../../src/core/settings/settings";
 import { SETTINGS_KEY } from "../../src/core/storage-keys";
-import { GENERAL_TAB, tabHash } from "../../src/core/ui/tab-id";
+import { BACKUPS_TAB, tabHash } from "../../src/core/ui/tab-id";
 import type { ExtensionBrowser } from "../e2e/browser";
+import { found } from "../helpers/found";
 
 /** The Chrome Web Store screenshot size, which AMO also recommends, at one device pixel per px. */
 const STORE_VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 1 } as const;
 
-/** The settings the screenshots start from, made with the settings page's Download backup. */
+/** The settings the screenshots start from: the sample this build ships. */
 const SAMPLE_CONFIG = fileURLToPath(
-  new URL("../../docs/store/sample-config.json", import.meta.url),
+  new URL("../../src/core/backup/sample-config.json", import.meta.url),
 );
 
 const SCREENSHOTS = fileURLToPath(new URL("../../docs/store/screenshots/", import.meta.url));
@@ -98,17 +99,13 @@ function screenshotPath(locale: CaptureLocale, name: string): string {
 }
 
 /** The sample config's settings. Fails unless the whole file reads as a backup of this build. */
-export async function sampleSettings(): Promise<Settings> {
-  const reading = readBackup(await readFile(SAMPLE_CONFIG, "utf8"));
-  if (reading.kind !== "backup" || reading.skipped > 0) {
-    throw new Error(SAMPLE_CONFIG);
-  }
-  return reading.contents.settings;
+export function sampleSettings(): Settings {
+  return found(readSample(), SAMPLE_CONFIG).contents.settings;
 }
 
-/** Restores the sample config through General's Restore from a backup, as a person would. */
+/** Restores the sample config through Restore from a backup in Backups, as a person would. */
 export async function restoreSampleConfig(browser: ExtensionBrowser): Promise<void> {
-  const page = await browser.open(`options.html${tabHash(GENERAL_TAB)}`);
+  const page = await browser.open(`options.html${tabHash(BACKUPS_TAB)}`);
   const [chooser] = await Promise.all([
     page.waitForFileChooser(WAIT),
     page.locator('[data-tks-backup="pick"]').click(),

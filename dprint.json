@@ -26,6 +26,7 @@
     "artifacts",
     "coverage",
     "tests/fixtures/**",
+    "src/core/backup/sample-config.json",
     ".mise",
     "pnpm-lock.yaml",
     "mise.lock",

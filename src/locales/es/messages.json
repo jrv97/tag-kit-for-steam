@@ -1209,6 +1209,66 @@
       }
     }
   },
+  "options_section_sample": {
+    "message": "Configuración de ejemplo",
+    "description": "Title of the first card in the General settings tab: a ready-made set of tag settings the person can download or apply."
+  },
+  "options_sample_help": {
+    "message": "¿Demasiado? ¿Quieres ayuda para empezar? Prueba una configuración de ejemplo: algunas etiquetas ocultan o atenúan juegos, y unas pocas empiezan desactivadas. Descárgala para verla antes, o aplícala aquí.",
+    "description": "Help under the Sample settings title, for someone who does not want to set every tag by hand. Download saves the same kind of file the Backup card writes; apply writes the sample over the tag settings."
+  },
+  "options_sample_download": {
+    "message": "Descargar ejemplo",
+    "description": "Button in the Sample settings card that saves the sample to a JSON file through the browser's download. It changes no setting."
+  },
+  "options_sample_apply": {
+    "message": "Aplicar ejemplo",
+    "description": "Button in the Sample settings card. It opens a check; nothing changes until the person confirms."
+  },
+  "options_sample_apply_title": {
+    "message": "¿Aplicar la configuración de ejemplo?",
+    "description": "Title of the check that Apply sample opens."
+  },
+  "options_sample_apply_tags": {
+    "message": "Cada etiqueta toma la configuración del ejemplo: activada o no, valores, marcador, aviso y filtro de listas.",
+    "description": "Line of the Apply sample check: what happens to each tag's settings."
+  },
+  "options_sample_apply_words": {
+    "message": "Los colores de los marcadores toman los del ejemplo, y se borran tus textos de las etiquetas.",
+    "description": "Line of the Apply sample check: the sample's colors replace the person's, and their own chip texts are removed."
+  },
+  "options_sample_apply_order": {
+    "message": "El orden de las etiquetas toma el del ejemplo.",
+    "description": "Line of the Apply sample check."
+  },
+  "options_sample_apply_confirm": {
+    "message": "Aplicar",
+    "description": "Primary button of the Apply sample check: writes the sample over every tag's settings and the tag order."
+  },
+  "options_sample_undo": {
+    "message": "Deshacer",
+    "description": "Button below the Sample settings card's status line after an apply: puts the settings from before it back. It lasts while the page stays open and nothing else changes the tag settings."
+  },
+  "notice_sample_downloaded": {
+    "message": "Configuración de ejemplo descargada.",
+    "description": "Status line and screen reader announcement after the sample file was handed to the browser's download."
+  },
+  "notice_sample_applied": {
+    "message": "Configuración de ejemplo aplicada. Deshacer recupera tu configuración anterior.",
+    "description": "Status line and screen reader announcement after the sample was applied. Undo is the button below it (options_sample_undo)."
+  },
+  "notice_sample_undone": {
+    "message": "Se recuperó tu configuración anterior.",
+    "description": "Status line and screen reader announcement after Undo put the settings from before the apply back."
+  },
+  "error_sample_apply": {
+    "message": "No se pudo aplicar la configuración de ejemplo. Inténtalo de nuevo.",
+    "description": "Error when writing the sample settings fails. The check stays open."
+  },
+  "error_sample_undo": {
+    "message": "No se pudo recuperar tu configuración anterior. Inténtalo de nuevo.",
+    "description": "Error when Undo fails to write the settings from before the apply. Trying again is safe."
+  },
   "options_section_backup": {
     "message": "Copia de seguridad",
     "description": "Title of the settings card that saves the settings and ignore lists to a file and restores them. Full options page and userscript dialog only."
@@ -1237,7 +1297,7 @@
   },
   "options_backup_summary_list": {
     "message": "$list$: $number$",
-    "description": "One line of a check in the General tab: a list and how many entries it holds. The Backup check counts the entries in a picked file, and the Stop ignoring everything check those stored now. $list$ is a settings card title such as \"Developers you ignored\", $number$ a number.",
+    "description": "One line of a check in the Backups or Data tab: a list and how many entries it holds. The Backup check counts the entries in a picked file, and the Stop ignoring everything check those stored now. $list$ is a settings card title such as \"Developers you ignored\", $number$ a number.",
     "placeholders": {
       "list": {
         "content": "$1",
@@ -1279,7 +1339,7 @@
   },
   "options_backup_cancel": {
     "message": "Cancelar",
-    "description": "Button of a check in the General tab (Backup restore, Reset all settings, Stop ignoring everything): closes it and changes nothing."
+    "description": "Button of a check (Backup restore, Apply sample, Reset all settings, Stop ignoring everything): closes it and changes nothing."
   },
   "notice_backup_downloaded": {
     "message": "Copia descargada.",
@@ -1365,7 +1425,7 @@
   },
   "options_section_lookups": {
     "message": "Resultados de las consultas",
-    "description": "Card title in the General settings tab. The card is about what Steam said about each game, which the extension keeps on this device."
+    "description": "Card title in the Data settings tab. The card is about what Steam said about each game, which the extension keeps on this device."
   },
   "options_lookups_help": {
     "message": "Lo que Steam dice de cada juego se guarda en este dispositivo hasta $days$ días, o $hours$ horas cuando Steam no dio respuesta. Después, las páginas de la tienda lo vuelven a consultar.",
@@ -1471,7 +1531,7 @@
   },
   "options_section_reset": {
     "message": "Restablecer",
-    "description": "Card title in the General settings tab, for the actions that undo the person's settings or ignore lists."
+    "description": "Card title in the Data settings tab, for the actions that undo the person's settings or ignore lists."
   },
   "options_reset_help": {
     "message": "No se pueden deshacer. Descarga antes una copia si quizá quieras recuperar tu configuración o tus listas.",
@@ -1625,15 +1685,23 @@
   },
   "options_tabs_label": {
     "message": "Secciones de la configuración",
-    "description": "Screen reader name of the row of tabs at the top of the settings: General, then one tab per tag."
+    "description": "Screen reader name of the row of tabs at the top of the settings: General, Backups and Data, then one tab per tag."
   },
   "options_tab_general": {
     "message": "General",
-    "description": "The first settings tab and its heading: language, colors, what is ignored for all tags, backup and privacy. One word if the language allows."
+    "description": "The first settings tab and its heading: the sample settings, language, colors, what is ignored for all tags and the tag order. One word if the language allows."
+  },
+  "options_tab_backups": {
+    "message": "Copias de seguridad",
+    "description": "The settings tab and its heading for the Backup card, which saves the settings and ignore lists to a file and restores them. One word if the language allows."
+  },
+  "options_tab_data": {
+    "message": "Datos",
+    "description": "The settings tab and its heading for what this build keeps on the device: the lookup results, the resets and the privacy note. One word if the language allows."
   },
   "options_tabs_group_tags": {
     "message": "Etiquetas",
-    "description": "Small caption in the settings tab list, under General and a divider, over the tabs of the tags. Decoration only; screen readers skip it. One word."
+    "description": "Small caption in the settings tab list, under the Data tab and a divider, over the tabs of the tags. Decoration only; screen readers skip it. One word."
   },
   "options_allow_empty_kind": {
     "message": "Ninguno aún. Usa el menú Ignorar en la página de un juego. Muestra esta etiqueta mientras su entrada en el aviso está activada.",

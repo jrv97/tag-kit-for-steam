@@ -13,6 +13,7 @@ import {
   type ConfirmBox,
   createCardReport,
   createConfirmBox,
+  createHold,
   titledCard,
 } from "./card-parts";
 
@@ -42,8 +43,7 @@ const ACTIONS = [
 ] as const;
 
 /** The two resets: what each changes is listed in its check. */
-const RESETS = ["settings", "lists"] as const;
-type Reset = (typeof RESETS)[number];
+type Reset = "settings" | "lists";
 
 const SETTINGS_LINES = [
   "options_reset_settings_tags",
@@ -94,8 +94,13 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
 
   /** The check open now, whose opener takes focus back when it closes. */
   let open: Reset | undefined;
-  /** Whether a reset is writing; the card then takes no action. */
-  let busy = false;
+  /** Both resets wait while one writes, so neither check can open or close under it. */
+  const hold = createHold([
+    openers.settings,
+    openers.lists,
+    confirms.settings,
+    confirms.lists,
+  ]);
 
   /** A list's line: its count, or that it could not be read. */
   function listLine(source: AllowSource, line: () => string): string {
@@ -151,33 +156,23 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
   }
 
   /**
-   * Applies the reset and says whether every write held. Every list settles and is drawn again
+   * Applies the reset, and rejects when a write failed. Every list settles and is drawn again
    * before it answers, so a partial failure never leaves a stale view behind.
    */
-  async function run(reset: Reset): Promise<boolean> {
+  async function run(reset: Reset): Promise<void> {
     if (reset === "settings") {
-      return deps.settings.patch(defaultsPatch()).then(() => true, () => false);
+      await deps.settings.patch(defaultsPatch());
+      return;
     }
-    const results = await Promise.allSettled(
-      [deps.games, ...deps.creators].map((source) => source.clear()),
-    );
-    const redrawn = await deps.onCleared().then(() => true, () => false);
-    return redrawn && results.every((result) => result.status === "fulfilled");
-  }
-
-  /** Disables both resets while one writes, so neither check can open or close under it. */
-  function hold(on: boolean): void {
-    busy = on;
-    for (const each of RESETS) {
-      openers[each].disabled = on;
-      confirms[each].disabled = on;
-    }
+    const clears = [deps.games, ...deps.creators].map((source) => source.clear());
+    await Promise.allSettled(clears);
+    await deps.onCleared();
+    // Every clear has settled by now; this rejects with the first that failed
+    await Promise.all(clears);
   }
 
   async function apply(reset: Reset): Promise<void> {
-    hold(true);
-    const done = await run(reset);
-    hold(false);
+    const done = await hold.run(() => run(reset));
     if (!done) {
       // The check stays open, so the person can try again
       report(
@@ -192,7 +187,7 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
 
   function handle(target: EventTarget | null): boolean {
     const action = actionOf(target);
-    if (action !== undefined && busy) {
+    if (action !== undefined && hold.busy()) {
       return true;
     }
     switch (action) {

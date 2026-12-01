@@ -17,9 +17,7 @@
         "badge": true,
         "banner": false,
         "filter": "off",
-        "color": "#97c459",
-        "chip": "Early Access",
-        "chipCompact": "EA"
+        "color": "#97c459"
       },
       "family": {
         "enabled": true,
@@ -46,7 +44,7 @@
         "color": "#e09a2e"
       },
       "pvp": {
-        "enabled": true,
+        "enabled": false,
         "badge": true,
         "banner": true,
         "filter": "off",
@@ -67,13 +65,11 @@
         "color": "#e09a2e"
       },
       "deck": {
-        "enabled": true,
+        "enabled": false,
         "badge": true,
         "banner": false,
         "filter": "off",
         "color": "#5b7cf0",
-        "chip": "Steam Deck",
-        "chipCompact": "SD",
         "facet": "unsupported"
       },
       "machine": {
@@ -82,8 +78,6 @@
         "banner": false,
         "filter": "off",
         "color": "#5b7cf0",
-        "chip": "Steam Machine not Supported",
-        "chipCompact": "SM",
         "facet": "unsupported"
       },
       "anticheat": {

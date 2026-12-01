@@ -222,7 +222,7 @@
   font-weight: var(--tks-weight-regular);
 }
 
-/* General stands apart from the tags, with heavier text */
+/* The fixed tabs (General, Backups and Data) stand apart from the tags, with heavier text */
 .tks-tab-general {
   font-weight: var(--tks-weight-medium);
 }
@@ -1135,4 +1135,9 @@
   color: var(--tks-color-text);
   font-size: var(--tks-size-sm);
   line-height: var(--tks-leading-sm);
+}
+
+/* A row of buttons under the status line, such as Undo, keeps a gap from it */
+.tks-card-status ~ .tks-card-actions {
+  margin-block-start: var(--tks-space-2);
 }

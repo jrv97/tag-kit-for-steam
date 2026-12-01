@@ -92,7 +92,7 @@ Every text pair meets WCAG 2.2 AA on the grounds its token's note names; see the
 - **The mark** is a Steam badge, a ring around the Steam glyph, with a tag icon attached at its lower right: "Steam store pages, tagged". One ink per file, `tks-accent-400` in the extension icon; the tag leaves a transparent cut where it crosses the ring; no gradient, no letters. See section 14 for files, variants and sizes.
 - **No icons in components.** Badges, the tag section and the banner carry no icon, like the store's own tags, corner flags and notice bubbles. The violet hue and the wording mark them as ours. The mark appears as the extension icon and wherever that icon is shown, never inside a component. Icons on chips for the other tag kinds are a later design decision (decision 39).
 - One icon set besides the gear: Lucide, for the feedback links and the settings buttons (decisions 79 and 82). Platform icons and flags around our badges are the store's.
-- **Icons in the settings chrome: the gear, the feedback links and the settings buttons**, eleven in all (amended 2026-11-10 by decision 82 and 2026-11-15 by decisions 83 and 84). The toolbar popup's header ends in a gear that opens all settings (decision 65). It is an original eight-tooth gear with a round hole, one inline SVG path on a 48 unit grid, under 400 bytes, filled with `currentColor` (`tks-accent-300` as a link), `aria-hidden`, inside a link named by `options_all_settings`. The footer links start with three Lucide line icons (section 6; decisions 79 and 84). Seven buttons start with one too (section 10): Go back `undo-2`, Download backup `file-down`, Restore from a backup `file-up`, Clear lookup results `brush-cleaning`, Check unknown games again `refresh-cw`, Reset all settings `rotate-ccw` and Stop ignoring everything `list-x`. A check's own buttons (Restore, Reset, Stop ignoring, Cancel) and the quiet buttons stay text only. All of these are chrome on an extension page, not components on a store page, so the rule above stands for every store-page component.
+- **Icons in the settings chrome: the gear, the feedback links and the settings buttons**, eleven in all (amended 2026-11-10 by decision 82, 2026-11-15 by decisions 83 and 84, and 2026-12-01 by decision 85). The toolbar popup's header ends in a gear that opens all settings (decision 65). It is an original eight-tooth gear with a round hole, one inline SVG path on a 48 unit grid, under 400 bytes, filled with `currentColor` (`tks-accent-300` as a link), `aria-hidden`, inside a link named by `options_all_settings`. The footer links start with three Lucide line icons (section 6; decisions 79 and 84). Ten buttons start with one too (section 10): Go back `undo-2`, Download sample `file-down`, Apply sample `file-up`, Undo `undo-2`, Download backup `file-down`, Restore from a backup `file-up`, Clear lookup results `brush-cleaning`, Check unknown games again `refresh-cw`, Reset all settings `rotate-ccw` and Stop ignoring everything `list-x`. Download sample, Apply sample and Undo reuse three of these icons, so the count stays eleven. A check's own buttons (Apply, Restore, Reset, Stop ignoring, Cancel) and the quiet buttons stay text only. All of these are chrome on an extension page, not components on a store page, so the rule above stands for every store-page component.
 - The extension icon holds an outlined Steam glyph (decision 40). It shows in the README logo, the store listing images, the options and popup headers and the design previews. No chip, badge, banner or hover card shows a Valve mark, and no Valve wordmark, image or font file ships anywhere.
 
 ## What renders for each state
@@ -547,6 +547,7 @@ Preview: `previews/OptionsPage.html`, and `previews/Tabs.html` for the tabs alon
 - In the popup and the dialog: `progress`, the load progress of the store page the strip reports on (below). The popup reads it from the active tab's content script through a runtime port; the dialog reads the running app on its own page. The full page passes none and has no strip.
 - On the extension's full page: `goBack`, which switches to the tab the popup was opened on, focuses its window and closes the settings tab. When that tab is gone or was never recorded, it closes the settings tab if its window holds another tab, else opens the store home in it ([ADR 0019](../adr/0019-settings-return-to-the-store-tab.mdx), amended 2026-11-10). The popup and the userscript dialog pass none.
 - On the full page and in the dialog: `store`, the key-value store behind the settings, the lists and the lookup results, which draws the Lookup results and Reset cards (below). The popup passes none.
+- On the full page and in the dialog: `backup`, the file transfer and the backup's sources, which draws the Sample settings card (below) and the Backup card (section 12). The popup passes none.
 
 ### Layout
 
@@ -555,26 +556,30 @@ Preview: `previews/OptionsPage.html`, and `previews/Tabs.html` for the tabs alon
 - Dialog: the popup's density (flat sections, small captions, `tks-control-height-xs` segments) with the load strip above the page's tabs and the color fields, 760px wide.
 - Font: the `ext` family (a system stack). The store font is not loaded on extension pages and none is bundled.
 - Type on the full page: field labels, help and error lines in `tks-text-body` (13/18). The popup and the dialog keep help and error lines in `tks-text-help` (12/16).
-- Cards are `.tks-card`: `tks-color-bg-raised`, `tks-radius-md`, `tks-space-3` padding, `tks-space-2` apart, titled in `tks-text-card-title` with `tks-space-2` below the title. A tag's card title is an `h2`; the cards of General sit under the panel's `h2` (`options_tab_general`) and take `h3`. Every card title takes focus with `tabindex="-1"`, so focus can land on it.
+- Cards are `.tks-card`: `tks-color-bg-raised`, `tks-radius-md`, `tks-space-3` padding, `tks-space-2` apart, titled in `tks-text-card-title` with `tks-space-2` below the title. A tag's card title is an `h2`; the cards of General, Backups and Data sit under the panel's `h2.tks-panel-title` (`options_tab_general`, `options_tab_backups`, `options_tab_data`) and take `h3`. Every card title takes focus with `tabindex="-1"`, so focus can land on it.
 - Header: the 32px icon (48px source), `ext_name` in `tks-text-options-title`, the version in `tks-color-text-subtle`. In the popup, once per release: after an install, the intro (`options_intro`, `tks-text-help` in `tks-color-text`) sits between the header and the load strip; after an update, the version line reads `options_version_updated` in `tks-color-text`, then a link to the release's notes on GitHub (`options_whats_new`) in a new tab. The popup stores the version once it has drawn either one and removes neither while it is open (rule 18). With `goBack`, the header ends in Go back (`options_go_back`): the secondary `.tks-button` with Lucide's `undo-2` before its label, pushed to the end with `margin-inline-start: auto`. It is drawn at mount and never added or removed later, and it stays usable when the settings fail to load (decisions 76 and 82).
 
 ### Tabs, in order
 
-1. General, first and selected on a first visit:
+General, Backups and Data come first, outside the tag order (section 18).
+
+1. General (`#tab=general`), first and selected on a first visit:
+   - Sample settings (page and dialog): a ready start to download or apply (below).
    - Language: a stacked Select, `Automatic` first, then each shipped locale named in its own language through `Intl.DisplayNames`. On the page and in the dialog.
    - Badge color (experimental), where the form has color fields: the full help `options_color_help`, once.
    - Ignored for all tags (`options_allow_all_title`): the games, developers and publishers ignored for every tag (section 11).
    - Tag order (page and dialog): the order chips, banners and summaries list the tags in (below).
-   - Backup (page and dialog): the Backup card (section 12).
+2. Backups (`#tab=backups`): the Backup card (section 12), on the page and in the dialog.
+3. Data (`#tab=data`):
    - Lookup results (page and dialog): the stored lookups and two ways to drop them (below).
    - Reset (page and dialog): Reset all settings and Stop ignoring everything, each behind a check (below).
    - Privacy (page only): four bullets.
-2. One tab per tag kind, in the tag order (`settings.order`; alphabetical by Steam's English heading until the person reorders, and again after a reset), named by the tag's key (`kind_<id>_key`, ADR 0023) in bold, never the chip word or the person's chip text, with `options_state_on` or `options_state_off` on the same line and the tag's description under them (below). A new order moves the tabs and the popup's rows. A tag that is off keeps its tab. The panel holds:
+4. One tab per tag kind, after the Tags caption, in the tag order (`settings.order`; alphabetical by Steam's English heading until the person reorders, and again after a reset), named by the tag's key (`kind_<id>_key`, ADR 0023) in bold, never the chip word or the person's chip text, with `options_state_on` or `options_state_off` on the same line and the tag's description under them (below). A new order moves the tabs and the popup's rows. A tag that is off keeps its tab. The panel holds:
    - The tag's card, titled with Steam's line for the kind (`kind_<id>_heading`): the master switch `options_kind_enabled` (`kinds.<id>.enabled`), then, for a tag with values, a group of native controls, one per value in Steam's words: radio buttons for Steam Deck and Steam Machine, which tag one rating (label `options_facet_label`, help `options_facet_help`), and checkboxes for Family Sharing, whose choices read `options_facet_available` and `options_facet_unavailable` (label `options_facets_label`, help `options_facets_help`); each control is named `options_facet_choice_label` (its text, then Steam's line for the tag) (stored as `facet` for the radio buttons and `facets` for the checkboxes), then the switches `options_badges` (dialog `options_badges_short`; `badge`) and `options_banner` (`banner`), then the chip text fields and their preview (below), then, where the form has color fields, the color field (below), then a stacked SegmentedControl with Show, Dim and Hide (`filter`; label `options_filter_label`; the help follows the selection). Each switch has help. While the master switch is off, the other controls stay where they are at the same size, in one `fieldset.tks-kind-options` that is `disabled` and drawn at `tks-dim-opacity`, and their stored values stay (decision 75). Only the master switch stays usable. The page never changes its layout when a tag turns on or off.
    - Ignored for this tag (`options_allow_kind_title`): what is ignored for this tag alone, and the note on what all tags ignore (section 11).
-3. Footer, under the tabs: `options_unaffiliated` in `tks-text-help`, subtle. The popup and the dialog use `options_privacy_no_reports` and `options_unaffiliated_short`.
-4. Feedback links, last on the page and in the dialog, not in the toolbar popup: `.tks-feedback`, a `nav` named `options_feedback_label` that sits at the foot of the fixed frame (item 5), so it stays in view on every tab while the panel scrolls; where the frame is not fixed (narrow or short windows), it is sticky to the bottom of the viewport (the dialog's scrollport in the userscript). It sits on `tks-color-bg-panel` under a `tks-color-divider` line, `tks-space-1` of padding, in `tks-text-help`, and wraps on a narrow screen. Three links in this order, each a Lucide line icon then a label: `message-circle-question-mark` and `options_feedback_faq` (the FAQ in the README), `bug` and `options_feedback_bug` (the GitHub bug form), then `lightbulb` and `options_feedback_leave` (the GitHub feedback form). Each icon is inline SVG from Lucide 1.70.0 (`ui/lucide.ts`), 16px (`tks-leading-sm`), stroked in `currentColor` at Lucide's width 2 with round caps and joins (`.tks-icon`), colored `tks-accent-400` while the label keeps the link color (decision 79). The icon is `aria-hidden` and `focusable="false"`, and the label is the link's accessible name. Links use the page's link color and focus ring, are at least `tks-control-height-sm` tall, open in a new tab with `rel="noopener noreferrer"` and are never requested by the extension. Their addresses are in `src/core/feedback-links.ts`, and the README's Help and feedback section lists each of them.
-5. The fixed frame (decision 74), on the full page and in the dialog from 800px wide and 560px tall: the page is as tall as the window (`100dvh`; the dialog has one height of its own), a column with the header, the tabs, the footer and the feedback bar. The header, the rail, the footer and the bar keep their place and only the open panel scrolls (`overflow-y: auto`, a stable scrollbar gutter), so switching tabs never moves the frame. The panel always holds focusable controls, so the browser's own keyboard scrolling reaches it and it takes no `tabindex`. A window narrower than 800px or shorter than 560px keeps one page scroll, with the sticky rail and bar. No script is involved. The toolbar popup (`data-tks-view="list"`) keeps its own single scroll and sticky header.
+5. Footer, under the tabs: `options_unaffiliated` in `tks-text-help`, subtle. The popup and the dialog use `options_privacy_no_reports` and `options_unaffiliated_short`.
+6. Feedback links, last on the page and in the dialog, not in the toolbar popup: `.tks-feedback`, a `nav` named `options_feedback_label` that sits at the foot of the fixed frame (item 7), so it stays in view on every tab while the panel scrolls; where the frame is not fixed (narrow or short windows), it is sticky to the bottom of the viewport (the dialog's scrollport in the userscript). It sits on `tks-color-bg-panel` under a `tks-color-divider` line, `tks-space-1` of padding, in `tks-text-help`, and wraps on a narrow screen. Three links in this order, each a Lucide line icon then a label: `message-circle-question-mark` and `options_feedback_faq` (the FAQ in the README), `bug` and `options_feedback_bug` (the GitHub bug form), then `lightbulb` and `options_feedback_leave` (the GitHub feedback form). Each icon is inline SVG from Lucide 1.70.0 (`ui/lucide.ts`), 16px (`tks-leading-sm`), stroked in `currentColor` at Lucide's width 2 with round caps and joins (`.tks-icon`), colored `tks-accent-400` while the label keeps the link color (decision 79). The icon is `aria-hidden` and `focusable="false"`, and the label is the link's accessible name. Links use the page's link color and focus ring, are at least `tks-control-height-sm` tall, open in a new tab with `rel="noopener noreferrer"` and are never requested by the extension. Their addresses are in `src/core/feedback-links.ts`, and the README's Help and feedback section lists each of them.
+7. The fixed frame (decision 74), on the full page and in the dialog from 800px wide and 560px tall: the page is as tall as the window (`100dvh`; the dialog has one height of its own), a column with the header, the tabs, the footer and the feedback bar. The header, the rail, the footer and the bar keep their place and only the open panel scrolls (`overflow-y: auto`, a stable scrollbar gutter), so switching tabs never moves the frame. The panel always holds focusable controls, so the browser's own keyboard scrolling reaches it and it takes no `tabindex`. A window narrower than 800px or shorter than 560px keeps one page scroll, with the sticky rail and bar. No script is involved. The toolbar popup (`data-tks-view="list"`) keeps its own single scroll and sticky header.
 
 ### Behavior
 
@@ -607,6 +612,23 @@ One stacked field in each tag's options, after the chip text fields and before t
 - Help: under the field, `options_color_help_short` ("Contrast is not checked. See General."); the full help `options_color_help`, which always says that contrast is not checked, sits once in General, and every color field names it in `aria-describedby`.
 - Reset is the quiet text button of section 10.
 
+### The Sample settings card
+
+The first card in General, under the panel title (decision 85; `ui/sample-card.ts`), on the full page and in the dialog. It needs the file transfer, so the toolbar popup has none. The sample is the bundled backup file `backup/sample-config.json`, read at mount by the backup reader (`readSample` in `backup/sample.ts`); a file this build cannot read leaves the card out.
+
+Preview: `previews/SampleSettings.html`.
+
+- Title `options_section_sample`, then the help `options_sample_help`.
+- Two secondary buttons in `.tks-card-actions`: Download sample (`file-down`, `options_sample_download`) and Apply sample (`file-up`, `options_sample_apply`), the icon Restore from a backup uses, since both load settings from a file.
+- Download sample saves the bundled file as `tag-kit-sample-settings.json`, byte for byte, through the file transfer, and the status line and the live region say `notice_sample_downloaded`. It changes no setting.
+- Apply sample clears the card's report and opens the shared check (`.tks-confirm`, section 12) titled `options_sample_apply_title` that lists `options_sample_apply_tags`, `options_sample_apply_words`, `options_sample_apply_order` and the Reset card's `options_reset_settings_keep`. Its primary Apply (`options_sample_apply_confirm`) comes first, then Cancel (`options_backup_cancel`). Focus moves to the check's title.
+- Cancel closes the check, clears the report and returns focus to Apply sample.
+- Apply replaces every tag's settings and the tag order with the sample's in one patch: badge colors take the sample's and chip texts are cleared. The language, the debug flag and the ignore lists stay. On success the check closes, the status line and the live region say `notice_sample_applied`, and the Undo row appears under the status line and takes focus. On failure the check stays open, the error line says `error_sample_apply` and focus returns to Apply.
+- Undo (`undo-2`, `options_sample_undo`) is a secondary button in a `.tks-card-actions` row of its own under the status line, `tks-space-2` below it. It writes back the tags and the tag order from before the first apply; a second apply keeps that first snapshot. Then the row hides, the status line says `notice_sample_undone` and focus moves to Apply sample. A failed Undo shows `error_sample_undo`, keeps the row and focuses Undo.
+- While a write runs, every button of the card is disabled and its clicks do nothing.
+- The snapshot lives in memory only. Undo goes away when the page or the dialog closes, after Undo, or once the stored tags or tag order change by anything other than the card's own apply: a tag edit here or in another tab, a Reset, a Backup restore. In that last case the card's report clears too. The card hears each change through the form's settings subscription.
+- The buttons answer the form's one click listener on its root, and stay usable when the settings fail to load.
+
 ### The Tag order card
 
 One card in General, after Ignored for all tags. It sets `order`: every kind once, the order the chips on rows and images, the hover card, the tag section, the banner and the package summary list them in. The settings tabs and the popup rows follow it too, all three named by the tags' keys (ADR 0023). The card speaks in priorities: the first tags win the space where a surface shows only a few.
@@ -624,7 +646,7 @@ One card in General, after Ignored for all tags. It sets `order`: every kind onc
 
 ### The Lookup results card
 
-One card in General, after Backup (decision 82; `ui/lookup-card.ts`). It reads and removes the verdict entries (`v1:a:*`) and never touches the settings, the ignore lists, the breaker or the meta key.
+The first card in Data, under the panel title (decisions 82 and 85; `ui/lookup-card.ts`). It reads and removes the verdict entries (`v1:a:*`) and never touches the settings, the ignore lists, the breaker or the meta key.
 
 - Title `options_section_lookups`, then `options_lookups_help` with the longest time a kind keeps an answer in days and the time an unknown answer is kept in hours, both read from the code (`kinds/kind-ttl.ts`, `cache/ttl.ts`) and formatted for the locale.
 - A count line in `.tks-card-help`: `options_lookups_count` (plural by games, with the games Steam gave no answer for), or `options_lookups_empty`. It counts every stored entry, fresh or expired and not yet swept, and is read at mount and after each action.
@@ -633,7 +655,7 @@ One card in General, after Backup (decision 82; `ui/lookup-card.ts`). It reads a
 
 ### The Reset card
 
-One card in General, after Lookup results (decision 82; `ui/reset-card.ts`). Help `options_reset_help` says neither action can be undone and points to Backup.
+One card in Data, after Lookup results and before Privacy (decisions 82 and 85; `ui/reset-card.ts`). Help `options_reset_help` says neither action can be undone and points to Backup.
 
 - Reset all settings (`rotate-ccw`, `options_reset_settings`) opens a check (`.tks-confirm`, section 12) titled `options_reset_settings_title` that lists `options_reset_settings_tags`, `_words`, `_order` and `_keep`. Its primary Reset (`options_reset_settings_confirm`) writes every kind's defaults and the default order in one patch; the language, the debug flag and the ignore lists stay.
 - Stop ignoring everything (`list-x`, `options_reset_lists`) opens a check titled `options_reset_lists_title` that counts each list from the form's one read of the lists: `options_reset_lists_games` for games (for all tags, then for one tag), `options_backup_summary_list` for developers and publishers, then `options_reset_lists_keep`. A list that failed to load names its load error instead of a count. Its primary Stop ignoring (`options_reset_lists_confirm`) empties the games, developers and publishers lists in every scope with one write, then the lists' cards redraw.
@@ -765,7 +787,7 @@ Not in the popup: the popup leaves language to the full page.
 
 ## 10. Button
 
-Buttons on extension pages: secondary by default (Download backup), quiet for the small actions inside a card (Reset, Stop ignoring, Show in General), primary only for the confirm button of a check (Restore, Reset, Stop ignoring).
+Buttons on extension pages: secondary by default (Download backup), quiet for the small actions inside a card (Reset, Stop ignoring, Show in General), primary only for the confirm button of a check (Apply, Restore, Reset, Stop ignoring).
 
 Preview: `previews/Button.html`.
 
@@ -789,7 +811,7 @@ Preview: `previews/Button.html`.
 ### Related
 
 - Banner controls are the split Ignore button and its menu (`.tks-ignore-*`) and the "Show full report" link (`.tks-banner-link`), documented under Banner.
-- Primary (`data-tks-variant="primary"`): `tks-button-primary-bg` with `tks-button-primary-fg` (6.77:1), `tks-button-primary-bg-hover` on hover (4.98:1). One per check, for the action that overwrites or empties something: Restore in the Backup card, Reset and Stop ignoring in the Reset card.
+- Primary (`data-tks-variant="primary"`): `tks-button-primary-bg` with `tks-button-primary-fg` (6.77:1), `tks-button-primary-bg-hover` on hover (4.98:1). One per check, for the action that overwrites or empties something: Apply in the Sample settings card, Restore in the Backup card, Reset and Stop ignoring in the Reset card.
 - Quiet (`data-tks-variant="quiet"`): no fill, no inline padding, `tks-accent-300` text with an underline, `tks-color-text-strong` on hover; the same minimum height and focus ring, so it keeps its target size. It reads as a link but is a `button`, because it acts on the page and never navigates. Reset, Stop ignoring and Show in General use it; the heavy filled look of a row of Stop ignoring buttons is gone. The load strip's Check again is the one quiet button with a 16px box, to fit the strip's line (section 6); an `::after` 4px above and below gives it a 24px hit area.
 
 ## 11. Allow-list
@@ -853,7 +875,7 @@ Not the lookup history, the tab last shown (`v2:ui`) or anything else derived. O
 
 ### Where it appears
 
-- The full options page: its own card in General, after Tag order and before Lookup results.
+- The full options page: the one card in the Backups tab (`#tab=backups`), under the panel title.
 - The userscript settings dialog: the same card, with its file input inside the dialog.
 - Not the toolbar popup: opening a file picker can close an extension popup before the file arrives. The popup's "All settings" link leads to the full page.
 
@@ -901,7 +923,7 @@ Not the lookup history, the tab last shown (`v2:ui`) or anything else derived. O
 - "Restore from a backup" is a real `button` that asks the `FileTransfer` port to open the chooser, inside the click. The port keeps one hidden `input type=file` (`accept=".json,application/json"`, named `options_backup_restore` by `aria-label`) in the page body, or in the dialog for the userscript. A styled `label` cannot take keyboard focus.
 - Counts and the date come from the file after it is validated; the date is formatted with `Intl.DateTimeFormat(locale, { dateStyle: "medium" })`. The skipped count uses plural keys (`_one`, `_other`).
 - Results go to the status line and the form's polite live region; errors to the card's `.tks-field-error`.
-- The classes are shared with the Lookup results and Reset cards (`ui/card-parts.ts`): `.tks-card-help`, `.tks-card-actions`, the check `.tks-confirm` with `.tks-confirm-title` and `.tks-confirm-list`, and `.tks-card-status`.
+- The classes are shared with the Sample settings, Lookup results and Reset cards (`ui/card-parts.ts`): `.tks-card-help`, `.tks-card-actions`, the check `.tks-confirm` with `.tks-confirm-title` and `.tks-confirm-list`, and `.tks-card-status`.
 - Download backup starts with Lucide's `file-down` and Restore from a backup with `file-up` (decision 82). Restore and Cancel in the check stay text only.
 
 ### Flow
@@ -928,7 +950,7 @@ Not the lookup history, the tab last shown (`v2:ui`) or anything else derived. O
 - Actions: a wrapping row of buttons, `tks-space-2` apart. Long labels wrap inside their buttons, and buttons drop to the next line when the row is too narrow.
 - The check's Restore and Cancel row sits on the right, Restore first, `tks-space-3` apart, like the store's own confirm dialogs (`.newmodal_buttons`: right-aligned, the confirm button first, 12px apart).
 - The check (`.tks-confirm`): `tks-color-bg-sunken`, 1px `tks-color-border`, `tks-radius-md`, `tks-space-3` padding. Title in `tks-color-text-strong`, medium. Contents in `tks-color-text`. The note in `tks-text-help` and `tks-color-text-subtle`.
-- "Restore" is the check's primary button (`data-tks-variant="primary"`): it confirms an action that overwrites settings. The Reset card's checks use the same box and button.
+- "Restore" is the check's primary button (`data-tks-variant="primary"`): it confirms an action that overwrites settings. The Sample settings and Reset cards' checks use the same box and button.
 - The status line uses `tks-text-help` in `tks-color-text`. Errors use `.tks-field-error`.
 - No green for success and no red fill for failure: words carry the state.
 
@@ -946,7 +968,7 @@ The userscript's settings, opened from the script manager's menu: the one modal 
 
 - A menu command `userscript_menu_settings` registered with `GM.registerMenuCommand`.
 - A native `dialog` in a shadow root on `div.tks-dialog-host`, opened with `showModal()`. `Escape` and a `userscript_close` text button close it; focus returns to the page.
-- Content: the settings form (section 6) with the popup's density (`data-tks-context="popup"`), the tabs of section 18 and the color fields, `min(760px, 100vw - tks-space-6)` wide, titled with `ext_name`, set in the `page` family because the store font is available there. The load strip of section 6 sits above the tabs and follows the app running on the page while the dialog is open. From an 800px viewport the tabs are a rail, narrower a wrapping row. From 800px wide and 560px tall the dialog has one height (`100vh - tks-space-6`), its head, rail, footer and feedback bar stay in place and only the open panel scrolls (decision 74); in a smaller window the whole dialog scrolls. General holds the language picker (new in the dialog; the dialog's own copy follows a new language when it opens next), Badge color, Ignored for all tags, Tag order, Backup, Lookup results and Reset; the dialog has no privacy card. The tab shown is remembered in the manager's storage; the dialog reads and writes no location fragment.
+- Content: the settings form (section 6) with the popup's density (`data-tks-context="popup"`), the tabs of section 18 and the color fields, `min(760px, 100vw - tks-space-6)` wide, titled with `ext_name`, set in the `page` family because the store font is available there. The load strip of section 6 sits above the tabs and follows the app running on the page while the dialog is open. From an 800px viewport the tabs are a rail, narrower a wrapping row. From 800px wide and 560px tall the dialog has one height (`100vh - tks-space-6`), its head, rail, footer and feedback bar stay in place and only the open panel scrolls (decision 74); in a smaller window the whole dialog scrolls. General holds Sample settings, the language picker (new in the dialog; the dialog's own copy follows a new language when it opens next), Badge color, Ignored for all tags and Tag order; Backups holds Backup; Data holds Lookup results and Reset, and the dialog has no privacy card. The tab shown is remembered in the manager's storage; the dialog reads and writes no location fragment.
 - When `GM_addValueChangeListener` is missing, `userscript_reload_note` under the controls.
 
 ### Status
@@ -1160,7 +1182,7 @@ A block at the top of a package page (`/sub/<id>/`) that sums up the chips of th
 
 ## 18. Tabs
 
-The settings' sections, as tabs: General first, then a Tags caption, then one per tag kind in the tag order, named by the tag's key. On the options page and in the userscript dialog. Decisions 65, 72 and 77; ADR 0023.
+The settings' sections, as tabs: the fixed tabs General, Backups and Data, then a Tags caption, then one per tag kind in the tag order, named by the tag's key. On the options page and in the userscript dialog. Decisions 65, 72, 77 and 85; ADR 0023.
 
 Preview: `previews/Tabs.html`.
 
@@ -1172,6 +1194,12 @@ Preview: `previews/Tabs.html`.
     <button class="tks-tab" type="button" role="tab" id="tab-general" aria-controls="panel-general"
             aria-selected="true" tabindex="0" data-tks-tab="general"
             class="tks-tab tks-tab-general">t('options_tab_general')</button>
+    <button class="tks-tab" type="button" role="tab" id="tab-backups" aria-controls="panel-backups"
+            aria-selected="false" tabindex="-1" data-tks-tab="backups"
+            class="tks-tab tks-tab-general">t('options_tab_backups')</button>
+    <button class="tks-tab" type="button" role="tab" id="tab-data" aria-controls="panel-data"
+            aria-selected="false" tabindex="-1" data-tks-tab="data"
+            class="tks-tab tks-tab-general">t('options_tab_data')</button>
     <div class="tks-tab-group" aria-hidden="true">t('options_tabs_group_tags')</div>
     <button class="tks-tab" type="button" role="tab" id="tab-kernel" aria-controls="panel-kernel"
             aria-selected="false" tabindex="-1" data-tks-tab="kernel">
@@ -1181,15 +1209,20 @@ Preview: `previews/Tabs.html`.
       <span class="tks-tab-description" aria-hidden="true">t('kind_kernel_heading')</span>
     </button>
   </div>
-  <div class="tks-tabpanel" role="tabpanel" id="panel-general" aria-labelledby="tab-general">...</div>
+  <div class="tks-tabpanel" role="tabpanel" id="panel-general" aria-labelledby="tab-general">
+    <h2 class="tks-panel-title">t('options_tab_general')</h2>
+    ...
+  </div>
+  <div class="tks-tabpanel" role="tabpanel" id="panel-backups" aria-labelledby="tab-backups" hidden>...</div>
+  <div class="tks-tabpanel" role="tabpanel" id="panel-data" aria-labelledby="tab-data" hidden>...</div>
   <div class="tks-tabpanel" role="tabpanel" id="panel-kernel" aria-labelledby="tab-kernel" hidden>...</div>
 </div>
 ```
 
-- `createTabs` (`ui/tabs.ts`) builds the list and the panels; the form fills them. The order comes from `tabsInOrder` (`ui/tab-id.ts`), a pure helper: General, then the tag order of the Tag order card (decisions 66 and 72).
+- `createTabs` (`ui/tabs.ts`) builds the list and the panels; the form fills them. The order comes from `tabsInOrder` (`ui/tab-id.ts`), a pure helper: the fixed tabs (`FIXED_TABS`: General, Backups, Data), then the tag order of the Tag order card (decisions 66, 72 and 85).
 - A tag's tab: the tag's key in bold, fixed whatever the chip text, then the state in words on the same line, and under them the description: `kind_<id>_description` for Family Sharing, PvP, In-App Purchases and Early Access, Steam's heading for the others (`ui/kind-keys.ts`). The key and the description are `aria-hidden`; a visually hidden name gives the key, then Steam's heading (`kind_chip_name`, said once when they match). A screen reader hears "Kernel-level anti-cheat: Uses Kernel Level Anti-Cheat On, tab, selected, 3 of 12". Long text wraps inside the 200px rail and the row of tabs, so nothing scrolls sideways. A new tag order moves the tabs (`Tabs.order`), and the arrows follow it.
-- General is the first tab and outside the tag order. It carries `tks-tab-general` (medium weight) and no state; the tag tabs do not.
-- The Tags caption (`createTabs`'s `group` option): a `div.tks-tab-group` with `options_tabs_group_tags`, right after General whatever the order, with a `tks-color-divider` line above it, in `tks-text-help` subtle and medium weight. It is `aria-hidden` and no tab: each tab names its tag, and the arrows skip it.
+- General, Backups and Data come first and stay outside the tag order. Each carries `tks-tab-general` (medium weight) and no state, and its panel opens with an `h2.tks-panel-title` of the tab's name; the tag tabs do not.
+- The Tags caption (`createTabs`'s `group` option): a `div.tks-tab-group` with `options_tabs_group_tags`, right after Data (`LAST_FIXED_TAB`) whatever the order, with a `tks-color-divider` line above it, in `tks-text-help` subtle and medium weight. It is `aria-hidden` and no tab: each tab names its tag, and the arrows skip it.
 
 ### Behavior
 
@@ -1205,7 +1238,7 @@ Preview: `previews/Tabs.html`.
 - Selected: the bar in `tks-accent-400`, `tks-color-bg-raised` behind it, `tks-color-text-strong` medium text. The bar and the weight carry the state without color. Hover: `tks-color-bg-raised`.
 - State: `tks-text-help` in `tks-accent-300` when on, echoing the master switch's accent track, and `tks-color-text-subtle` when off. The words carry the state; the color only adds to them.
 - Key: `tks-weight-bold`. Description: `tks-text-help` in `tks-color-text-subtle`, regular weight, on its own line in the rail; the row of tabs leaves it out (`display: none`) to stay short.
-- Caption: in the row it takes a line of its own (`flex-basis: 100%`), so General sits on the first line and the tags wrap under it; in the rail it is one more item in the column.
+- Caption: in the row it takes a line of its own (`flex-basis: 100%`), so General, Backups and Data sit on the first line and the tags wrap under it; in the rail it is one more item in the column.
 - Forced colors: the selected tab's bar takes `Highlight` and a 1px `CanvasText` outline; the state stays words.
 - Focus: the shared `tks-focus-color` ring. No transition or animation.
 
@@ -1317,6 +1350,9 @@ For every translator:
 | `notice_list_show_one`, `_other` | Show it / Show them | Button after the line. Changes no setting. |
 | `notice_list_hide_one`, `_other` | Hide it / Hide them | Button after the revealed line. |
 | `notice_list_failed_one`, `_other` | `$count$` title(s) could not be checked. | Sentence in the same bar, before the hidden line or alone, when the lookup of some results failed for a tag on Dim or Hide. Names the number only. |
+| `notice_sample_downloaded` | Sample settings downloaded. | Status line and announcement after the sample file is saved. |
+| `notice_sample_applied` | Sample settings applied. Undo puts your previous settings back. | Status line and announcement after Apply; Undo sits below it. |
+| `notice_sample_undone` | Your previous settings are back. | Status line and announcement after Undo. |
 | `notice_backup_downloaded` | Backup downloaded. | Screen reader announcement after the file is saved. |
 | `notice_backup_restored` | Backup restored. | Shown under the backup buttons and announced after a restore. |
 | `notice_lookups_cleared_one`, `_other` | Cleared `$count$` lookup result(s). Reload open store pages to look it/them up again. | Status line and announcement after Clear lookup results. |
@@ -1331,6 +1367,8 @@ For every translator:
 | `error_settings_save` | Could not save this change. Try again. | Under a setting whose change failed to save. |
 | `error_settings_load` | Could not load your settings. Showing the defaults. | Top of the settings page. |
 | `error_allow_list_save` | Could not update this game. Try again. | After an ignore option, the Ignore button or "Stop ignoring" fails. |
+| `error_sample_apply` | The sample settings could not be applied. Try again. | The Apply sample check stays open. |
+| `error_sample_undo` | Your previous settings could not be put back. Try again. | Undo stays; a retry is safe. |
 | `error_backup_create` | Could not create the backup. Try again. | When the backup file cannot be built. |
 | `error_backup_read` | Could not read this file. | When the chosen file cannot be opened or is not text. |
 | `error_backup_invalid` | This file is not a backup from `$name$`. | `name` is the product name (`ext_name`). |
@@ -1418,16 +1456,25 @@ For every translator:
 | `options_privacy_storage` | Settings and results stay in this browser. | Privacy bullet. |
 | `options_privacy_lookup` | To check a game, the extension asks Valve's own store servers, without your cookies or account. | Privacy bullet. |
 | `options_privacy_nothing_sent` | Nothing is sent to us or anyone else. No analytics. | Privacy bullet. |
-| `options_privacy_backup` | Backups are files on your computer. They never pass through us. | Privacy bullet. |
 | `options_unaffiliated` | Not affiliated with or endorsed by Valve Corporation. Steam is a trademark of Valve Corporation. | Legal line; keep the names as they are. |
 | `options_unaffiliated_short` | Not affiliated with Valve. Nothing leaves your browser except lookups to Valve's store. | Popup footer. |
 | `options_all_settings` | All settings | Name and tooltip of the popup's gear to the full page. |
 | `options_go_back` | Go back | The full page header's button back to the store tab the popup was opened on, after Lucide's `undo-2`. Neutral: that tab may not be a store page. |
 | `options_tabs_label` | Settings sections | Name of the tab list. |
 | `options_tab_general` | General | The first tab and its heading. |
-| `options_tabs_group_tags` | Tags | Caption over the tags' tabs, after General and a divider; `aria-hidden`. |
+| `options_tab_backups` | Backups | The second tab and its heading, for the Backup card. |
+| `options_tab_data` | Data | The third tab and its heading, for Lookup results, Reset and Privacy. |
+| `options_tabs_group_tags` | Tags | Caption over the tags' tabs, after Data and a divider; `aria-hidden`. |
 | `options_state_on` | On | A tag's state on its tab. |
 | `options_state_off` | Off | A tag's state on its tab. |
+| `options_section_sample` | Sample settings | Title of the first card in General. |
+| `options_sample_help` | A bit much? Want help getting started? Try sample settings: some tags hide or dim games, and a few start off. Download them to look first, or apply them here. | Help under the title. |
+| `options_sample_download` | Download sample | Saves the sample file; changes no setting. |
+| `options_sample_apply` | Apply sample | Opens the apply check. |
+| `options_sample_apply_title` | Apply the sample settings? | Title of that check. |
+| `options_sample_apply_tags`, `_words`, `_order` | Every tag takes the sample's settings...; Badge colors take the sample's, and chip texts are cleared.; The tag order takes the sample's order. | The check's first three lines; `options_reset_settings_keep` is the last. |
+| `options_sample_apply_confirm` | Apply | The check's primary button. |
+| `options_sample_undo` | Undo | Button under the status line after an apply; puts the tags and the tag order from before it back. |
 | `options_section_backup` | Backup | Section heading. |
 | `options_backup_help` | Save your settings and game lists to a file, to restore them after reinstalling or in another browser. | Help under the heading. |
 | `options_backup_download` | Download backup | Button that saves the file. |
@@ -1440,7 +1487,7 @@ For every translator:
 | `options_backup_summary_history_other` | `$count$` checked games | Plural, other. |
 | `options_backup_restore_note` | Restoring replaces your settings and adds these games to your lists. Nothing already here is removed. | Under the check, before the buttons. |
 | `options_backup_confirm` | Restore | Applies the backup. |
-| `options_backup_cancel` | Cancel | Closes a check without changing anything; the Reset card's checks use it too. |
+| `options_backup_cancel` | Cancel | Closes a check without changing anything; the Sample settings and Reset cards' checks use it too. |
 | `options_section_lookups` | Lookup results | Section heading. |
 | `options_lookups_help` | What Steam says about each game is kept on this device for up to `$days$` days, or `$hours$` hours when Steam gave no answer. Store pages then look it up again. | Help under the heading; both numbers come from the code. |
 | `options_lookups_count_one`, `_other` | Kept now: `$count$` game(s), `$unanswered$` (of them) with no answer. | The count line. |
