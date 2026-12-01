@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../reference.css">
+<title>Sample settings</title>
+<style>
+  body { margin: 0; background: var(--tks-color-bg-panel); }
+  .tks-options { max-inline-size: 480px; margin: 0; }
+  .cap {
+    margin: 0 0 var(--tks-space-2);
+    color: var(--tks-color-text-subtle);
+    font-size: var(--tks-size-sm);
+    line-height: var(--tks-leading-sm);
+  }
+</style>
+</head>
+<body>
+<div class="tks-options" data-tks-context="page">
+  <p class="cap">Idle</p>
+  <section class="tks-card" aria-labelledby="s1">
+    <h3 class="tks-card-title" id="s1" tabindex="-1">Sample settings</h3>
+    <p class="tks-card-help">A bit much? Want help getting started? Try sample settings: some tags
+      hide or dim games, and a few start off. Download them to look first, or apply them here.</p>
+    <div class="tks-card-actions">
+      <button class="tks-button" type="button">Download sample</button>
+      <button class="tks-button" type="button">Apply sample</button>
+    </div>
+  </section>
+
+  <p class="cap">Apply sample opened the check</p>
+  <section class="tks-card" aria-labelledby="s2">
+    <h3 class="tks-card-title" id="s2" tabindex="-1">Sample settings</h3>
+    <p class="tks-card-help">A bit much? Want help getting started? Try sample settings: some tags
+      hide or dim games, and a few start off. Download them to look first, or apply them here.</p>
+    <div class="tks-card-actions">
+      <button class="tks-button" type="button">Download sample</button>
+      <button class="tks-button" type="button">Apply sample</button>
+    </div>
+    <div class="tks-confirm" role="group" aria-labelledby="s2-check">
+      <p class="tks-confirm-title" id="s2-check" tabindex="-1">Apply the sample settings?</p>
+      <ul class="tks-confirm-list">
+        <li>Every tag takes the sample's settings: on or off, values, badge, banner and list
+          filter.</li>
+        <li>Badge colors take the sample's, and chip texts are cleared.</li>
+        <li>The tag order takes the sample's order.</li>
+        <li>Your language and your ignore lists stay.</li>
+      </ul>
+      <div class="tks-card-actions" data-tks-align="end">
+        <button class="tks-button" data-tks-variant="primary" type="button">Apply</button>
+        <button class="tks-button" type="button">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="cap">Applied, with Undo under the status line</p>
+  <section class="tks-card" aria-labelledby="s3">
+    <h3 class="tks-card-title" id="s3" tabindex="-1">Sample settings</h3>
+    <p class="tks-card-help">A bit much? Want help getting started? Try sample settings: some tags
+      hide or dim games, and a few start off. Download them to look first, or apply them here.</p>
+    <div class="tks-card-actions">
+      <button class="tks-button" type="button">Download sample</button>
+      <button class="tks-button" type="button">Apply sample</button>
+    </div>
+    <p class="tks-card-status">Sample settings applied. Undo puts your previous settings back.</p>
+    <div class="tks-card-actions">
+      <button class="tks-button" type="button">Undo</button>
+    </div>
+  </section>
+
+  <p class="cap">Idle, in a long translation</p>
+  <section class="tks-card" aria-labelledby="s4" lang="es">
+    <h3 class="tks-card-title" id="s4" tabindex="-1">Configuraci&oacute;n de ejemplo</h3>
+    <p class="tks-card-help">&iquest;Demasiado? &iquest;Quieres ayuda para empezar? Prueba una
+      configuraci&oacute;n de ejemplo: algunas etiquetas ocultan o aten&uacute;an juegos, y unas
+      pocas empiezan desactivadas. Desc&aacute;rgala para verla antes, o apl&iacute;cala
+      aqu&iacute;.</p>
+    <div class="tks-card-actions">
+      <button class="tks-button" type="button">Descargar ejemplo</button>
+      <button class="tks-button" type="button">Aplicar ejemplo</button>
+    </div>
+  </section>
+</div>
+</body>
+</html>

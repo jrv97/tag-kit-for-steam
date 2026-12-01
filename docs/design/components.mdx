@@ -616,6 +616,8 @@ One stacked field in each tag's options, after the chip text fields and before t
 
 The first card in General, under the panel title (decision 85; `ui/sample-card.ts`), on the full page and in the dialog. It needs the file transfer, so the toolbar popup has none. The sample is the bundled backup file `backup/sample-config.json`, read at mount by the backup reader (`readSample` in `backup/sample.ts`); a file this build cannot read leaves the card out.
 
+Preview: `previews/SampleSettings.html`.
+
 - Title `options_section_sample`, then the help `options_sample_help`.
 - Two secondary buttons in `.tks-card-actions`: Download sample (`file-down`, `options_sample_download`) and Apply sample (`file-up`, `options_sample_apply`), the icon Restore from a backup uses, since both load settings from a file.
 - Download sample saves the bundled file as `tag-kit-sample-settings.json`, byte for byte, through the file transfer, and the status line and the live region say `notice_sample_downloaded`. It changes no setting.
@@ -1454,7 +1456,6 @@ For every translator:
 | `options_privacy_storage` | Settings and results stay in this browser. | Privacy bullet. |
 | `options_privacy_lookup` | To check a game, the extension asks Valve's own store servers, without your cookies or account. | Privacy bullet. |
 | `options_privacy_nothing_sent` | Nothing is sent to us or anyone else. No analytics. | Privacy bullet. |
-| `options_privacy_backup` | Backups are files on your computer. They never pass through us. | Privacy bullet. |
 | `options_unaffiliated` | Not affiliated with or endorsed by Valve Corporation. Steam is a trademark of Valve Corporation. | Legal line; keep the names as they are. |
 | `options_unaffiliated_short` | Not affiliated with Valve. Nothing leaves your browser except lookups to Valve's store. | Popup footer. |
 | `options_all_settings` | All settings | Name and tooltip of the popup's gear to the full page. |
