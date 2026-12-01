@@ -360,7 +360,10 @@ export async function overlayPopup(page: Page, png: string): Promise<void> {
   }, png);
 }
 
-/** Saves the viewport as screenshot `name` for `locale`, with no cookie banner over it. */
+/** The avatars of the signed-in account and its friends, wherever Steam shows them. */
+const AVATARS = "img[id^='friend_avatar_img_'], .playerAvatar img";
+
+/** Saves the viewport as screenshot `name` for `locale`, with no cookie banner and no avatar. */
 export async function save(page: Page, locale: CaptureLocale, name: string): Promise<void> {
   // Steam can show its cookie banner late, after the page went quiet.
   await rejectCookies(page);
@@ -368,6 +371,11 @@ export async function save(page: Page, locale: CaptureLocale, name: string): Pro
   if (wrong.length > 0) {
     throw new Error(wrong.join(", "));
   }
+  await page.evaluate((css) => {
+    for (const avatar of document.querySelectorAll<HTMLElement>(css)) {
+      avatar.style.filter = "blur(4px)";
+    }
+  }, AVATARS);
   const path = screenshotPath(locale, name);
   // A locale folder such as es/ does not exist until its first capture.
   await mkdir(dirname(path), { recursive: true });

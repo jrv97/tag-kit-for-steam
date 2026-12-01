@@ -72,7 +72,7 @@ On a game's page, a row of chips sits under Steam's own tags, and a banner above
 
 The home page, sale pages such as Next Fest, and tag and category hubs get compact chips on the game's image, two at most, in the style of Steam's own deal labels.
 
-![Steam's own hover card for a game in search results, ending with chips for EULA and Steam Deck Unsupported under the user tags](docs/store/screenshots/10-hover.png)
+![Steam's own hover card for a game in search results, ending with chips for EULA and PvP under the user tags](docs/store/screenshots/10-hover.png)
 
 Steam's own hover card for a game, which opens over search results, tag hubs and sale pages, ends with a chip for every tag the game carries.
 
