@@ -120,7 +120,7 @@ Your chip text replaces the words on the chip. The tabs, the Tag order card and 
 
 ![The store home with the toolbar popup open over it: a line that counts the games whose tags loaded, then every tag with its Show, Dim and Hide control and its on or off switch](docs/store/screenshots/03-home.png)
 
-The toolbar popup counts the games on the page whose tags have loaded. Below that, a large power switch turns Tag Kit off and on for every store page at once, with no reload. While it is off, no store page looks anything up or shows a tag, and the toolbar icon stays dimmed. Then the popup lists every tag with its list filter and switch. A tag's name opens its tab in the settings. The options page has the same power switch in its header. The userscript opens the same settings in a dialog from the script manager's menu, with the power switch next to the dialog's title.
+At the top of the toolbar popup, a large power switch turns Tag Kit off and on for every store page at once, with no reload. While it is off, no store page looks anything up or shows a tag, and the toolbar icon stays dimmed. Below the switch, the popup counts the games on the page whose tags have loaded, then lists every tag with its list filter and switch. A tag's name opens its tab in the settings. The options page has the same power switch in its header. The userscript opens the same settings in a dialog from the script manager's menu, with the power switch next to the dialog's title.
 
 <details>
 <summary>More on the settings</summary>
