@@ -93,6 +93,8 @@ Every attribute core writes on a store node starts with `data-tks-`. The scheme 
 
 A host with several kinds takes the strongest filter without a rule for it: a hidden host ignores a dim, and a host that cannot hide dims for either mode. A kind the game is ignored for is left out of `data-tks-kinds` and gets no chip, so it counts as absent. For a DLC or a demo, "ignored for the game" includes its base or full game, and a game follows its developers and publishers: see "What an app is related to" below.
 
+The power switch ends the store page run and later starts a fresh one on the same page ([ADR 0036](../../docs/adr/0036-one-power-switch-for-store-pages.mdx)). Each part's `stop()` takes off the page every node and mark it wrote and drops its observers and timers, so a new mark or node needs its removal in the `stop()` of the part that writes it. The e2e power test fails on a node or a `data-tks-` mark left behind.
+
 ### What an app is related to
 
 The banner's ignore menu (`ui/ignore-menu.ts`, ADR 0026) has a Developers and a Publishers group, one block per name and role (`BannerView.creators`), and the banner adds a note for each creator ignored for a tag it lists (`creatorNotes`). `BannerActions` gains `ignoreCreator` and `restoreCreator`; the app page wires them to `lists.creators[role]` and tells the capsule UI to draw again. The settings form reads each of the three lists (games, developers, publishers) once per refresh through one `AllowSource` per `AllowSpec` (`ui/allow-view.ts`) and draws every scope's card from that read: all tags in General, each tag in its own tab.

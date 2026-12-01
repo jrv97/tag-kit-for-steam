@@ -120,7 +120,7 @@ Your chip text replaces the words on the chip. The tabs, the Tag order card and 
 
 ![The store home with the toolbar popup open over it: a line that counts the games whose tags loaded, then every tag with its Show, Dim and Hide control and its on or off switch](docs/store/screenshots/03-home.png)
 
-The toolbar popup counts the games on the page whose tags have loaded, then lists every tag with its list filter and switch. A tag's name opens its tab in the settings. The userscript opens the same settings in a dialog from the script manager's menu.
+The toolbar popup counts the games on the page whose tags have loaded. Below that, a large power switch turns Tag Kit off and on for every store page at once, with no reload. While it is off, no store page looks anything up or shows a tag, and the toolbar icon stays dimmed. Then the popup lists every tag with its list filter and switch. A tag's name opens its tab in the settings. The options page has the same power switch in its header. The userscript opens the same settings in a dialog from the script manager's menu, with the power switch next to the dialog's title.
 
 <details>
 <summary>More on the settings</summary>
@@ -128,7 +128,7 @@ The toolbar popup counts the games on the page whose tags have loaded, then list
 - In Tag order, clicking a tag's handle and then the handle at another place moves the tag there. Dashed lines mark the cuts: game images and search suggestions show the first two tags, and search, wishlist and DLC rows the first three.
 - A tag's tab in the tab list shows its short name in bold and whether it is on, with Steam's heading or a plain description on a quieter line below. Its panel keeps Steam's heading as the title.
 - Lookup results counts the games kept on your device and clears them.
-- Reset all settings puts every tag, chip text, badge color and the tag order back to their defaults, and keeps your language and ignore lists. Stop ignoring everything empties the ignore lists. Each asks you to confirm first.
+- Reset all settings puts every tag, chip text, badge color and the tag order back to their defaults, and keeps the power switch, your language and your ignore lists. Applying the sample settings or restoring a backup leaves the power switch as it is too. Stop ignoring everything empties the ignore lists. Each asks you to confirm first.
 - "Go back" returns to the store tab the popup opened the settings from and closes the settings tab. Without such a tab, it closes the settings tab when the window holds other tabs, and otherwise opens the store home.
 - The page remembers the last tab, and a link to `options.html#tab=drm` opens the DRM tab.
 
@@ -213,7 +213,7 @@ The first time you open the popup, a short intro sits under its header and expla
 <details>
 <summary><strong>Why is the toolbar icon dimmed?</strong></summary>
 
-The icon is dimmed on tabs outside the Steam store and in full color on store tabs. The extension runs only on `store.steampowered.com`. The popup and its switches work on any tab.
+The icon is dimmed on tabs outside the Steam store and in full color on store tabs. The extension runs only on `store.steampowered.com`. It is dimmed on store tabs too while the power switch at the top of the popup is off. The popup and its switches work on any tab.
 
 </details>
 
@@ -337,6 +337,7 @@ No code is copied from any of these projects. Ideas that shaped this one are cre
 - [Steam AI Games Indicator](https://github.com/Pierre-Demessence/SteamAIGamesIndicator) by Pierre-Demessence: badging every surface, including wishlist and home capsules, guarding against age gates before trusting a negative, serial requests with a delay, and a hide option inside the search page's own filters.
 - [AI Generated Content Filter for Steam](https://github.com/SoBloxsy/AI-Content-Hider-for-Steam) by SoBloxsy: falling back from hiding to highlighting where hiding breaks a list.
 - [Augmented Steam](https://github.com/IsThereAnyDeal/AugmentedSteam): ideas only (handling both classic and React store pages, one module per feature, the request for a dismissible banner, and a note on package pages about what the included games carry). It is GPL-3.0 licensed, and nothing from it is used in any form.
+- [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill: the dimmed toolbar icon on pages where the extension does nothing, and one large power button at the top of the popup. It is GPL-3.0 licensed, and nothing from it is used in any form.
 - [Slop-Inator](https://github.com/Dysnomia-Studio/slopinator) by Dysnomia Studio: listed for comparison. It shaped no part of this project.
 - [Enhanced Steam](https://github.com/jshackles/Enhanced_Steam) by Jason Shackles: listed for comparison. Its development ended in 2019, and Augmented Steam continues from it. It is GPL-3.0 licensed, and nothing from it is used in any form.
 
