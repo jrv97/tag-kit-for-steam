@@ -28,33 +28,41 @@ function prerendering(page: StorePage): boolean {
 
 /**
  * Names the tab once the person sees the page, again on each return from the back/forward cache,
- * which restores a page without running its content scripts, and on each change to the settings.
+ * which restores a page without running its content scripts, and when the switch changes.
  */
 export function announceStoreTab(page: StorePage, link: StoreTabLink): void {
   let last: Promise<unknown> = Promise.resolve();
+  let sent: string | undefined;
   // One at a time, each reading the switch afresh, so the last message carries the last state.
   // A lost message, such as one from a page that outlived an extension update, changes nothing.
-  const announce = (): void => {
+  const announce = (always: boolean): void => {
     last = last
       .then(async () => {
         const stored = (await link.area.get([SETTINGS_KEY]))[SETTINGS_KEY];
-        await link.send(powerOn(stored) ? STORE_TAB_MESSAGE : STORE_TAB_OFF_MESSAGE);
+        const message = powerOn(stored) ? STORE_TAB_MESSAGE : STORE_TAB_OFF_MESSAGE;
+        if (always || message !== sent) {
+          await link.send(message);
+          sent = message;
+        }
       })
       .catch(ignore);
   };
   if (prerendering(page)) {
-    page.document.addEventListener("prerenderingchange", announce, { once: true });
+    page.document.addEventListener("prerenderingchange", () => {
+      announce(true);
+    }, { once: true });
   } else {
-    announce();
+    announce(true);
   }
   page.addEventListener("pageshow", (event) => {
     if (event.persisted) {
-      announce();
+      announce(true);
     }
   });
+  // Any other setting leaves the icon as it is
   link.onChanged((changes) => {
     if (SETTINGS_KEY in changes && !prerendering(page)) {
-      announce();
+      announce(false);
     }
   });
 }
