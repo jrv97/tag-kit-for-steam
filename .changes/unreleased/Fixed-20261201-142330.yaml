@@ -1,3 +1,0 @@
-kind: Fixed
-body: "On script managers that cannot pass changes between tabs, the userscript settings dialog said every change waited for the next page load. It now says that other open store pages apply your changes when you reload them."
-time: 2026-12-01T14:23:30.0000000+01:00
