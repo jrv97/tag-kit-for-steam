@@ -10,13 +10,9 @@ export interface PowerSwitch {
   sync(on: boolean): void;
 }
 
-/**
- * An original power symbol: a stroke from the top into a ring open at the top. The slash shows
- * while the switch is off, so the state never rests on color alone.
- */
+/** An original power symbol: a stroke from the top into a ring open at the top. */
 const POWER_SVG = '<svg class="tks-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
-  + '<path d="M12 3v9"/><path d="M16.93 6.7A8 8 0 1 1 7.07 6.7"/>'
-  + '<path class="tks-power-slash" d="M3 3l18 18"/></svg>';
+  + '<path d="M12 3v9"/><path d="M16.93 6.7A8 8 0 1 1 7.07 6.7"/></svg>';
 
 /**
  * The power switch of the whole extension on store pages: an icon button with `role="switch"`.

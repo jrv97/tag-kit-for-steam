@@ -487,7 +487,7 @@
 
 /* Power switch (ADR 0036): an icon button with role="switch" for the whole extension on store
    pages. A round button in the header before the gear (popup and page), and in the dialog's head.
-   Off draws a slash over the symbol, so the state never rests on color alone. */
+   On is lit in the accent; off is the same symbol, grey and dimmed. */
 .tks-power {
   display: grid;
   justify-items: center;
@@ -521,13 +521,14 @@
   cursor: pointer;
 }
 
-.tks-power-button[aria-checked="true"] {
-  border-color: var(--tks-toggle-track-on);
-  color: var(--tks-toggle-track-on);
+.tks-power-button:not([aria-checked="true"]) .tks-icon {
+  opacity: var(--tks-dim-opacity);
 }
 
-.tks-power-button[aria-checked="true"] .tks-power-slash {
-  display: none;
+.tks-power-button[aria-checked="true"] {
+  border-color: var(--tks-toggle-track-on);
+  background: var(--tks-accent-800);
+  color: var(--tks-accent-300);
 }
 
 .tks-power-button:disabled {
