@@ -721,6 +721,14 @@
     "message": "No se pudo cargar tu configuración. Se muestran los valores por defecto.",
     "description": "Top of the settings page when stored settings cannot be read."
   },
+  "error_ui_state_read": {
+    "message": "No se pudo leer la pestaña de configuración mostrada por última vez; se abre General.",
+    "description": "Logged to the browser console when the settings cannot read which tab was open last, so they open on the General tab. Short; developers read it, not players."
+  },
+  "error_ui_state_save": {
+    "message": "No se pudo recordar la pestaña de configuración mostrada; la próxima visita puede abrir otra.",
+    "description": "Logged to the browser console when the settings cannot store which tab is open. Short; developers read it, not players."
+  },
   "error_allow_list_save": {
     "message": "No se pudo actualizar este juego. Inténtalo de nuevo.",
     "description": "After \"Ignore this game\", unchecking it in the ignore menu or \"Stop ignoring\" fails to save."

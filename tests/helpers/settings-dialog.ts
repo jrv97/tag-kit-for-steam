@@ -7,6 +7,7 @@ import type { SettingsDialogDeps } from "../../src/platform/userscript/settings-
 import { fakeProgressSource } from "./fake-progress";
 import { fixedClock } from "./fixed-clock";
 import { memoryStore } from "./memory-store";
+import { recordingLogger } from "./recording-logger";
 
 const NOW = Date.UTC(2026, 9, 20);
 
@@ -15,6 +16,7 @@ export function dialogDeps(live = true, store = memoryStore()): SettingsDialogDe
   return {
     document,
     i18n: createI18n(SHIPPED_CATALOGS, "en"),
+    logger: recordingLogger().logger,
     catalogs: SHIPPED_CATALOGS,
     settings: createSettingsSource(store),
     lists: createIgnoreLists(store, fixedClock(NOW)),

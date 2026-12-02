@@ -10,7 +10,11 @@ import {
   STATUS_KINDS,
   writeSettings,
 } from "../../../tests/helpers/settings";
-import { headingOf as heading, mountForm } from "../../../tests/helpers/settings-form";
+import {
+  headingOf as heading,
+  type MountedForm,
+  mountForm,
+} from "../../../tests/helpers/settings-form";
 import { CREATOR_ROLES, type CreatorRole } from "../creator";
 import { PRIVACY_POLICY_URL, releaseNotesUrl } from "../feedback-links";
 import { SHIPPED_CATALOGS } from "../i18n/shipped";
@@ -76,10 +80,10 @@ function press(target: Element, key: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 }
 
-/** Settings on a store of their own whose every read rejects. */
-function unreadableSettings() {
+/** Settings on a store of their own whose every read rejects with `cause`. */
+function unreadableSettings(cause = new Error()) {
   const settings = createSettingsSource(fake.store());
-  vi.spyOn(settings, "read").mockRejectedValue(new Error());
+  vi.spyOn(settings, "read").mockRejectedValue(cause);
   return settings;
 }
 
@@ -1631,6 +1635,55 @@ describe("a failed read of the settings", () => {
     expect(banner?.disabled).toBe(false);
     expect(root.querySelector<HTMLElement>(`:scope > .${FIELD_ERROR}`)?.hidden).toBe(true);
     expect(banner?.checked).toBe(false);
+  });
+});
+
+describe("a caught failure", () => {
+  /** A stored tab whose read or write rejects with `cause`. */
+  const failingUiState = (method: "read" | "setTab", cause: Error) => {
+    const uiState = createUiState(fake.store());
+    vi.spyOn(uiState, method).mockRejectedValue(cause);
+    return { uiState };
+  };
+
+  it.each<
+    readonly [
+      BareMessageKey,
+      (cause: Error) => Partial<SettingsFormDeps>,
+      (form: MountedForm) => void,
+    ]
+  >([
+    ["error_settings_load", (cause) => ({ settings: unreadableSettings(cause) }), () => undefined],
+    [
+      "error_settings_save",
+      (cause) => {
+        const settings = createSettingsSource(fake.store());
+        vi.spyOn(settings, "patch").mockRejectedValue(cause);
+        return { settings };
+      },
+      ({ root }) => {
+        change(found(root.querySelector("[data-tks-setting=badge]"), "badge"));
+      },
+    ],
+    ["error_ui_state_read", (cause) => failingUiState("read", cause), () => undefined],
+    [
+      "error_ui_state_save",
+      (cause) => failingUiState("setTab", cause),
+      ({ tab }) => {
+        tab("ai").click();
+      },
+    ],
+  ])("logs %s with the cause it caught", async (code, failing, act) => {
+    const cause = new Error();
+    const { logger, sink } = fake.logger();
+    act(await mountForm({ logger, ...failing(cause) }));
+    await vi.waitFor(() => {
+      expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+        "[tks]",
+        i18n.t(code),
+        expect.objectContaining({ code, cause }),
+      );
+    });
   });
 });
 

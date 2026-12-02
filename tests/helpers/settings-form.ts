@@ -20,6 +20,7 @@ import { nextTask } from "./tasks";
 function formDeps(overrides: Partial<SettingsFormDeps> = {}): SettingsFormDeps {
   return {
     i18n: englishI18n(),
+    logger: fake.logger().logger,
     settings: createSettingsSource(fake.store()),
     lists: createIgnoreLists(fake.store(), fake.clock(make.time())),
     uiState: createUiState(fake.store()),

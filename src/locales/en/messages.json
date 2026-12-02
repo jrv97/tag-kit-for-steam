@@ -721,6 +721,14 @@
     "message": "Could not load your settings. Showing the defaults.",
     "description": "Top of the settings page when stored settings cannot be read."
   },
+  "error_ui_state_read": {
+    "message": "Could not read the settings tab shown last; opening General.",
+    "description": "Logged to the browser console when the settings cannot read which tab was open last, so they open on the General tab. Short; developers read it, not players."
+  },
+  "error_ui_state_save": {
+    "message": "Could not remember the settings tab shown; the next visit may open another one.",
+    "description": "Logged to the browser console when the settings cannot store which tab is open. Short; developers read it, not players."
+  },
   "error_allow_list_save": {
     "message": "Could not update this game. Try again.",
     "description": "After \"Ignore this game\", unchecking it in the ignore menu or \"Stop ignoring\" fails to save."

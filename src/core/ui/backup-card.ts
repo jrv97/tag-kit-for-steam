@@ -2,7 +2,9 @@ import * as v from "valibot";
 import { type BackupDeps, createBackupFile, restoreBackup } from "../backup/backup";
 import { type BackupReading, countEntries, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
 import { CREATOR_ROLES, type CreatorRole } from "../creator";
+import { TksError } from "../errors";
 import type { BareMessageKey } from "../i18n/t";
+import type { Logger } from "../log";
 import type { FileTransfer, MessageCatalog, PickedFile } from "../ports";
 import {
   actionButtons,
@@ -13,6 +15,7 @@ import {
   createConfirmBox,
   titledCard,
 } from "./card-parts";
+import { failureText } from "./failure";
 
 const CountSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
 
@@ -24,6 +27,8 @@ export type RestoreReport = v.InferOutput<typeof RestoreReportSchema>;
 /** What the Backup card needs beyond the stored settings and lists. */
 export interface BackupCardDeps extends BackupDeps {
   readonly i18n: MessageCatalog;
+  /** Logs each failure the card shows, with its cause. */
+  readonly logger: Pick<Logger, "error">;
   readonly files: FileTransfer;
   readonly dates: Intl.DateTimeFormat;
   /** Starts every id in the card, so two forms on one page never share one. */
@@ -97,8 +102,11 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
     try {
       const file = await createBackupFile(deps);
       deps.files.save(file.name, file.text);
-    } catch {
-      report(undefined, i18n.t("error_backup_create"));
+    } catch (problem: unknown) {
+      report(
+        undefined,
+        failureText(deps, new TksError("error_backup_create", {}, { cause: problem })),
+      );
       return;
     }
     report(i18n.t("notice_backup_downloaded"));
@@ -137,8 +145,11 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
     let text: string;
     try {
       text = await file.text();
-    } catch {
-      report(undefined, i18n.t("error_backup_read", { name }));
+    } catch (problem: unknown) {
+      report(
+        undefined,
+        failureText(deps, new TksError("error_backup_read", { name }, { cause: problem })),
+      );
       return;
     }
     const reading = readBackup(text);
@@ -165,10 +176,13 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
       ({ added } = await restoreBackup(deps, backup, (result) => {
         deps.onRestoring?.({ added: result.added, skipped });
       }));
-    } catch {
+    } catch (problem: unknown) {
       // The check stays open, so the person can try again
       confirm.disabled = false;
-      report(undefined, i18n.t("error_backup_restore"));
+      report(
+        undefined,
+        failureText(deps, new TksError("error_backup_restore", {}, { cause: problem })),
+      );
       return;
     } finally {
       deps.onRestoring?.(undefined);

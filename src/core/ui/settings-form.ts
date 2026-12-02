@@ -2,6 +2,7 @@ import * as v from "valibot";
 import { readSample } from "../backup/sample";
 import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "../creator";
 import { detach } from "../dom";
+import { TksError } from "../errors";
 import { PRIVACY_POLICY_URL, releaseNotesUrl } from "../feedback-links";
 import { dateFormat, languageTag } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
@@ -19,6 +20,7 @@ import {
 } from "../kinds/kind-settings";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
 import { sameList } from "../lists";
+import type { Logger } from "../log";
 import type { KeyValueStore, MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
 import { createSerial } from "../serial";
@@ -48,6 +50,7 @@ import { type ActionCard, cardButton, titledCard } from "./card-parts";
 import { createChipFields } from "./chip-fields";
 import { elementFactory, errorLine, FIELD_ERROR, newTabLink, quietButton } from "./element";
 import { facetChoiceKey } from "./facet-choices";
+import { failureText } from "./failure";
 import { createFeedbackFooter } from "./feedback-footer";
 import { parseIcon } from "./icon";
 import { KIND_ATTRIBUTE, setColorOnce } from "./kind-attributes";
@@ -95,6 +98,8 @@ interface SettingsHeader {
 
 export interface SettingsFormDeps {
   readonly i18n: MessageCatalog;
+  /** Logs each failure the form catches, with its cause. */
+  readonly logger: Pick<Logger, "error">;
   readonly settings: StoredSettings;
   /** The games, developers and publishers the user ignored. */
   readonly lists: IgnoreLists;
@@ -314,7 +319,8 @@ export async function mountSettingsForm(
   async function readTab(): Promise<TabId | undefined> {
     try {
       return await deps.uiState.read();
-    } catch {
+    } catch (problem: unknown) {
+      deps.logger.error(new TksError("error_ui_state_read", {}, { cause: problem }));
       return undefined;
     }
   }
@@ -855,6 +861,7 @@ export async function mountSettingsForm(
       settings,
       lists,
       i18n,
+      logger: deps.logger,
       dates,
       idPrefix: prefix,
       announce: say,
@@ -959,8 +966,12 @@ export async function mountSettingsForm(
   let loadFailed = false;
   try {
     current = parseSettings(await settings.read());
-  } catch {
+  } catch (problem: unknown) {
     loadFailed = true;
+    loadError.textContent = failureText(
+      deps,
+      new TksError("error_settings_load", {}, { cause: problem }),
+    );
     loadError.hidden = false;
     allowChanges(false);
   }
@@ -1129,9 +1140,11 @@ export async function mountSettingsForm(
     const error = errors.get(key);
     try {
       current = await settings.patch(patch);
-    } catch {
+    } catch (problem: unknown) {
+      const text = failureText(deps, new TksError("error_settings_save", {}, { cause: problem }));
       sync();
       if (error !== undefined) {
+        error.textContent = text;
         error.hidden = false;
       }
       return;
@@ -1316,8 +1329,9 @@ export async function mountSettingsForm(
   async function remember(id: TabId): Promise<void> {
     try {
       await deps.uiState.setTab(id);
-    } catch {
+    } catch (problem: unknown) {
       // The tab stays on screen; only the memory of it is lost.
+      deps.logger.error(new TksError("error_ui_state_save", {}, { cause: problem }));
     }
   }
 

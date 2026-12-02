@@ -105,8 +105,9 @@ async function main(): Promise<void> {
     page ? undefined : checkRelease(store, version),
   ]);
   const notice = release?.notice;
+  const logger = createLogger(i18n, console, false);
   if (failure !== undefined) {
-    createLogger(i18n, console, false).error(failure.problem);
+    logger.error(failure.problem);
   }
   fillText(document, i18n);
 
@@ -118,6 +119,7 @@ async function main(): Promise<void> {
   const optionsUrl = extensionUrl(OPTIONS_PAGE);
   const form = await mountSettingsForm(document.body, {
     i18n,
+    logger,
     settings,
     lists,
     uiState,

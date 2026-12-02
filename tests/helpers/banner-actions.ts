@@ -5,7 +5,8 @@ import { spy } from "./spies";
 /** One action call the test settles by hand. */
 interface PendingAction {
   resolve(): void;
-  reject(): void;
+  /** Rejects with `cause`, a new error by default. */
+  reject(cause?: Error): void;
 }
 
 type Action<K extends keyof BannerActions> = Mock<BannerActions[K]>;
@@ -38,8 +39,8 @@ export function manualBannerActions(): ManualBannerActions {
           }
           resolve();
         },
-        reject: () => {
-          reject(new Error());
+        reject: (cause = new Error()) => {
+          reject(cause);
         },
       });
     });

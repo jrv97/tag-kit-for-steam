@@ -34,7 +34,11 @@ function setup() {
   setBody(PAGE);
   triggers = fake.cardTriggers();
   const { actions } = fake.bannerActions();
-  return createAppPageUi(document, i18n, actions, { frame: () => undefined, card: triggers.card });
+  return createAppPageUi(document, i18n, actions, {
+    frame: () => undefined,
+    card: triggers.card,
+    logger: fake.logger().logger,
+  });
 }
 
 interface ViewOptions {

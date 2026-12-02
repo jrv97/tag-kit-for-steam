@@ -97,6 +97,7 @@ export async function startUserscript(env: UserscriptEnv): Promise<App | undefin
       await openSettingsDialog({
         document: doc,
         i18n: current.i18n,
+        logger,
         catalogs: CATALOGS,
         settings,
         lists: createIgnoreLists(store, clock),

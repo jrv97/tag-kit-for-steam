@@ -158,7 +158,7 @@ export function startAppPage(
       deps.onAllowChange();
       render();
     },
-  }, { card: deps.card });
+  }, { card: deps.card, logger });
 
   // An ignore or a restore can land after stop(), which took the banner off for good
   function render(): void {
