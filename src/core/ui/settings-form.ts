@@ -2,7 +2,7 @@ import * as v from "valibot";
 import { readSample } from "../backup/sample";
 import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "../creator";
 import { detach } from "../dom";
-import { releaseNotesUrl } from "../feedback-links";
+import { PRIVACY_POLICY_URL, releaseNotesUrl } from "../feedback-links";
 import { dateFormat, languageTag } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
 import type { IgnoreLists } from "../ignored";
@@ -890,7 +890,11 @@ export async function mountSettingsForm(
         "options_privacy_nothing_sent",
       ];
       bullets.append(...keys.map((key) => element("li", "", i18n.t(key))));
-      privacy.append(bullets);
+      const policy = element("p", "tks-privacy-policy");
+      policy.append(
+        newTabLink(doc, "", PRIVACY_POLICY_URL, i18n.t("options_privacy_policy_link")),
+      );
+      privacy.append(bullets, policy);
       data.append(privacy);
     }
 

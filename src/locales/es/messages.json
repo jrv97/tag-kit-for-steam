@@ -1639,6 +1639,10 @@
     "message": "Esta extensión no envía nada a nosotros ni a terceros. Nada de analíticas.",
     "description": "Privacy bullet."
   },
+  "options_privacy_policy_link": {
+    "message": "Leer la política de privacidad",
+    "description": "Link under the privacy bullets of the settings' Data tab that opens the project's privacy policy on GitHub in a new tab."
+  },
   "options_unaffiliated": {
     "message": "Esta extensión no está afiliada a Valve Corporation ni cuenta con su respaldo. Steam es una marca comercial de Valve Corporation.",
     "description": "Legal line at the bottom of the settings; keep the names as they are."
@@ -1662,6 +1666,10 @@
   "options_feedback_leave": {
     "message": "Dejar un comentario",
     "description": "Link at the bottom of the settings that opens the project's feedback form on GitHub in a new tab. Keep it short; an icon precedes it."
+  },
+  "options_feedback_source": {
+    "message": "Código fuente",
+    "description": "Link at the bottom of the settings that opens the project's source code on GitHub in a new tab. Keep it short; an icon precedes it."
   },
   "options_all_settings": {
     "message": "Configuración completa",

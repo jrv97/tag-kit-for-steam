@@ -51,6 +51,8 @@ export interface CaptureLocale {
   readonly setting: string;
   readonly folder: string;
   readonly queueWidget: string;
+  /** Steam's heading over the queue's "relevant to you" block, which names games played. */
+  readonly queueReasons?: string;
   readonly calendarWidget: string;
 }
 
@@ -61,6 +63,7 @@ const LOCALES = {
     setting: "en",
     folder: "",
     queueWidget: "Explore Your Discovery Queue",
+    queueReasons: "Why this game is relevant to you:",
     calendarWidget: "Your Personal Calendar",
   },
   es: {
@@ -69,6 +72,7 @@ const LOCALES = {
     setting: "es",
     folder: "es/",
     queueWidget: "Explora tu lista de descubrimientos",
+    // shortcut: Steam's Spanish heading is unknown; add queueReasons on the first es run.
     calendarWidget: "Tu calendario personal",
   },
 } as const satisfies Record<string, CaptureLocale>;
@@ -170,6 +174,25 @@ async function hideAccount(page: Page): Promise<void> {
     AVATARS,
     ACCOUNT_PARTS,
   );
+}
+
+/**
+ * Hides each queue card's "relevant to you" block, which opens after the page loads. Steam's queue
+ * has only generated class names, so the heading finds it: the outermost box that starts with it.
+ */
+export async function hideQueueReasons(page: Page, heading: string | undefined): Promise<void> {
+  const found = heading === undefined ? [] : await page.$$(`::-p-text(${heading})`);
+  for (const node of found) {
+    await node.evaluate((start, text) => {
+      let block: Element = start;
+      while (block.parentElement?.textContent.trimStart().startsWith(text) === true) {
+        block = block.parentElement;
+      }
+      if (block instanceof HTMLElement) {
+        block.style.display = "none";
+      }
+    }, heading ?? "");
+  }
 }
 
 /**

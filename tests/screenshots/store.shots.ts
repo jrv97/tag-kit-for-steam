@@ -15,6 +15,7 @@ import {
   captureProfile,
   countOf,
   densestFrame,
+  hideQueueReasons,
   hoverUntil,
   overlayPopup,
   rejectCookies,
@@ -266,6 +267,7 @@ it.skipIf(signedOut)(
       await page.waitForNetworkIdle({ idleTime: 1_500, timeout: WAIT.timeout });
     }
     expect(await queueShowsChips(page)).toBe(true);
+    await hideQueueReasons(page, locale.queueReasons);
     await settle(page);
     await save(page, locale, "06-queue");
     await page.close();
