@@ -29,6 +29,7 @@ import type { KindSettings } from "./kinds/kind-settings";
 import type { KindVerdicts } from "./kinds/verdicts";
 import type { Clock, Detector, Http, KeyValueStore } from "./ports";
 import { createLoadProgress } from "./progress";
+import { TKS_NODE } from "./scan/marks";
 import type { AllowScope } from "./settings/allow-data";
 import { DEFAULT_SETTINGS, encodeSettings } from "./settings/settings";
 import { createSettingsSource } from "./settings/settings-source";
@@ -151,6 +152,29 @@ describe("start on an English app page", () => {
     await expect.poll(() => banner()?.querySelector(".tks-banner-service")?.textContent).toContain(
       i18n.t("badge_card_service_label"),
     );
+  });
+
+  it("takes its banner and tag section off the page when the power switch turns off", async () => {
+    const { http, settings } = await startOnAiPage();
+    await expect.poll(() => http.calls.length).toBe(1);
+    expect(banner()).not.toBeNull();
+    await settings.patch({ enabled: false });
+    await expect.poll(() => document.body.querySelectorAll(TKS_NODE).length).toBe(0);
+  });
+
+  it("draws no banner again for an ignore that lands after the switch turned off", async () => {
+    const reads = fake.readHold();
+    const { settings } = await startOnAiPage({
+      store: fake.loggingStore(fake.store(), reads.before),
+    });
+    const reached = reads.hold(ALLOW_KEY);
+    control("#tks-banner-option-tag-ai")?.click();
+    await reached;
+    await settings.patch({ enabled: false });
+    await expect.poll(banner).toBeNull();
+    reads.release();
+    await frames();
+    expect(banner()).toBeNull();
   });
 
   it.each<[string, Route]>([

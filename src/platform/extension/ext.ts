@@ -1,7 +1,6 @@
 import type { BrowserTabs } from "./browser-tabs";
 import { PROGRESS_PORT, type TabPort } from "./progress-port";
 import type { OnStorageChanged, StorageArea, StorageChange, StorageChanges } from "./storage-area";
-import { STORE_TAB_MESSAGE } from "./store-tab";
 import type { OnTabMessage, SetTabIcon } from "./store-tab-icon";
 
 // The one module that names the WebExtension APIs. Everything else in the extension takes the
@@ -114,8 +113,8 @@ export async function connectActiveTab(): Promise<TabPort | undefined> {
 }
 
 /** Names this store tab to the background script. */
-export const sendStoreTab = async (): Promise<unknown> =>
-  api.runtime.sendMessage(STORE_TAB_MESSAGE);
+export const sendStoreTab = async (message: string): Promise<unknown> =>
+  api.runtime.sendMessage(message);
 
 /** Hears runtime messages with the sender's tab ID, which needs no `tabs` permission. */
 export const onTabMessage: OnTabMessage = (listener) => {

@@ -1,0 +1,3 @@
+kind: Added
+body: 'A power switch turns Tag Kit off and on for every store page at once, with no reload: next to the gear in the toolbar popup, and in the settings header and the userscript''s settings dialog. While it is off, store pages look nothing up and show no tags, and the toolbar icon stays dimmed.'
+time: 2026-12-01T16:00:54.3681448+01:00

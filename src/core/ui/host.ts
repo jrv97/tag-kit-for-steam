@@ -49,4 +49,6 @@ export interface HostView {
  */
 export interface HostRenderer {
   render(view: HostView): void;
+  /** Takes off the page what the renderer drew outside the hosts; the scanner clears the hosts. */
+  stop?(): void;
 }

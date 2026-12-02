@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { readSample } from "../backup/sample";
 import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "../creator";
+import { detach } from "../dom";
 import { releaseNotesUrl } from "../feedback-links";
 import { dateFormat, languageTag } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
@@ -20,6 +21,7 @@ import { KIND_BY_ID, KINDS } from "../kinds/registry";
 import { sameList } from "../lists";
 import type { KeyValueStore, MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
+import { createSerial } from "../serial";
 import { ALLOW_ALL, type AllowScope, parseGameKey } from "../settings/allow-data";
 import {
   AUTO_LOCALE,
@@ -54,6 +56,7 @@ import { keyDescription, keyText } from "./kind-keys";
 import { createLoadStrip } from "./load-strip";
 import { createLookupCard } from "./lookup-card";
 import { createOrderCard, type OrderCard } from "./order-card";
+import { createPowerSwitch } from "./power-switch";
 import type { ReleaseNotice } from "./release-notice";
 import { createResetCard } from "./reset-card";
 import { createSampleCard, type SampleCard } from "./sample-card";
@@ -77,7 +80,7 @@ import type { UiState } from "./ui-state";
 /** The full options page, or the compact toolbar popup and userscript dialog. */
 export type SettingsContext = "page" | "popup";
 
-/** Tabs with every setting, or a row per tag with its name, list filter and master switch. */
+/** Tabs with every setting, or a row per tag with its name, list filter and kind switch. */
 type SettingsLayout = "tabs" | "list";
 
 /** The product heading above the cards: name, version and, where an icon file ships, the icon. */
@@ -133,6 +136,11 @@ export interface SettingsFormDeps {
    * header; the full page passes none.
    */
   readonly progress?: ProgressSource;
+  /**
+   * Where the power switch goes when the host titles the form itself, as the userscript dialog's
+   * head does. The popup and the page draw it in their own header.
+   */
+  readonly powerSlot?: HTMLElement;
 }
 
 /**
@@ -230,7 +238,7 @@ interface ColorControls {
 
 /** The controls of one kind, which `sync` sets from the stored settings. */
 interface KindControls {
-  /** What the master switch turns off: a fieldset that stays in place, disabled and dimmed. */
+  /** What the kind switch turns off: a fieldset that stays in place, disabled and dimmed. */
   readonly options: HTMLFieldSetElement;
   /** The on or off cue on the kind's tab; a popup row has none. */
   readonly state: HTMLElement | undefined;
@@ -270,6 +278,8 @@ function forKind(id: KindId, settings: Partial<KindSettings>): SettingsPatch {
 
 /** The error key of the Tag order card, which holds no `data-tks-setting` control. */
 const ORDER_ERROR = "order";
+/** The error key of the power switch, a button outside the delegated `change` path. */
+const POWER_ERROR = "power";
 
 function errorKey(field: string, kind?: KindId): string {
   return kind === undefined ? field : `${kind}:${field}`;
@@ -336,6 +346,7 @@ export async function mountSettingsForm(
     const text = element("div");
     text.append(element("h1", "tks-options-title", i18n.t("ext_name")), versionLine(info));
     node.append(text);
+    node.append(power.element);
     if (deps.allSettingsUrl !== undefined) {
       node.append(gear(deps.allSettingsUrl));
     }
@@ -384,6 +395,16 @@ export async function mountSettingsForm(
 
   const errors = new Map<string, HTMLElement>();
   const controls = new Map<KindId, KindControls>();
+
+  // In the header, before the gear; or in the host's slot when the host titles the form
+  const power = createPowerSwitch(doc, i18n);
+  const flips = createSerial();
+  const powerError = fieldError();
+  errors.set(POWER_ERROR, powerError);
+  power.element.append(powerError);
+  // A host's slot sits outside the root, so it hears its own clicks once the form is ready
+  const slot = deps.header === undefined ? deps.powerSlot : undefined;
+  slot?.append(power.element);
 
   function switchField(
     kind: KindId,
@@ -563,7 +584,7 @@ export async function mountSettingsForm(
     },
   });
 
-  /** One tag's settings, titled with Steam's line for it: the master switch, then the rest. */
+  /** One tag's settings, titled with Steam's line for it: the kind switch, then the rest. */
   function kindCard(kind: TagKind, state: HTMLElement): HTMLElement {
     const section = card(i18n.t(kind.messages.heading), kind.id, "h2");
     const enabled = switchField(
@@ -619,7 +640,7 @@ export async function mountSettingsForm(
     return [label, element("span", "tks-vh", text.name)];
   }
 
-  /** A popup row: the tag's name, a link to its tab, then its list filter and master switch. */
+  /** A popup row: the tag's name, a link to its tab, then its list filter and kind switch. */
   function kindRow(kind: TagKind): HTMLElement {
     const row = element("div", "tks-kind-row");
     const link = newTabLink(
@@ -706,8 +727,8 @@ export async function mountSettingsForm(
   // A card that reports while the form mounts speaks once the live region is in the page
   let mounted = false;
   let unsaid: string | undefined;
-  // The popup's rows follow the same order as the tabs
-  const rows = element("div", "tks-kind-rows");
+  // The popup's rows follow the same order as the tabs; the power switch disables them
+  const rows = element("fieldset", "tks-kind-rows");
   const rowOf = new Map<KindId, HTMLElement>();
   for (const kind of tabs === undefined ? KINDS : []) {
     const row = kindRow(kind);
@@ -719,6 +740,8 @@ export async function mountSettingsForm(
   /** The fixed tabs, then a tab per kind with its settings and what is ignored for it. */
   function tabbedBody(tabs: Tabs<TabId>): {
     readonly frame: HTMLElement;
+    /** The tags' panels, which the power switch disables; the tabs and fixed panels stay usable. */
+    readonly panels: HTMLFieldSetElement;
     readonly picker: HTMLSelectElement;
     readonly allIgnored: ScopeCard;
     readonly order: OrderCard;
@@ -872,9 +895,11 @@ export async function mountSettingsForm(
     }
 
     const frame = element("div", "tks-tabs");
-    frame.append(tabs.list, ...TAB_IDS.map((id) => tabs.panel(id)));
+    const panels = element("fieldset", "tks-panels");
+    panels.append(...KIND_IDS.map((id) => tabs.panel(id)));
+    frame.append(tabs.list, ...FIXED_TABS.map((id) => tabs.panel(id)), panels);
     const cards = [sampleCard, backupCard, ...dataCards].filter((each) => each !== undefined);
-    return { frame, picker, allIgnored, order, cards, sample: sampleCard };
+    return { frame, panels, picker, allIgnored, order, cards, sample: sampleCard };
   }
 
   const footer = element("div", "tks-options-footer");
@@ -923,6 +948,7 @@ export async function mountSettingsForm(
     for (const control of settingControls) {
       control.disabled = !allowed;
     }
+    power.button.disabled = !allowed;
   }
 
   let current: Settings = DEFAULT_SETTINGS;
@@ -999,6 +1025,10 @@ export async function mountSettingsForm(
       built.picker.value = current.locale;
       built.order.sync(current.order);
     }
+    // Off, the tags' controls stay in place, disabled and dimmed; the tabs and links still work
+    power.sync(current.enabled);
+    (built?.panels ?? rows).disabled = !current.enabled;
+    strip?.power(current.enabled);
   }
 
   /** The patch for a control's value; an invalid value becomes the default. */
@@ -1325,6 +1355,13 @@ export async function mountSettingsForm(
     if (built?.cards.some((each) => each.handle(target)) === true) {
       return;
     }
+    if (power.button.contains(target)) {
+      if (!loadFailed) {
+        // Each flip reads the state the flip before it saved
+        void flips(() => save({ enabled: !current.enabled }, POWER_ERROR));
+      }
+      return;
+    }
     const tab = tabs?.idOf(target);
     if (tab !== undefined) {
       show(tab);
@@ -1375,6 +1412,7 @@ export async function mountSettingsForm(
   sync();
   await refreshAllowList();
   ready = true;
+  slot?.addEventListener("click", onEvent);
   const unsubscribe = settings.subscribe((value) => {
     current = parseSettings(value);
     built?.sample?.settingsChanged(current);
@@ -1395,6 +1433,8 @@ export async function mountSettingsForm(
       for (const type of events) {
         root.removeEventListener(type, onEvent);
       }
+      slot?.removeEventListener("click", onEvent);
+      detach(power.element);
       root.replaceChildren();
     },
   };

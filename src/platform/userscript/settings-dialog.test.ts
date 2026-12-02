@@ -30,6 +30,17 @@ describe("openSettingsDialog", () => {
     expect(document.querySelector("[data-tks-setting='badge']")).toBeNull();
   });
 
+  it("draws the power switch in its head, between the title and Close", async () => {
+    await openSettingsDialog(deps(true));
+
+    const head = [...(dialog()?.querySelector(".tks-dialog-head")?.children ?? [])];
+    expect(head.map((child) => child.querySelector("[role=switch]") !== null)).toStrictEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
   it("has the Backup card, whose file input stays inside the modal dialog", async () => {
     await openSettingsDialog(deps(true));
 

@@ -338,7 +338,7 @@
 }
 
 /* Popup: the gear at the end of the header, which stays in view, and one row per tag with its
-   name, list filter and master switch. A tag that is off keeps its filter, disabled. */
+   name, list filter and kind switch. A tag that is off keeps its filter, disabled. */
 .tks-options[data-tks-view="list"] .tks-options-header {
   position: sticky;
   inset-block-start: 0;
@@ -399,7 +399,8 @@
 }
 
 .tks-load[data-tks-load="none"] .tks-load-line,
-.tks-load[data-tks-load="empty"] .tks-load-line {
+.tks-load[data-tks-load="empty"] .tks-load-line,
+.tks-load[data-tks-load="off"] .tks-load-line {
   color: var(--tks-color-text-subtle);
 }
 
@@ -484,6 +485,93 @@
   fill: currentColor;
 }
 
+/* Power switch (ADR 0036): an icon button with role="switch" for the whole extension on store
+   pages. A round button in the header before the gear (popup and page), and in the dialog's head.
+   On is lit in the accent; off is the same symbol, grey and dimmed. */
+.tks-power {
+  display: grid;
+  justify-items: center;
+  row-gap: var(--tks-space-1);
+}
+
+.tks-options-header > .tks-power {
+  margin-inline-start: auto;
+}
+
+.tks-options-header > .tks-power ~ .tks-button {
+  margin-inline-start: 0;
+}
+
+.tks-options-header > .tks-power + .tks-gear {
+  margin-inline-start: var(--tks-space-1);
+}
+
+.tks-power-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--tks-control-height-sm);
+  block-size: var(--tks-control-height-sm);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--tks-color-border);
+  border-radius: 50%;
+  background: var(--tks-color-bg-sunken);
+  color: var(--tks-color-text-subtle);
+  cursor: pointer;
+}
+
+.tks-power-button:not([aria-checked="true"]) .tks-icon {
+  opacity: var(--tks-dim-opacity);
+}
+
+.tks-power-button[aria-checked="true"] {
+  border-color: var(--tks-toggle-track-on);
+  background: var(--tks-accent-800);
+  color: var(--tks-accent-300);
+}
+
+.tks-power-button:disabled {
+  cursor: default;
+  opacity: var(--tks-dim-opacity);
+}
+
+.tks-power-button:enabled:hover {
+  border-color: var(--tks-accent-300);
+}
+
+.tks-power .tks-icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+@media (forced-colors: active) {
+  .tks-power-button[aria-checked="true"] {
+    color: Highlight;
+  }
+}
+
+/* Power switch off: the tags' controls keep their place and size, disabled and dimmed (rule 18).
+   The popup's rows are one fieldset; on the page and in the dialog the tags' panels sit in one
+   fieldset that draws no box. Links, labels and the other tabs keep full contrast. */
+.tks-kind-rows,
+.tks-panels {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tks-panels {
+  display: contents;
+}
+
+/* A segment greys its own labels, and a tag that is off has dimmed its options already */
+:is(.tks-kind-rows, .tks-panels):disabled
+  :disabled:not(fieldset, .tks-segment input, .tks-kind-options[disabled] *) {
+  opacity: var(--tks-dim-opacity);
+}
+
 .tks-kind-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -538,7 +626,7 @@
   border-block-start: 1px solid var(--tks-color-divider);
 }
 
-/* A tag's switches below its master switch: one divider above them, then the usual ones. A tag
+/* A tag's switches below its kind switch: one divider above them, then the usual ones. A tag
    that is off keeps every control in place, disabled and dimmed (decision 75). */
 .tks-kind-options {
   min-inline-size: 0;
@@ -548,7 +636,7 @@
   border-block-start: 1px solid var(--tks-color-divider);
 }
 
-.tks-kind-options:disabled {
+.tks-kind-options[disabled] {
   opacity: var(--tks-dim-opacity);
 }
 
@@ -711,6 +799,7 @@
 }
 
 .tks-toggle:focus-visible,
+.tks-power-button:focus-visible,
 .tks-segment input:focus-visible + label,
 .tks-select:focus-visible,
 .tks-input:focus-visible,

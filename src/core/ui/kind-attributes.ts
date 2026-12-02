@@ -73,3 +73,11 @@ export function applyKindSettings(
     setColorOnce(root, kind.id, kinds[kind.id].color);
   }
 }
+
+/** Takes every kind's list filter and custom color off the root element. */
+export function clearKindSettings(root: HTMLElement): void {
+  for (const kind of KINDS) {
+    root.removeAttribute(filterAttribute(kind.id));
+    setColorOnce(root, kind.id, undefined);
+  }
+}

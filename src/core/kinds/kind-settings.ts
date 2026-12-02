@@ -20,7 +20,7 @@ export type TaggedFacets =
 
 /** The user's settings for one tag kind. */
 export interface KindSettings {
-  /** Master switch: a disabled kind draws no badge, banner or filter. */
+  /** Kind switch: a disabled kind draws no badge, banner or filter. */
   readonly enabled: boolean;
   /** Show the badge on capsules. */
   readonly badge: boolean;

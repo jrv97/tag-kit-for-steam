@@ -31,11 +31,14 @@ interface HttpFailure {
   readonly cause: unknown;
 }
 
-/** The request was not sent: a breaker is open or the page view's request budget is spent. */
+/**
+ * The request was not sent: a breaker is open, the page view's request budget is spent, or the
+ * store page run that asked for it ended first.
+ */
 export interface HttpWithheld {
   readonly kind: "withheld";
   /** What held it back. The budget stays spent for the page view; a breaker closes again. */
-  readonly by: "breaker" | "budget";
+  readonly by: "breaker" | "budget" | "stopped";
 }
 
 export type HttpResult = HttpResponse | HttpFailure | HttpWithheld;
@@ -76,7 +79,8 @@ export interface SettingsSource {
   read(): Promise<unknown>;
   /**
    * Calls `listener` with the new stored value when this context changes the settings.
-   * It also hears another tab's change that the platform reports. Others wait for a reload.
+   * It also hears another tab's change that the platform reports, and a new value a `read`
+   * finds. Others wait for a reload or the next read.
    */
   subscribe(listener: (value: unknown) => void): Unsubscribe;
 }

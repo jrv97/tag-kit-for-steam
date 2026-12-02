@@ -4,7 +4,7 @@ import kindItems from "../../tests/fixtures/getitems/kinds.json";
 import searchItems from "../../tests/fixtures/getitems/search-roguelike-50.json";
 import { clearRoot, frames, setBody } from "../../tests/helpers/dom";
 import { make } from "../../tests/helpers/factory";
-import type { Route } from "../../tests/helpers/fake-http";
+import type { FakeHttp, HeldHttp, Route } from "../../tests/helpers/fake-http";
 import { fake } from "../../tests/helpers/fakes";
 import { getItemsRequest, itemIds, requestFlags } from "../../tests/helpers/getitems";
 import { englishI18n } from "../../tests/helpers/i18n";
@@ -26,10 +26,11 @@ import { parseOrder } from "./kinds/order";
 import { KIND_BY_ID } from "./kinds/registry";
 import type { Clock, KeyValueStore, SettingsSource } from "./ports";
 import { HOVER_CANDIDATE } from "./scan/candidates";
+import { HOST_APPID, TKS_NODE } from "./scan/marks";
 import type { AllowScope } from "./settings/allow-data";
 import { DEFAULT_SETTINGS, encodeSettings, type Settings } from "./settings/settings";
 import { createSettingsSource } from "./settings/settings-source";
-import { ALLOW_KEY, CREATOR_ALLOW_KEYS, SETTINGS_KEY } from "./storage-keys";
+import { ALLOW_KEY, CREATOR_ALLOW_KEYS, META_KEY, SETTINGS_KEY } from "./storage-keys";
 import type { AppId } from "./types";
 import { HOVER_CARD_ID } from "./ui/hover-card";
 import { KIND_ATTRIBUTE } from "./ui/kind-attributes";
@@ -60,6 +61,10 @@ interface StartOptions {
   readonly source?: SettingsSource;
   /** Replaces the store over `initial`. */
   readonly store?: KeyValueStore;
+  /** Replaces the fake server over `route`. */
+  readonly http?: FakeHttp | HeldHttp;
+  /** Replaces the page stylesheet, which a test counts. */
+  readonly addPageStyles?: (doc: Document) => void;
 }
 
 async function startOnSearch(options: StartOptions = {}) {
@@ -78,7 +83,7 @@ async function startOnLoaded(options: StartOptions = {}) {
   document.documentElement.lang = "en";
   const store = options.store ?? fake.store(initial);
   const settings = createSettingsSource(store);
-  const http = fake.http([route]);
+  const http = options.http ?? fake.http([route]);
   app = await start({
     document,
     http,
@@ -87,7 +92,7 @@ async function startOnLoaded(options: StartOptions = {}) {
     clock,
     console: quiet,
     catalogs: SHIPPED_CATALOGS,
-    addPageStyles: adoptPageStyles,
+    addPageStyles: options.addPageStyles ?? adoptPageStyles,
   });
   return { http, settings, store };
 }
@@ -133,6 +138,176 @@ afterEach(() => {
   app = undefined;
   clearRoot();
   vi.useRealTimers();
+});
+
+describe("the power switch", () => {
+  const OFF: Settings = { ...DEFAULT_SETTINGS, enabled: false };
+  /** What core drew on the page: host marks, our nodes, root marks and custom properties. */
+  const onPage = () => ({
+    hosts: document.querySelectorAll(`[${HOST_APPID}]`).length,
+    nodes: document.body.querySelectorAll(TKS_NODE).length,
+    root: document.documentElement.getAttributeNames().filter((name) =>
+      name.startsWith("data-tks")
+    ),
+    properties: document.documentElement.style.length,
+  });
+  const NOTHING = { hosts: 0, nodes: 0, root: [], properties: 0 };
+
+  it("runs nothing on a page that opens with it off: no request, upkeep or style", async () => {
+    const styles = fake.spy();
+    const { http, store } = await startOnSearch({ initial: storing(OFF), addPageStyles: styles });
+    await frames();
+    expect(http.calls).toHaveLength(0);
+    expect(await store.keys()).toStrictEqual([SETTINGS_KEY]);
+    expect(styles).not.toHaveBeenCalled();
+    expect(onPage()).toStrictEqual(NOTHING);
+  });
+
+  it("follows a change that lands while it reads the settings", async () => {
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const events = fake.remoteSettings();
+    const reached = reads.hold(SETTINGS_KEY);
+    const started = startOnSearch({ store, source: createSettingsSource(store, events.remote) });
+    await reached;
+    events.fire(encodeSettings(OFF));
+    reads.release();
+    const { http } = await started;
+    await frames();
+    expect([http.calls.length, onPage()]).toStrictEqual([0, NOTHING]);
+  });
+
+  it("takes everything off the page when off, and draws again from the cache when on", async () => {
+    const styles = fake.spy(adoptPageStyles);
+    const tinted = make.settings.kind("ai", { filter: "dim", color: make.color() });
+    const { http, settings } = await startOnSearch({
+      initial: storing(tinted),
+      addPageStyles: styles,
+    });
+    await drawn(http);
+    await settings.patch({ enabled: false });
+    await expect.poll(onPage).toStrictEqual(NOTHING);
+    expect(app?.progress.snapshot().total).toBe(0);
+
+    await settings.patch({ enabled: true });
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+    expect(rootMark("data-tks-filter-ai")).toBe("dim");
+    expect(http.calls).toHaveLength(1);
+    expect(styles).toHaveBeenCalledOnce();
+  });
+
+  it("draws the latest settings after an off and an on that land in one turn", async () => {
+    const events = fake.remoteSettings();
+    const source = createSettingsSource(fake.store(), events.remote);
+    const { http } = await startOnSearch({ source });
+    await drawn(http);
+    const color = make.color();
+    events.fire(encodeSettings(OFF));
+    events.fire(encodeSettings(make.settings.kind("ai", { color })));
+    await frames();
+    expect(document.documentElement.style.getPropertyValue("--tks-kind-color-ai")).toBe(color);
+  });
+
+  it("turns on again after a part failed to come off", async () => {
+    const tinted = make.settings.kind("ai", { color: make.color() });
+    const { http, settings } = await startOnSearch({ initial: storing(tinted) });
+    await drawn(http);
+    // The tag colors come off last, so only this step fails
+    vi.spyOn(document.documentElement.style, "removeProperty").mockImplementationOnce(() => {
+      throw new Error();
+    });
+    await settings.patch({ enabled: false });
+    await settings.patch({ enabled: true });
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+  });
+
+  it("keeps the cache upkeep to the first time it turns on", async () => {
+    const { http, settings, store } = await startOnSearch();
+    await drawn(http);
+    await settings.patch({ enabled: false });
+    await store.remove([META_KEY]);
+    await settings.patch({ enabled: true });
+    await expect.poll(() => marks(DISCLOSED)).toBe(DISCLOSED_KINDS);
+    expect(http.calls).toHaveLength(1);
+  });
+
+  it("draws nothing from a lookup that lands after it turned off", async () => {
+    const http = fake.heldHttp([make.item.route(SEARCH_ITEMS)]);
+    const { settings } = await startOnSearch({ http });
+    await expect.poll(() => http.calls.length).toBe(1);
+    await settings.patch({ enabled: false });
+    http.answerNext();
+    await frames();
+    expect(onPage()).toStrictEqual(NOTHING);
+    expect(app?.progress.snapshot().total).toBe(0);
+  });
+
+  it.each<[string, readonly boolean[], boolean]>([
+    ["off", [false, true, false], false],
+    ["on", [false, true, false, true], true],
+  ])("settles %s after quick flips", async (_name, flips, drawsAtLast) => {
+    const { http, settings } = await startOnSearch();
+    await drawn(http);
+    await Promise.all(flips.map((enabled) => settings.patch({ enabled })));
+    await frames();
+    expect(row(DISCLOSED)?.hasAttribute(HOST_APPID)).toBe(drawsAtLast);
+  });
+
+  it("looks nothing up on a page back from the bfcache that it missed turning off", async () => {
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const { http } = await startOnSearch({ store, clock: fake.timerClock() });
+    await expect.poll(() => http.calls.length).toBe(1);
+    globalThis.dispatchEvent(pageTransition("pagehide"));
+    document.querySelector("#search_resultsRows")?.append(make.page.searchRow(make.appId()));
+    await store.set(storing(OFF));
+    const reached = reads.hold(SETTINGS_KEY);
+    globalThis.dispatchEvent(pageTransition("pageshow"));
+    await reached;
+    await frames();
+    await vi.advanceTimersByTimeAsync(DEFAULT_SPACING_MS);
+    await frames();
+    reads.release();
+    await expect.poll(onPage).toStrictEqual(NOTHING);
+    expect(http.calls).toHaveLength(1);
+  });
+
+  it.each<[string, Settings, number]>([
+    ["drops it when a missed off ends the run", OFF, 0],
+    ["sends it once the settings keep the run on", DEFAULT_SETTINGS, 1],
+  ])("holds a lookup a timer due in the bfcache asks for, and %s", async (_name, stored, asked) => {
+    const reads = fake.readHold();
+    const store = fake.loggingStore(fake.store(), reads.before);
+    const { http } = await startOnSearch({
+      store,
+      route: make.item.route(SEARCH_ITEMS, { status: 429 }),
+      clock: fake.timerClock(),
+    });
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * MAX_RETRIES);
+    await expect.poll(() => app?.progress.snapshot().failed).toBe(SEARCH_IDS.length);
+    const refused = http.calls.length;
+    // Held until Steam's pause ends, which comes while the page sleeps
+    app?.recheck();
+    globalThis.dispatchEvent(pageTransition("pagehide"));
+    await store.set(storing(stored));
+    const reached = reads.hold(SETTINGS_KEY);
+    globalThis.dispatchEvent(pageTransition("pageshow"));
+    await reached;
+    await vi.advanceTimersByTimeAsync(DEFAULT_BACKOFF.baseMs + DEFAULT_BACKOFF.jitterMs);
+    expect(http.calls).toHaveLength(refused);
+    reads.release();
+    await vi.advanceTimersByTimeAsync(DEFAULT_SPACING_MS);
+    await frames();
+    expect(http.calls).toHaveLength(refused + asked);
+  });
+
+  it("follows a change it missed while in the bfcache", async () => {
+    const { http, store } = await startOnSearch();
+    await drawn(http);
+    await store.set(new Map([[SETTINGS_KEY, encodeSettings(OFF)]]));
+    globalThis.dispatchEvent(pageTransition("pageshow"));
+    await expect.poll(onPage).toStrictEqual(NOTHING);
+  });
 });
 
 describe("start on a package page", () => {
@@ -527,6 +702,17 @@ describe("start on the search page", () => {
       await expect.poll(() => marks(DISCLOSED)).toBe(ARC_KINDS);
       expect(labels(DISCLOSED)).toStrictEqual([chip("ai"), chip("eula")]);
       expect(display(DISCLOSED)).toBe("none");
+    });
+
+    it("sends no full game lookup still queued once the power switch turns off", async () => {
+      const http = fake.heldHttp([make.item.route(demos)]);
+      const { settings } = await startOnSearch({ http, items: demos, clock: fake.timerClock() });
+      await expect.poll(() => http.calls.length).toBe(1);
+      await settings.patch({ enabled: false });
+      http.answerNext();
+      await vi.advanceTimersByTimeAsync(DEFAULT_SPACING_MS);
+      await frames();
+      expect(http.calls).toHaveLength(1);
     });
 
     it("asks again for a full game whose lookup failed, and lends its tags then", async () => {

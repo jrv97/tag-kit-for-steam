@@ -2,8 +2,14 @@ import { describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { nextTask } from "../../../tests/helpers/tasks";
-import { STORE_TAB_MESSAGE } from "./store-tab";
-import { type IconPaths, serveStoreTabs, STORE_TAB_ICON } from "./store-tab-icon";
+import {
+  type IconPaths,
+  serveStoreTabs,
+  STORE_TAB_ICON,
+  STORE_TAB_MESSAGE,
+  STORE_TAB_OFF_ICON,
+  STORE_TAB_OFF_MESSAGE,
+} from "./store-tab-icon";
 
 interface IconCall {
   readonly tabId: number;
@@ -18,6 +24,10 @@ describe("serveStoreTabs", () => {
     ["sets the normal icon on the tab a store page names", STORE_TAB_MESSAGE, TAB, [{
       tabId: TAB,
       paths: STORE_TAB_ICON,
+    }]],
+    ["sets the dimmed icon while the power switch is off", STORE_TAB_OFF_MESSAGE, TAB, [{
+      tabId: TAB,
+      paths: STORE_TAB_OFF_ICON,
     }]],
     ["ignores the message from no tab", STORE_TAB_MESSAGE, undefined, []],
     ...make.raw.junk().map((junk, index): Row => [

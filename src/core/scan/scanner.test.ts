@@ -456,15 +456,15 @@ describe("marking", () => {
     expect(row.hasAttribute(HOST_HIDEABLE)).toBe(false);
   });
 
-  it("finds nothing new on a rescan", async () => {
+  it("takes its marks and badges off on stop, and a new start finds the hosts again", async () => {
     loadPage(make.page.surface("tag-hub"));
-    await startScanner();
+    await startScanner({ badges: true });
     expect(found()).toHaveLength(4);
     scanner.stop();
+    expect(document.querySelectorAll(`[${HOST_APPID}], .tks-badge`)).toHaveLength(0);
     scanner.start();
     await vi.advanceTimersByTimeAsync(FRAME_MS);
-    expect(renderer.batches).toHaveLength(1);
-    expect(reports.at(-1)).toMatchObject({ kind: "page", found: 0, changed: 0 });
+    expect(reports.at(-1)).toMatchObject({ kind: "page", found: 4 });
   });
 });
 
@@ -676,15 +676,16 @@ describe("observing", () => {
     expect(row.querySelectorAll(".tks-badge")).toHaveLength(1);
   });
 
-  it("disconnects on pagehide and rescans the page on a bfcache pageshow", async () => {
+  it("disconnects on pagehide and rescans the page once its owner starts it again", async () => {
     loadPage(make.page.surface("search"));
     await startScanner();
     globalThis.dispatchEvent(pageTransition("pagehide"));
     const row = make.page.searchRow(make.appId());
     the("#search_resultsRows").append(row);
+    globalThis.dispatchEvent(pageTransition("pageshow"));
     await settle();
     expect(reports).toHaveLength(1);
-    globalThis.dispatchEvent(pageTransition("pageshow"));
+    scanner.start();
     await vi.advanceTimersByTimeAsync(FRAME_MS);
     expect(reports.at(-1)).toMatchObject({ kind: "page", found: 1 });
     expect(found().at(-1)?.element).toBe(row);

@@ -10,6 +10,7 @@ import {
 import { parseOrder } from "../kinds/order";
 import { KINDS, perKind } from "../kinds/registry";
 import { sameList } from "../lists";
+import { powerOn } from "./power";
 
 /** The `locale` setting that follows the store page's language (see `resolveLocale`). */
 export const AUTO_LOCALE = "auto";
@@ -23,6 +24,8 @@ export const LocaleSchema = v.union([
 ]);
 
 export interface Settings {
+  /** The power switch: off, no store page runs and nothing is drawn. */
+  readonly enabled: boolean;
   /** `auto`, or a catalog locale code the user chose. */
   readonly locale: string;
   /** Write debug lines to the console. */
@@ -33,15 +36,16 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  enabled: true,
   locale: AUTO_LOCALE,
   debug: false,
   kinds: perKind((kind) => kind.defaults),
   order: KIND_IDS,
 };
 
-// Each field falls back to its own default, so one bad or missing field (an old version, a
-// hand-edited value) does not reset the others. The kinds stay unvalidated until each one is
-// parsed against its own defaults.
+// Each field falls back to its own default, so one bad or missing field does not reset the
+// others. Each kind is parsed later against its own defaults. The power switch has its own
+// reader, `powerOn`, which the store tab's first script shares.
 const SettingsSchema = v.object({
   locale: v.fallback(LocaleSchema, DEFAULT_SETTINGS.locale),
   debug: v.fallback(v.boolean(), DEFAULT_SETTINGS.debug),
@@ -56,6 +60,7 @@ const SettingsSchema = v.object({
 export function parseSettings(stored: unknown): Settings {
   const { locale, debug, kinds, order } = parseWithDefaults(SettingsSchema, stored);
   return {
+    enabled: powerOn(stored),
     locale,
     debug,
     kinds: perKind((kind) => parseKindSettings(kind, kinds[kind.id])),
@@ -69,13 +74,20 @@ export function encodeSettings(settings: Settings): JsonValue {
   for (const kind of KINDS) {
     kinds[kind.id] = encodeKindSettings(settings.kinds[kind.id]);
   }
-  // The registry order is not stored, so a new kind lands last for one who never moved a tag
-  const { locale, debug, order } = settings;
-  return { locale, debug, kinds, ...(sameList(order, KIND_IDS) ? {} : { order }) };
+  // Neither the registry order nor a switch that is on is stored, which keeps defaults out
+  const { enabled, locale, debug, order } = settings;
+  return {
+    ...(enabled ? {} : { enabled }),
+    locale,
+    debug,
+    kinds,
+    ...(sameList(order, KIND_IDS) ? {} : { order }),
+  };
 }
 
 /** A change to the settings: only the fields it names, so it leaves every other one alone. */
 export interface SettingsPatch {
+  readonly enabled?: boolean;
   readonly locale?: string;
   readonly debug?: boolean;
   readonly kinds?: Readonly<Partial<Record<KindId, Readonly<Partial<KindSettings>>>>>;
@@ -86,6 +98,7 @@ export interface SettingsPatch {
 /** The settings with the fields of `patch` replaced. */
 export function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
   return {
+    enabled: patch.enabled ?? settings.enabled,
     locale: patch.locale ?? settings.locale,
     debug: patch.debug ?? settings.debug,
     kinds: perKind((kind) => mergeKindSettings(settings.kinds[kind.id], patch.kinds?.[kind.id])),
@@ -94,8 +107,9 @@ export function applyPatch(settings: Settings, patch: SettingsPatch): Settings {
 }
 
 /**
- * A patch that names every field, so applying it sets the settings to exactly `settings`. An unset
- * color or chip text is named as `undefined`, which clears a stored one.
+ * A patch that names every field but the power switch, so applying it sets the settings to
+ * `settings` and a restored backup leaves the switch as it is. An unset color or chip text is
+ * named as `undefined`, which clears a stored one.
  */
 export function wholePatch(settings: Settings): SettingsPatch {
   return {
@@ -122,7 +136,7 @@ export function tagsPatch(settings: Settings): SettingsPatch {
   return { kinds: wholeKinds(settings), order: settings.order };
 }
 
-/** Puts every tag and the tag order back to the defaults; language and debug stay. */
+/** Puts every tag and the tag order back to the defaults; the switch, language and debug stay. */
 export function defaultsPatch(): SettingsPatch {
   return tagsPatch(DEFAULT_SETTINGS);
 }

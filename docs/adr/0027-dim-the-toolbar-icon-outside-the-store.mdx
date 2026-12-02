@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, amended by ADR-0036
 date: 2026-11-13
 decision-makers: Jorge Rodriguez de la Vega
 ---
@@ -102,4 +102,5 @@ Unit tests cover the background's handler and the content side's prerender and b
 
 - Research: [toolbar-icon-state](../research/toolbar-icon-state.md), with [rq1 (per-tab action state)](../research/toolbar-icon-state/rq1-per-tab-action-state.md) and [rq2 (background and alternatives)](../research/toolbar-icon-state/rq2-background-and-alternatives.md).
 - Credit: uBlock Origin's gray icon on sites where it does nothing gave the idea. No code is taken from it.
+- Amended by [ADR 0036 (one power switch for store pages)](0036-one-power-switch-for-store-pages.mdx): the store tab's script reads the power switch and sends `"tks-store-tab"` or `"tks-store-tab-off"`, and the background script sets the normal or the dimmed set to match.
 - Related: [ADR 0003 (content-script-only runtime)](0003-content-script-only-runtime.mdx), which this decision amends for the toolbar icon only, and [ADR 0019 (settings return to the store tab)](0019-settings-return-to-the-store-tab.mdx).

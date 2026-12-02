@@ -1,4 +1,3 @@
-import { detach, pageTransitions } from "../dom";
 import type { AppId } from "../types";
 import { appIdFromHref } from "./appid";
 import {
@@ -11,7 +10,7 @@ import {
 } from "./candidates";
 import { createHostFinder } from "./hosts";
 import { layerParent, sameLayer } from "./layers";
-import { HOST_APPID, HOST_HIDEABLE, HOST_MARKS, isInTksNode, isTksNode, TKS_NODE } from "./marks";
+import { HOST_APPID, HOST_HIDEABLE, isInTksNode, isTksNode, unmarkHost } from "./marks";
 import { placeHost, type Placement } from "./placements";
 import type { CapsuleHost, CapsuleRenderer } from "./renderer";
 
@@ -39,9 +38,15 @@ export interface ScannerOptions {
 }
 
 export interface Scanner {
-  /** Scans the page in the next animation frame, then scans added subtrees as they come. */
+  /**
+   * Scans the page in the next animation frame, then scans added subtrees as they come. It pauses
+   * on `pagehide`, and its owner calls it again after a bfcache `pageshow`.
+   */
   start(): void;
-  /** Disconnects the observer and drops pending work. `start` may be called again. */
+  /**
+   * Disconnects the observer, drops pending work and takes every host's marks and badges off the
+   * page. `start` may be called again.
+   */
   stop(): void;
 }
 
@@ -62,12 +67,9 @@ interface ScanPlan {
 }
 
 /**
- * Finds capsule hosts (rq6, S5) and hands them to the renderer. One `MutationObserver` on `body`
- * collects added subtrees, debounced by `DEBOUNCE_MS` up to `MAX_WAIT_MS`, or for the next frame
- * when a hover card opens, which then shows its chips as it paints; each scan reads the DOM
- * first and writes after, in one animation frame. Hosts are remembered in a `WeakMap`, so a
- * rescan finds nothing new. The observer disconnects on `pagehide` and resumes on a bfcache
- * `pageshow`.
+ * Finds capsule hosts (rq6, S5) for the renderer. One `MutationObserver` on `body` collects added
+ * subtrees, debounced (`DEBOUNCE_MS`, `MAX_WAIT_MS`) or for the next frame when a hover card opens;
+ * a scan reads, then writes, in one frame. A `WeakMap` of hosts makes a rescan find nothing new.
  */
 export function createScanner(options: ScannerOptions): Scanner {
   const { document, renderer, onReport } = options;
@@ -270,12 +272,7 @@ export function createScanner(options: ScannerOptions): Scanner {
   function write(plan: ScanPlan): void {
     for (const element of plan.stale) {
       hosts.delete(element);
-      for (const mark of HOST_MARKS) {
-        element.removeAttribute(mark);
-      }
-      for (const copy of element.querySelectorAll(TKS_NODE)) {
-        detach(copy);
-      }
+      unmarkHost(element);
     }
     for (const host of plan.found) {
       host.element.setAttribute(HOST_APPID, String(host.appId));
@@ -317,17 +314,19 @@ export function createScanner(options: ScannerOptions): Scanner {
     pageScanDue = false;
   }
 
-  const transitions = pageTransitions(view, disconnect, connect);
-
   return {
     start() {
       disconnect();
       connect();
-      transitions.listen();
+      view?.addEventListener("pagehide", disconnect);
     },
     stop() {
       disconnect();
-      transitions.unlisten();
+      view?.removeEventListener("pagehide", disconnect);
+      for (const element of document.querySelectorAll(`[${HOST_APPID}]`)) {
+        hosts.delete(element);
+        unmarkHost(element);
+      }
     },
   };
 }

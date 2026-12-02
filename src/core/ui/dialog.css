@@ -32,6 +32,11 @@ dialog::backdrop {
   border-block-end: 1px solid var(--tks-color-divider);
 }
 
+/* The compact power switch sits at the end of the head, before Close */
+.tks-dialog-power {
+  margin-inline-start: auto;
+}
+
 .tks-dialog-title {
   margin: 0;
   color: var(--tks-color-text-strong);

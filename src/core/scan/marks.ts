@@ -1,3 +1,5 @@
+import { detach } from "../dom";
+
 // What core writes on store nodes and how it recognizes its own nodes (docs/design/components.mdx,
 // "DOM ownership and state"). The scanner, the renderers and the stylesheet share these names.
 
@@ -20,8 +22,24 @@ export const HOST_KINDS = "data-tks-kinds";
 export const HOST_FAILED = "data-tks-failed";
 /** On hosts whose placement must not be hidden (`"false"`); the list filter dims them instead. */
 export const HOST_HIDEABLE = "data-tks-hideable";
-/** Every mark a host carries; the scanner removes them all from a stale host. */
-export const HOST_MARKS = [HOST_APPID, HOST_KINDS, HOST_FAILED, HOST_HIDEABLE] as const;
+/** Every mark a host carries; `unmarkHost` removes them all. */
+const HOST_MARKS = [HOST_APPID, HOST_KINDS, HOST_FAILED, HOST_HIDEABLE] as const;
+/** Set on a capsule image box that computes to `position: static`; CSS makes it relative. */
+export const ANCHOR_MARK = "data-tks-anchor";
+
+/** Takes what core drew off a host: its marks, its image box's mark and our nodes inside it. */
+export function unmarkHost(host: Element): void {
+  for (const mark of HOST_MARKS) {
+    host.removeAttribute(mark);
+  }
+  host.removeAttribute(ANCHOR_MARK);
+  for (const anchor of host.querySelectorAll(`[${ANCHOR_MARK}]`)) {
+    anchor.removeAttribute(ANCHOR_MARK);
+  }
+  for (const node of host.querySelectorAll(TKS_NODE)) {
+    detach(node);
+  }
+}
 
 /** Whether the element is one of ours: a badge, a banner host or anything else core injected. */
 export function isTksNode(element: Element): boolean {

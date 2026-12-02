@@ -27,8 +27,9 @@ export interface StoredSettings extends SettingsSource {
 }
 
 /**
- * `SettingsSource` over a `KeyValueStore`. Subscribers hear this context's writes and the other
- * tabs' changes from `remote`, without telling the same value twice. A read copies v1 settings.
+ * `SettingsSource` over a `KeyValueStore`. Subscribers hear this context's writes, the other
+ * tabs' changes from `remote` and a new value a read finds, without telling the same value twice.
+ * A read copies v1 settings.
  */
 export function createSettingsSource(
   store: KeyValueStore,
@@ -36,10 +37,13 @@ export function createSettingsSource(
 ): StoredSettings {
   const listeners = new Set<(value: unknown) => void>();
   let lastTold: string | undefined;
+  // Counts the values heard, so a read that ran while one came in does not tell over it
+  let heard = 0;
   let unsubscribeRemote: Unsubscribe | undefined;
   const serial = createSerial();
 
   function tell(value: unknown): void {
+    heard += 1;
     const signature = JSON.stringify(value);
     if (signature === lastTold) {
       return;
@@ -64,7 +68,13 @@ export function createSettingsSource(
 
   return {
     async read() {
-      return readSettingsValue(store);
+      const before = heard;
+      const value = await readSettingsValue(store);
+      // A change this context missed, as in the bfcache, reaches the subscribers too
+      if (heard === before) {
+        tell(value);
+      }
+      return value;
     },
 
     patch(patch) {

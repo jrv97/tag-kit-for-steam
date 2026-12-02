@@ -33,8 +33,21 @@ import { KINDS } from "./kinds/registry";
 import { coversSections, requestSections, type Section } from "./kinds/sections";
 import { sameList } from "./lists";
 import { type ConsoleSink, createLogger, type Logger } from "./log";
-import type { Clock, Http, KeyValueStore, SettingsSource, Unsubscribe } from "./ports";
-import { createLoadProgress, type PageProgress, type Recheck } from "./progress";
+import type {
+  Clock,
+  Http,
+  HttpWithheld,
+  KeyValueStore,
+  MessageCatalog,
+  SettingsSource,
+  Unsubscribe,
+} from "./ports";
+import {
+  createLoadProgress,
+  type PageLoadProgress,
+  type PageProgress,
+  type Recheck,
+} from "./progress";
 import { appIdFromHref } from "./scan/appid";
 import { createScanner } from "./scan/scanner";
 import { createSerial } from "./serial";
@@ -44,7 +57,7 @@ import { createBadgeRenderer } from "./ui/badge";
 import { createCapsuleUi } from "./ui/capsules";
 import { createHiddenNotice } from "./ui/hidden-notice";
 import { createHoverCard } from "./ui/hover-card";
-import { applyKindSettings } from "./ui/kind-attributes";
+import { applyKindSettings, clearKindSettings } from "./ui/kind-attributes";
 import { createHostKindsRenderer } from "./ui/list-filter";
 import { createPackageSummary } from "./ui/package-summary";
 
@@ -73,9 +86,9 @@ export interface AppDeps {
 }
 
 /**
- * A running app on one store page. Its progress tells the toolbar popup and the userscript dialog
- * how far the page's tags have loaded, and `recheck` asks the capsules and the app page again
- * about the games whose lookup failed, once the GetItems pause ends.
+ * The app on one store page. `progress` tells the popup and the userscript dialog how far its tags
+ * loaded; `recheck` asks again about failed lookups once the GetItems pause ends. While the power
+ * switch is off the page runs nothing, and these calls do nothing.
  */
 export interface App extends PageProgress {
   /**
@@ -84,7 +97,35 @@ export interface App extends PageProgress {
    * `pageshow`.
    */
   reloadIgnored(): void;
-  /** Stops scanning and listening; what is drawn stays. */
+  /** Stops for good: scanning, listening and lookups end, and what was drawn comes off the page. */
+  stop(): void;
+}
+
+/** What a run takes from the app around it, which lives as long as the page. */
+interface RunContext {
+  readonly deps: AppDeps;
+  readonly i18n: MessageCatalog;
+  readonly logger: Logger;
+  readonly progress: PageLoadProgress;
+  readonly settings: () => Settings;
+  /** Cache upkeep and the page stylesheet, once per page, before the first run. */
+  readonly prepare: () => Promise<void>;
+}
+
+/** One stretch of the power switch turned on: the page's scanning, lookups and drawing. */
+interface Run {
+  /** Draws again what a settings change decides, from the settings it last drew and `after`. */
+  apply(after: Settings): void;
+  reloadIgnored(): void;
+  recheck(): void;
+  /**
+   * Sends the requests held since `pagehide`, then scans the page and reads the ignore lists again
+   * after a bfcache `pageshow`.
+   */
+  resume(): void;
+  /** When GetItems requests go out again, while Steam's limit holds them. */
+  pausedUntil(): number | undefined;
+  /** Ends the run and takes off the page everything it drew. */
   stop(): void;
 }
 
@@ -128,6 +169,9 @@ function changed(
   );
 }
 
+/** The result of a request a run still had queued when it ended. */
+const STOPPED: HttpWithheld = { kind: "withheld", by: "stopped" };
+
 const SHOWS_BADGE = (settings: KindSettings): boolean => settings.badge;
 const SHOWS_BANNER = (settings: KindSettings): boolean => settings.banner;
 
@@ -151,35 +195,164 @@ function addedSections(before: Settings, after: Settings): readonly Section[] {
 }
 
 /**
- * Starts Tag Kit for Steam on one store page: settings, locale and logger, cache upkeep, the
- * detector stack, the allow-list, the page stylesheet, the scanner with its renderers (the package
- * summary among them), the hidden results notice and the app page's banner. Settings changes from
- * any tab re-render at once: badges, the list filter and the tag colors are one root attribute or
- * custom property each, the banner is drawn again from the known verdicts. A kind that turns on
- * and reads a section the answers on screen lack asks for them again, once.
+ * Starts Tag Kit for Steam on one store page: settings, locale and logger, then a run while the
+ * power switch is on. Off ends the run and takes what it drew off the page; on starts a fresh run.
+ * Switch changes run one at a time and each reads the latest settings, so quick flips converge.
  */
 export async function start(deps: AppDeps): Promise<App> {
-  const { document: doc, store, clock } = deps;
-  const { catalogs } = deps;
-  const root = doc.documentElement;
-
+  const { document: doc } = deps;
+  // Subscribed before the first read, so a change that lands during it is not lost
+  const early: unknown[] = [];
+  let hear = (value: unknown): void => {
+    early.push(value);
+  };
+  const unsubscribe: Unsubscribe = deps.settings.subscribe((value) => {
+    hear(value);
+  });
   const read = await readSettingsOrDefault(deps.settings);
-  let { settings } = read;
+  let settings = early.length === 0 ? read.settings : parseSettings(early.at(-1));
   const { browserLang } = deps;
+  const pageLang = doc.documentElement.lang;
   const localeContext: LocaleContext = browserLang === undefined
-    ? { setting: settings.locale, pageLang: root.lang }
-    : { setting: settings.locale, pageLang: root.lang, browserLang };
-  const locale = resolveLocale(localeContext, new Set(Object.keys(catalogs)));
-  const i18n = createI18n(catalogs, locale);
+    ? { setting: settings.locale, pageLang }
+    : { setting: settings.locale, pageLang, browserLang };
+  const locale = resolveLocale(localeContext, new Set(Object.keys(deps.catalogs)));
+  const i18n = createI18n(deps.catalogs, locale);
   const logger = createLogger(i18n, deps.console, settings.debug);
   if (read.failure !== undefined) {
     logger.error(read.failure.problem);
   }
-  await maintainCache(store, clock).catch((problem: unknown) => {
-    logger.error(problem);
-  });
+
+  let run: Run | undefined;
+  let stopped = false;
+  let prepared: Promise<void> | undefined;
+  const progress = createLoadProgress(() => run?.pausedUntil());
+  const context: RunContext = {
+    deps,
+    i18n,
+    logger,
+    progress,
+    settings: () => settings,
+    prepare: () => {
+      if (prepared === undefined) {
+        deps.addPageStyles(doc);
+        prepared = maintainCache(deps.store, deps.clock).then(
+          () => undefined,
+          (problem: unknown) => {
+            logger.error(problem);
+          },
+        );
+      }
+      return prepared;
+    },
+  };
+
+  /** Ends the run and empties the progress record, forgetting the run before a part can throw. */
+  function end(): void {
+    const ending = run;
+    if (ending !== undefined) {
+      run = undefined;
+      progress.clear();
+      ending.stop();
+    }
+  }
+
+  const turns = createSerial();
+  /** Starts or ends the run to match the switch, after the turns queued before it. */
+  function follow(): Promise<void> {
+    return turns(async () => {
+      const on = settings.enabled && !stopped;
+      if (on) {
+        // A run that outlived an off and an on still draws from the settings before them
+        run ??= await startRun(context);
+        run.apply(settings);
+      } else {
+        end();
+      }
+    }).catch((problem: unknown) => {
+      logger.error(problem);
+    });
+  }
+
+  function onSettings(value: unknown): void {
+    const before = settings;
+    settings = parseSettings(value);
+    if (settings.enabled === before.enabled) {
+      run?.apply(settings);
+    } else {
+      void follow();
+    }
+  }
+  hear = onSettings;
+
+  // A page back from the bfcache may have missed a change while it slept, which the read tells.
+  // Its run waits for the read, so a switch turned off elsewhere ends it before any lookup.
+  const view = doc.defaultView;
+  function onPageShow(event: PageTransitionEvent): void {
+    if (!event.persisted) {
+      return;
+    }
+    const slept = run;
+    void deps.settings.read().catch((problem: unknown) => {
+      logger.error(problem);
+    }).then(follow).then(() => {
+      if (run === slept) {
+        run?.resume();
+      }
+    });
+  }
+  view?.addEventListener("pageshow", onPageShow);
+
+  await follow();
+  return {
+    progress,
+    reloadIgnored() {
+      run?.reloadIgnored();
+    },
+    recheck() {
+      run?.recheck();
+    },
+    stop() {
+      stopped = true;
+      unsubscribe();
+      view?.removeEventListener("pageshow", onPageShow);
+      end();
+      // A run still starting ends once it has
+      void follow();
+    },
+  };
+}
+
+/**
+ * One run on the page: the detectors, the ignore lists, the scanner with its renderers, the notice
+ * and the app page. `apply` redraws a settings change at once, and asks again, once, for a section
+ * that a kind turned on reads and the answers on screen lack.
+ */
+async function startRun(context: RunContext): Promise<Run> {
+  const { deps, i18n, logger, progress, settings } = context;
+  const { document: doc, store, clock } = deps;
+  const root = doc.documentElement;
+
+  await context.prepare();
 
   const language = steamLanguage(root.lang) ?? DEFAULT_STEAM_LANGUAGE;
+  let stopped = false;
+  const send = (url: string) => (stopped ? Promise.resolve(STOPPED) : deps.http.get(url));
+  // From `pagehide` to `resume` or `stop`, so a timer due in the bfcache waits for the settings
+  let asleep: Promise<void> | undefined;
+  let wake = (): void => undefined;
+  function sleep(): void {
+    asleep ??= new Promise((resolve) => {
+      wake = () => {
+        asleep = undefined;
+        resolve();
+      };
+    });
+  }
+  // Under each throttle, so a request still queued when the run ends is never sent
+  const http: Http = {
+    get: (url) => (asleep === undefined ? send(url) : asleep.then(() => send(url))),
+  };
   const pageId = appIdFromHref(doc.URL, doc.URL);
   // An English app page holds its own verdicts, so nothing fetches the page that is open.
   const live = pageId === undefined ? undefined : parseLiveAppPage(doc, doc.URL, pageId);
@@ -187,23 +360,22 @@ export async function start(deps: AppDeps): Promise<App> {
     ? undefined
     : { id: pageId, verdicts: live };
   const detectors = createDetector(
-    deps,
+    { ...deps, http },
     logger,
     language,
     open,
-    () => requestSections(settings.kinds),
+    () => requestSections(settings().kinds),
   );
-  const progress = createLoadProgress(() => detectors.apiBreaker.pausedUntil());
   const lists = createIgnoreLists(store, clock);
   const ignored = await loadIgnored(lists, logger);
 
-  deps.addPageStyles(doc);
-  applyKindSettings(root, settings.kinds);
+  let drawnFrom = settings();
+  applyKindSettings(root, drawnFrom.kinds);
 
   const card = createHoverCard(doc, i18n);
-  const order = () => kindsInOrder(settings.order);
+  const order = () => kindsInOrder(settings().order);
   // A new object only when a chip text changed, which tells the chips to draw again
-  let words: ChipWords = settings.kinds;
+  let words: ChipWords = drawnFrom.kinds;
   // One read-then-write pass per frame, so the chips' fit check reads before the draws write
   const frame = framePhases(animationFrame(doc), (problem) => {
     logger.error(problem);
@@ -218,16 +390,13 @@ export async function start(deps: AppDeps): Promise<App> {
     ],
     frame,
     isAllowed: (id, forKind, related) => isIgnored(ignored, id, forKind, related),
-    isBadged: (forKind) => effectiveSettings(settings.kinds[forKind]).badge,
-    tagged: (verdicts) => taggedView(verdicts, settings.kinds),
+    isBadged: (forKind) => effectiveSettings(settings().kinds[forKind]).badge,
+    tagged: (verdicts) => taggedView(verdicts, settings().kinds),
     progress,
     logger,
   });
   const scanner = createScanner({ document: doc, renderer: capsules });
   const notice = createHiddenNotice({ document: doc, i18n });
-
-  scanner.start();
-  notice.start();
 
   /** Rechecks waiting out the GetItems pause, and the cancel of the one timer for all of them. */
   const held: Recheck[] = [];
@@ -246,29 +415,6 @@ export async function start(deps: AppDeps): Promise<App> {
   }
 
   let appPage: AppPage | undefined;
-  const unsubscribe: Unsubscribe = deps.settings.subscribe((value) => {
-    const before = settings;
-    settings = parseSettings(value);
-    applyKindSettings(root, settings.kinds);
-    if (chipTexts(before) !== chipTexts(settings)) {
-      words = settings.kinds;
-    }
-    // Chosen values, the order and the chip text decide what chips show: each draws again
-    const badges = changed(before, settings, SHOWS_BADGE) || facetsChanged(before, settings)
-      || !sameList(before.order, settings.order) || words === settings.kinds;
-    if (badges) {
-      capsules.refresh();
-    }
-    if (badges || changed(before, settings, SHOWS_BANNER)) {
-      appPage?.render();
-    }
-    const added = addedSections(before, settings);
-    if (added.length > 0) {
-      capsules.redetect((verdicts) => !coversSections(verdicts.sections, added));
-      appPage?.redetect();
-    }
-  });
-
   if (pageId !== undefined) {
     appPage = startAppPage(doc, pageId, i18n, {
       language,
@@ -276,7 +422,7 @@ export async function start(deps: AppDeps): Promise<App> {
       live,
       ignored,
       lists,
-      settings: () => settings,
+      settings,
       words: () => words,
       onAllowChange: (id) => {
         capsules.refresh(id === undefined ? undefined : new Set([id]));
@@ -289,7 +435,6 @@ export async function start(deps: AppDeps): Promise<App> {
     });
   }
 
-  let stopped = false;
   // One reload at a time: a read can take more than one store call, so overlaps could land late
   const reloads = createSerial();
   // A reload that waits to start reads the newest lists anyway, so a second one adds nothing
@@ -309,23 +454,51 @@ export async function start(deps: AppDeps): Promise<App> {
       logger.error(problem);
     });
   }
-  // A page back from the bfcache may have missed a list change while it slept
-  const view = doc.defaultView;
-  function onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) {
-      reloadIgnored();
-    }
-  }
-  view?.addEventListener("pageshow", onPageShow);
-
+  // Last, so a part that throws above leaves no scanner running that nothing can stop
+  scanner.start();
+  notice.start();
+  doc.defaultView?.addEventListener("pagehide", sleep);
   return {
-    progress,
     reloadIgnored,
+    resume() {
+      wake();
+      scanner.start();
+      reloadIgnored();
+    },
+    pausedUntil: () => detectors.apiBreaker.pausedUntil(),
+    apply(after) {
+      const before = drawnFrom;
+      if (after === before) {
+        return;
+      }
+      drawnFrom = after;
+      applyKindSettings(root, after.kinds);
+      if (chipTexts(before) !== chipTexts(after)) {
+        words = after.kinds;
+      }
+      // Chosen values, the order and the chip text decide what chips show: each draws again
+      const badges = changed(before, after, SHOWS_BADGE) || facetsChanged(before, after)
+        || !sameList(before.order, after.order) || words === after.kinds;
+      if (badges) {
+        capsules.refresh();
+      }
+      if (badges || changed(before, after, SHOWS_BANNER)) {
+        appPage?.render();
+      }
+      const added = addedSections(before, after);
+      if (added.length > 0) {
+        capsules.redetect((verdicts) => !coversSections(verdicts.sections, added));
+        appPage?.redetect();
+      }
+    },
     recheck() {
       const due = [capsules.recheck(), appPage?.recheck()].filter((each) => each !== undefined);
       progress.recheck(due.flatMap((each) => each.games));
       if (due.length > 0) {
         void forgetQuietly(detectors.cache, due.flatMap((each) => each.forget), logger).then(() => {
+          if (stopped) {
+            return;
+          }
           held.push(...due);
           if (cancelHeld === undefined) {
             lookUpUnpaused();
@@ -335,7 +508,8 @@ export async function start(deps: AppDeps): Promise<App> {
     },
     stop() {
       stopped = true;
-      view?.removeEventListener("pageshow", onPageShow);
+      doc.defaultView?.removeEventListener("pagehide", sleep);
+      wake();
       cancelHeld?.();
       held.length = 0;
       scanner.stop();
@@ -343,7 +517,7 @@ export async function start(deps: AppDeps): Promise<App> {
       notice.stop();
       card.stop();
       appPage?.stop();
-      unsubscribe();
+      clearKindSettings(root);
     },
   };
 }

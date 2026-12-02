@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
+import { found } from "../../../tests/helpers/found";
 import { englishI18n } from "../../../tests/helpers/i18n";
 import {
   BANNERLESS_KINDS,
@@ -85,7 +86,7 @@ function unreadableSettings() {
 /** A form on stores of its own, with the games the tests ignore already listed. */
 async function setup(overrides: Partial<SettingsFormDeps> = {}) {
   const clock = fake.clock(make.time());
-  const store = fake.store();
+  const store = fake.countingStore(fake.store());
   const settings = createSettingsSource(store);
   const lists = createIgnoreLists(fake.store(), clock);
   const allowList = lists.games;
@@ -178,7 +179,7 @@ describe("the settings of each tag", () => {
     }
   });
 
-  it("holds the master switch, badge, banner, chip text, color and filter", async () => {
+  it("holds the kind switch, badge, banner, chip text, color and filter", async () => {
     const { card } = await setup();
     for (const kind of KINDS) {
       const section = card(kind.id);
@@ -341,7 +342,7 @@ describe("the settings of each tag", () => {
   });
 
   it.each(KINDS.map((kind) => kind.id))(
-    "keeps every control of %s in place, disabled, while its master switch is off",
+    "keeps every control of %s in place, disabled, while its kind switch is off",
     async (id) => {
       const { settings, card, input, tab } = await setup();
       await writeSettings(settings, make.settings.kind(id, { enabled: true }));
@@ -363,7 +364,7 @@ describe("the settings of each tag", () => {
   );
 
   it.each([["pvp", true], ["eula", false]] as const)(
-    "turns %s from its master switch to %s, with its controls, and keeps every other setting",
+    "turns %s from its kind switch to %s, with its controls, and keeps every other setting",
     async (id, enabled) => {
       const { settings, card, input } = await setup();
       await writeSettings(settings, make.settings.kind(id, { filter: "dim" }));
@@ -445,8 +446,8 @@ describe("changing a setting", () => {
   });
 
   it("reverts the control and shows an error under it when a change cannot be saved", async () => {
-    const { settings, input } = await setup();
-    vi.spyOn(settings, "patch").mockRejectedValue(new Error());
+    const { store, input } = await setup();
+    store.breakWrites();
     const badge = input("anticheat", "badge");
     badge.checked = false;
     change(badge);
@@ -730,8 +731,8 @@ describe("the color field", () => {
   });
 
   it("restores the stored color when the save fails", async () => {
-    const { root, settings, card, input } = await setup();
-    vi.spyOn(settings, "patch").mockRejectedValue(new Error());
+    const { root, store, card, input } = await setup();
+    store.breakWrites();
     typeColor(input("ai", "color"), make.color());
     const failure = card("ai").querySelector<HTMLElement>(
       `.tks-color > .${FIELD_ERROR}:not([id])`,
@@ -884,7 +885,8 @@ describe("the page around the tabs", () => {
     expect(gear?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(gear?.textContent).toBe("");
     expect(root.querySelector(".tks-options-footer a")).toBeNull();
-    expect(header?.querySelector("button")).toBeNull();
+    expect(header?.querySelector("button:not(.tks-power-button)")).toBeNull();
+    expect(header?.querySelector(".tks-power + a.tks-gear")).not.toBeNull();
   });
 
   const noticeVersion = make.text.version();
@@ -1298,7 +1300,7 @@ describe("the tabs", () => {
     expect(document.activeElement).toBe(tab("pvp"));
   });
 
-  it("follows the master switch on the tab, here and from another tab", async () => {
+  it("follows the kind switch on the tab, here and from another tab", async () => {
     const { tab, input, settings } = await setup();
     const state = (id: KindId) => tab(id).querySelector(".tks-tab-state");
     const master = input("ai", "enabled");
@@ -1623,6 +1625,105 @@ describe("a failed read of the settings", () => {
     expect(banner?.disabled).toBe(false);
     expect(root.querySelector<HTMLElement>(`:scope > .${FIELD_ERROR}`)?.hidden).toBe(true);
     expect(banner?.checked).toBe(false);
+  });
+});
+
+/** The page's header, where the page draws its power switch. */
+const PAGE = () => ({ header: { version: make.text.version() } });
+
+/** A surface's deps and the fieldset its power switch disables. */
+const POWER_SURFACES: readonly (readonly [string, () => Partial<SettingsFormDeps>, string])[] = [
+  ["the popup", () => ({ ...POPUP, ...PAGE() }), ".tks-kind-rows"],
+  ["the page", PAGE, ".tks-panels"],
+  [
+    "the dialog",
+    () => {
+      const powerSlot = document.createElement("div");
+      document.body.append(powerSlot);
+      return { context: "popup", powerSlot };
+    },
+    ".tks-panels",
+  ],
+];
+
+describe("the power switch", () => {
+  /** The switch, wherever the surface draws it. */
+  const power = (): HTMLButtonElement =>
+    found(document.querySelector<HTMLButtonElement>(".tks-power-button"), "power switch");
+
+  it.each([true, false])("shows the stored state %s on an icon button with a name", async (on) => {
+    const settings = createSettingsSource(fake.store());
+    await writeSettings(settings, make.settings({ enabled: on }));
+    await mountForm({ settings, ...PAGE() });
+    expect([power().getAttribute("role"), power().getAttribute("aria-checked")]).toStrictEqual([
+      "switch",
+      String(on),
+    ]);
+    expect([power().querySelector(".tks-vh")?.textContent, power().title]).toStrictEqual(
+      [i18n.t("options_power_name"), i18n.t("options_power_name")],
+    );
+    expect(power().querySelector("svg")).not.toBeNull();
+  });
+
+  it("turns off only the tags' panels, so General, Backups and Data stay usable", async () => {
+    const { panel } = await setup(PAGE());
+    power().click();
+    await vi.waitFor(() => {
+      expect(power().getAttribute("aria-checked")).toBe(String(false));
+    });
+    const off = (id: TabId) => panel(id).closest("fieldset")?.disabled === true;
+    expect([...FIXED_TABS.map(off), ...KIND_IDS.map(off)]).toStrictEqual([
+      ...FIXED_TABS.map(() => false),
+      ...KIND_IDS.map(() => true),
+    ]);
+  });
+
+  it.each(POWER_SURFACES)(
+    "%s turns the tags off and on again, and keeps its tabs usable",
+    async (_name, deps, scope) => {
+      const { root, settings } = await setup(deps());
+      const fieldset = found(root.querySelector<HTMLFieldSetElement>(scope), scope);
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+      for (const on of [false, true]) {
+        power().click();
+        await vi.waitFor(async () => {
+          expect(parseSettings(await settings.read()).enabled).toBe(on);
+        });
+        expect([fieldset.disabled, power().getAttribute("aria-checked")]).toStrictEqual([
+          !on,
+          String(on),
+        ]);
+        expect(tabs.filter((tab) => tab.disabled)).toStrictEqual([]);
+      }
+    },
+  );
+
+  it("flips once per click, so two quick clicks end where they started", async () => {
+    const { settings } = await setup(PAGE());
+    const heard = fake.listener();
+    settings.subscribe(heard);
+    power().click();
+    power().click();
+    await vi.waitFor(() => {
+      expect(heard).toHaveBeenCalledTimes(2);
+    });
+    expect(parseSettings(await settings.read()).enabled).toBe(true);
+  });
+
+  it("keeps its state and shows an error under it when the change cannot be saved", async () => {
+    const { store } = await setup(PAGE());
+    store.breakWrites();
+    power().click();
+    const error = power().parentElement?.querySelector<HTMLElement>(`.${FIELD_ERROR}`);
+    await vi.waitFor(() => {
+      expect(error?.hidden).toBe(false);
+    });
+    expect(power().getAttribute("aria-checked")).toBe(String(true));
+  });
+
+  it("stays off limits while the settings cannot be read", async () => {
+    await mountForm({ settings: unreadableSettings(), ...PAGE() });
+    expect(power().disabled).toBe(true);
   });
 });
 

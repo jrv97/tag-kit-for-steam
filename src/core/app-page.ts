@@ -76,7 +76,10 @@ export interface AppPage {
    * dropped its failed answers; undefined otherwise, and until that lookup lands.
    */
   recheck(): Recheck | undefined;
-  /** Stops a lookup that has not finished from drawing, and cancels a pending retry. */
+  /**
+   * Takes the banner and the tag section off the page, stops a lookup that has not finished from
+   * drawing and cancels a pending retry. Nothing looks the game up after it.
+   */
   stop(): void;
 }
 
@@ -157,8 +160,11 @@ export function startAppPage(
     },
   }, { card: deps.card });
 
+  // An ignore or a restore can land after stop(), which took the banner off for good
   function render(): void {
-    ui.render(view());
+    if (!stopped) {
+      ui.render(view());
+    }
   }
 
   function disagree(kind: KindId, page: KindVerdict, data: KindVerdict): void {
@@ -199,6 +205,9 @@ export function startAppPage(
   }
 
   function lookUp(): void {
+    if (stopped) {
+      return;
+    }
     settle().catch((problem: unknown) => {
       logger.error(problem);
     });
@@ -220,6 +229,7 @@ export function startAppPage(
     stop() {
       stopped = true;
       retry.cancel();
+      ui.clear();
     },
   };
 }

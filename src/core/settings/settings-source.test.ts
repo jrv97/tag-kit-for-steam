@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { writeSettings } from "../../../tests/helpers/settings";
+import { SETTINGS_KEY } from "../storage-keys";
 import { DEFAULT_SETTINGS, encodeSettings, parseSettings, type Settings } from "./settings";
-import { createSettingsSource, type RemoteSettingsChanges } from "./settings-source";
+import { createSettingsSource } from "./settings-source";
 
 const DIMMED: Settings = make.settings.kind("ai", { filter: "dim" });
 /** Settings as layout v1 stored them: AI badge off, its filter on hide, Spanish, debug on. */
@@ -14,26 +15,6 @@ const FROM_V1 = make.settings.kind(
   { badge: false, filter: "hide" },
   make.settings({ locale: "es", debug: true }),
 );
-
-/** A platform change event that the test can fire, and that counts its subscribers. */
-function remoteEvents() {
-  const listeners = new Set<(value: unknown) => void>();
-  const remote: RemoteSettingsChanges = (listener) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
-  return {
-    remote,
-    fire(value: unknown) {
-      for (const listener of listeners) {
-        listener(value);
-      }
-    },
-    subscribers: () => listeners.size,
-  };
-}
 
 describe("a subscriber that throws", () => {
   it("does not reject a patch that was saved, and the others still hear it", async () => {
@@ -50,7 +31,7 @@ describe("a subscriber that throws", () => {
   });
 
   it("does not stop a change from another tab reaching the others", () => {
-    const events = remoteEvents();
+    const events = fake.remoteSettings();
     const source = createSettingsSource(fake.store(), events.remote);
     const heard = fake.listener();
     source.subscribe(() => {
@@ -209,7 +190,7 @@ describe("createSettingsSource", () => {
   });
 
   it("forwards the other tabs' changes unvalidated", () => {
-    const events = remoteEvents();
+    const events = fake.remoteSettings();
     const source = createSettingsSource(fake.store(), events.remote);
     const listener = fake.listener();
     source.subscribe(listener);
@@ -221,7 +202,7 @@ describe("createSettingsSource", () => {
   });
 
   it("does not tell twice when the platform echoes this context's own write", async () => {
-    const events = remoteEvents();
+    const events = fake.remoteSettings();
     const source = createSettingsSource(fake.store(), events.remote);
     const listener = fake.listener();
     source.subscribe(listener);
@@ -230,8 +211,42 @@ describe("createSettingsSource", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it("tells a new value a read finds, so a later change back still reaches them", async () => {
+    const events = fake.remoteSettings();
+    const store = fake.store();
+    const source = createSettingsSource(store, events.remote);
+    const listener = fake.listener();
+    source.subscribe(listener);
+    const off = encodeSettings(make.settings({ enabled: false }));
+    events.fire(off);
+    // A change this context never heard, as while its page slept in the bfcache
+    await writeSettings(createSettingsSource(store), DIMMED);
+    await source.read();
+    events.fire(off);
+    expect(listener.mock.calls).toStrictEqual([[off], [encodeSettings(DIMMED)], [off]]);
+  });
+
+  it("does not tell what a read finds over a change heard while the read ran", async () => {
+    const events = fake.remoteSettings();
+    const reads = fake.readHold();
+    const stale = new Map([[SETTINGS_KEY, encodeSettings(DIMMED)]]);
+    const source = createSettingsSource(
+      fake.loggingStore(fake.store(stale), reads.before),
+      events.remote,
+    );
+    const listener = fake.listener();
+    source.subscribe(listener);
+    const reached = reads.hold(SETTINGS_KEY);
+    const reading = source.read();
+    await reached;
+    events.fire(encodeSettings(DEFAULT_SETTINGS));
+    reads.release();
+    await reading;
+    expect(listener.mock.calls).toStrictEqual([[encodeSettings(DEFAULT_SETTINGS)]]);
+  });
+
   it("listens to the platform only while someone is subscribed", () => {
-    const events = remoteEvents();
+    const events = fake.remoteSettings();
     const source = createSettingsSource(fake.store(), events.remote);
     expect(events.subscribers()).toBe(0);
     const stopA = source.subscribe(fake.listener());
