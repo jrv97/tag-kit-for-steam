@@ -95,11 +95,11 @@ Hovering or tabbing to a chip in search results opens a panel in the style of St
 
 "Ignore this game" in the banner stops the chips and the banner for that game and leaves Steam's own Ignore button alone.
 
-![The store home's personal calendar and a recommendation row, where game images carry compact chips such as EULA, EA, PvP and Account in their corner](docs/store/screenshots/08-calendar.png)
+![The store home's personal calendar and a recommendation row, where game images carry compact chips such as EULA, Early Access and Account in their corner](docs/store/screenshots/08-calendar.png)
 
 ![The store home's Top Played on Steam Deck, Your Wishlist and DLC for Your Games rows with compact chips on the game images](docs/store/screenshots/09-deck.png)
 
-![Steam's own hover card for a game in search results, ending with chips for EULA and PvP under the user tags](docs/store/screenshots/10-hover.png)
+![Steam's own hover card for a game in search results, ending with an Early Access chip under the user tags](docs/store/screenshots/10-hover.png)
 
 ![The discovery queue player opened from the store home, with chips beside the game in its right column](docs/store/screenshots/06-queue.png)
 
@@ -152,6 +152,7 @@ In Chrome, Edge and other Chromium browsers, the userscript runs only after you 
 - <img src="https://api.iconify.design/lucide/message-circle-question-mark.svg?color=%238f73f3" alt="" width="16" height="16"> [Read the FAQ](https://github.com/jrv97/tag-kit-for-steam#faq)
 - <img src="https://api.iconify.design/lucide/bug.svg?color=%238f73f3" alt="" width="16" height="16"> [Report a bug](https://github.com/jrv97/tag-kit-for-steam/issues/new?template=bug_report.yml)
 - <img src="https://api.iconify.design/lucide/lightbulb.svg?color=%238f73f3" alt="" width="16" height="16"> [Request a feature](https://github.com/jrv97/tag-kit-for-steam/issues/new?template=feature_request.yml)
+- <img src="https://api.iconify.design/lucide/code-xml.svg?color=%238f73f3" alt="" width="16" height="16"> [Read the source code](https://github.com/jrv97/tag-kit-for-steam)
 - <img src="https://api.iconify.design/lucide/languages.svg?color=%238f73f3" alt="" width="16" height="16"> [Request a language or fix a translation](https://github.com/jrv97/tag-kit-for-steam/issues/new?template=translation.yml)
 - <img src="https://api.iconify.design/lucide/star.svg?color=%238f73f3" alt="" width="16" height="16"> Rate it on [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/tag-kit-for-steam/reviews/) or the [Chrome Web Store](https://chromewebstore.google.com/detail/ai-reporter-for-steam/jpbjlfnkdmmdccfiocblhkjdejaihnkp/reviews)
 

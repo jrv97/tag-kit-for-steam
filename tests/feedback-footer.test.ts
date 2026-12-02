@@ -85,7 +85,7 @@ describe("feedback footer", () => {
   });
 
   it.each(FEEDBACK_LINKS)("is listed in the README with its icon: $id", ({ url, icon }) => {
-    const line = readme.split("\n").find((each) => each.includes(url));
+    const line = readme.split("\n").find((each) => each.includes(`](${url})`));
     expect(line).toContain(`/lucide/${icon}.svg`);
   });
 

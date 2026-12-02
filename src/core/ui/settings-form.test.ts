@@ -12,7 +12,7 @@ import {
 } from "../../../tests/helpers/settings";
 import { headingOf as heading, mountForm } from "../../../tests/helpers/settings-form";
 import { CREATOR_ROLES, type CreatorRole } from "../creator";
-import { releaseNotesUrl } from "../feedback-links";
+import { PRIVACY_POLICY_URL, releaseNotesUrl } from "../feedback-links";
 import { SHIPPED_CATALOGS } from "../i18n/shipped";
 import { type BareMessageKey, createI18n } from "../i18n/t";
 import { createIgnoreLists } from "../ignored";
@@ -1251,6 +1251,12 @@ describe("the tabs", () => {
       each.textContent
     );
     expect(titles).toContain(i18n.t(key));
+  });
+
+  it("links the privacy policy from the Data tab", async () => {
+    const { panel } = await setup();
+    const link = panel(DATA_TAB).querySelector(`a[href="${PRIVACY_POLICY_URL}"]`);
+    expect(link?.textContent).toBe(i18n.t("options_privacy_policy_link"));
   });
 
   it("shows the fixed tabs first, then each tag with its state", async () => {

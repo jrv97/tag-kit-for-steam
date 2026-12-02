@@ -1690,6 +1690,10 @@
   margin-block-start: var(--tks-space-1);
 }
 
+.tks-privacy-policy {
+  margin: var(--tks-space-2) 0 0;
+}
+
 .tks-options-footer {
   margin-block-start: var(--tks-space-4);
   color: var(--tks-color-text-subtle);
