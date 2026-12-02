@@ -31,8 +31,9 @@ import { createSettingsSource } from "../settings/settings-source";
 import { LEGACY_SETTINGS_KEY, UI_STATE_KEY } from "../storage-keys";
 import type { AppId } from "../types";
 import { FIELD_ERROR, QUIET_VARIANT, VARIANT_ATTRIBUTE } from "./element";
+import { DEFAULT_TAG_COLOR } from "./kind-controls";
 import { keyDescription, keyText } from "./kind-keys";
-import { DEFAULT_TAG_COLOR, type SettingsFormDeps } from "./settings-form";
+import type { SettingsFormDeps } from "./settings-form";
 import { TOKENS_CSS } from "./styles";
 import {
   BACKUPS_TAB,

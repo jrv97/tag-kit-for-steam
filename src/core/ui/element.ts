@@ -8,7 +8,7 @@ export const PRIMARY_VARIANT = "primary";
 export const FIELD_ERROR = "tks-field-error";
 
 /** A new element with its class and its text, each when given (always `textContent`). */
-type ElementFactory = <K extends keyof HTMLElementTagNameMap>(
+export type ElementFactory = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
   text?: string,
