@@ -1,5 +1,6 @@
 import { type Sample, SAMPLE_FILE_NAME } from "../backup/sample";
 import type { BareMessageKey } from "../i18n/t";
+import type { Logger } from "../log";
 import type { FileTransfer, MessageCatalog } from "../ports";
 import {
   applyPatch,
@@ -24,6 +25,8 @@ import {
 /** What the Sample settings card needs: the file this build ships, and where to write it. */
 export interface SampleCardDeps {
   readonly i18n: MessageCatalog;
+  /** Logs each failure the card shows, with its cause. */
+  readonly logger: Pick<Logger, "error">;
   readonly settings: StoredSettings;
   /** The sample this build carries, already read as a backup. */
   readonly sample: Sample;
@@ -89,7 +92,7 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): SampleCar
 
   /** The tags and the tag order from before the first apply, until Undo writes them back. */
   let previous: SettingsPatch | undefined;
-  const hold = createHold([download, opener, confirm, cancel, undo]);
+  const hold = createHold(deps, [download, opener, confirm, cancel, undo]);
 
   /** Forgets the tags from before the apply and takes Undo away. */
   function forget(): void {
@@ -103,15 +106,15 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): SampleCar
   }
 
   async function apply(): Promise<void> {
-    const done = await hold.run(async () => {
+    const failure = await hold.run("error_sample_apply", async () => {
       const before = tagsPatch(parseSettings(await deps.settings.read()));
       await deps.settings.patch(sampleTags);
       // A second apply keeps what the first replaced, so Undo still goes back to the person's own
       previous ??= before;
     });
-    if (!done) {
+    if (failure !== undefined) {
       // The check stays open, so the person can try again
-      report(undefined, i18n.t("error_sample_apply"));
+      report(undefined, failure);
       confirm.focus();
       return;
     }
@@ -122,9 +125,9 @@ export function createSampleCard(doc: Document, deps: SampleCardDeps): SampleCar
   }
 
   async function putBack(patch: SettingsPatch): Promise<void> {
-    const done = await hold.run(() => deps.settings.patch(patch));
-    if (!done) {
-      report(undefined, i18n.t("error_sample_undo"));
+    const failure = await hold.run("error_sample_undo", () => deps.settings.patch(patch));
+    if (failure !== undefined) {
+      report(undefined, failure);
       undo.focus();
       return;
     }

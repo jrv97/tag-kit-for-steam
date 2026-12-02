@@ -9,10 +9,10 @@ export interface CountingStore extends KeyValueStore {
   readonly sets: (readonly string[])[];
   /** The keys of every `remove` call, in order. */
   readonly removes: (readonly string[])[];
-  /** Makes the next calls to `get`, `set` and `remove` reject, until `heal()`. */
-  break(): void;
-  /** Makes the next calls to `set` and `remove` reject, until `heal()`; `get` keeps working. */
-  breakWrites(): void;
+  /** Makes the next calls to `get`, `set` and `remove` reject with `cause`, until `heal()`. */
+  break(cause?: Error): void;
+  /** Makes the next `set` and `remove` calls reject with `cause`, until `heal()`; `get` works. */
+  breakWrites(cause?: Error): void;
   heal(): void;
 }
 
@@ -22,37 +22,39 @@ export function countingStore(inner: KeyValueStore): CountingStore {
   const gets: (readonly string[])[] = [];
   const sets: (readonly string[])[] = [];
   const removes: (readonly string[])[] = [];
-  let broken = false;
-  let writesBroken = false;
+  // The error each kind of call rejects with while broken
+  let readFault: Error | undefined;
+  let writeFault: Error | undefined;
   return {
     calls,
     gets,
     sets,
     removes,
-    break() {
-      broken = true;
+    break(cause = new Error()) {
+      readFault = cause;
+      writeFault = cause;
     },
-    breakWrites() {
-      writesBroken = true;
+    breakWrites(cause = new Error()) {
+      writeFault = cause;
     },
     heal() {
-      broken = false;
-      writesBroken = false;
+      readFault = undefined;
+      writeFault = undefined;
     },
     get(keys) {
       calls.get += 1;
       gets.push(keys);
-      return broken ? Promise.reject(new Error()) : inner.get(keys);
+      return readFault === undefined ? inner.get(keys) : Promise.reject(readFault);
     },
     set(entries) {
       calls.set += 1;
       sets.push([...entries.keys()]);
-      return broken || writesBroken ? Promise.reject(new Error()) : inner.set(entries);
+      return writeFault === undefined ? inner.set(entries) : Promise.reject(writeFault);
     },
     remove(keys) {
       calls.remove += 1;
       removes.push(keys);
-      return broken || writesBroken ? Promise.reject(new Error()) : inner.remove(keys);
+      return writeFault === undefined ? inner.remove(keys) : Promise.reject(writeFault);
     },
     keys() {
       calls.keys += 1;

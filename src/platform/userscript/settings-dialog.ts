@@ -2,6 +2,7 @@ import { detach } from "../../core/dom";
 import type { Catalogs } from "../../core/i18n/catalog";
 import type { I18n } from "../../core/i18n/t";
 import type { IgnoreLists } from "../../core/ignored";
+import type { Logger } from "../../core/log";
 import type { Clock, KeyValueStore } from "../../core/ports";
 import type { ProgressSource } from "../../core/progress";
 import type { StoredSettings } from "../../core/settings/settings-source";
@@ -14,6 +15,8 @@ import { createFileTransfer } from "../shared/file-transfer";
 export interface SettingsDialogDeps {
   readonly document: Document;
   readonly i18n: I18n;
+  /** Logs each failure the settings catch, with its cause. */
+  readonly logger: Pick<Logger, "error">;
   readonly catalogs: Catalogs;
   readonly settings: StoredSettings;
   readonly lists: IgnoreLists;
@@ -75,6 +78,7 @@ export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void
 
   const form = await mountSettingsForm(formRoot, {
     i18n,
+    logger: deps.logger,
     settings: deps.settings,
     lists: deps.lists,
     uiState: deps.uiState,

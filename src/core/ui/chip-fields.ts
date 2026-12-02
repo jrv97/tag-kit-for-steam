@@ -7,13 +7,14 @@ import {
   type ChipTextField,
   toChipText,
 } from "../kinds/chip-text";
-import { KIND_IDS, type KindId } from "../kinds/id";
+import type { KindId } from "../kinds/id";
 import type { FacetDefinition, FacetId, TagKind } from "../kinds/kind";
 import { type KindSettings, taggedFacets } from "../kinds/kind-settings";
 import type { MessageCatalog } from "../ports";
 import type { SettingsPatch } from "../settings/settings";
 import { createChipElement } from "./badge";
 import { createElement, quietButton } from "./element";
+import { forKind, KindIdSchema } from "./kind-controls";
 import { chipText } from "./kind-details";
 
 /** What the chip text fields need from the form around them. */
@@ -46,7 +47,6 @@ const RESET_ATTRIBUTE = "data-tks-chip-reset";
 const TEXT_TIER = "text";
 
 const FieldSchema = v.picklist(CHIP_TEXT_FIELDS);
-const KindIdSchema = v.picklist(KIND_IDS);
 
 /** Each field's label and help. */
 const KEYS: Readonly<Record<ChipTextField, { label: BareMessageKey; help: BareMessageKey; }>> = {
@@ -69,7 +69,7 @@ interface KindFields {
 
 /** The patch that sets, or clears with `undefined`, one chip text of one kind. */
 function chipPatch(id: KindId, field: ChipTextField, text: ChipText | undefined): SettingsPatch {
-  return { kinds: { [id]: field === "chip" ? { chip: text } : { chipCompact: text } } };
+  return forKind(id, field === "chip" ? { chip: text } : { chipCompact: text });
 }
 
 /**

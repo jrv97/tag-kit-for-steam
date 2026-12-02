@@ -7,8 +7,8 @@ export interface FakeFileTransfer extends FileTransfer {
   readonly files: readonly SavedFile[];
   /** The label of every chooser opened so far. */
   readonly labels: readonly string[];
-  /** Makes every later save throw, as a browser that refuses the download does. */
-  refuse(): void;
+  /** Makes every later save throw `cause`, as a browser that refuses the download does. */
+  refuse(cause?: Error): void;
   /** The person picks `file` in the open chooser. */
   choose(file: PickedFile): void;
   /** The person closes the chooser without a file. */
@@ -19,13 +19,13 @@ export function fakeFileTransfer(): FakeFileTransfer {
   const files: SavedFile[] = [];
   const labels: string[] = [];
   let listener: ((file: PickedFile) => void) | undefined;
-  let refusing = false;
+  let refusal: Error | undefined;
   return {
     files,
     labels,
     save(name, text) {
-      if (refusing) {
-        throw new Error();
+      if (refusal !== undefined) {
+        throw refusal;
       }
       files.push({ name, text });
     },
@@ -33,8 +33,8 @@ export function fakeFileTransfer(): FakeFileTransfer {
       labels.push(label);
       listener = onPick;
     },
-    refuse() {
-      refusing = true;
+    refuse(cause = new Error()) {
+      refusal = cause;
     },
     choose(file) {
       listener?.(file);

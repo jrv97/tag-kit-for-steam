@@ -5,7 +5,7 @@ import type { ChipWords } from "../kinds/kind-settings";
 import { KIND_BY_ID } from "../kinds/registry";
 import type { MessageCatalog } from "../ports";
 import { ALLOW_ALL, type AllowScope } from "../settings/allow-data";
-import { elementFactory, plainButton } from "./element";
+import { elementFactory, plainButton, TRUE } from "./element";
 
 /** The menu's groups, in the order they show after the game's own row. A creator group is named
  * by its role. */
@@ -30,7 +30,6 @@ export const MENU_ID = "tks-banner-menu";
 
 /** What a control of the menu does: open it, open a group, or toggle a game or creator scope. */
 export const MENU_ACTIONS = ["menu", "group", "game", "creator"] as const;
-const TRUE = "true";
 const POPUP = "menu";
 
 type MenuAction = (typeof MENU_ACTIONS)[number];

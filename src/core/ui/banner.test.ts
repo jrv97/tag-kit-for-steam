@@ -4,6 +4,7 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { bannerList } from "../../../tests/helpers/fixture-verdicts";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import type { CreatorRole } from "../creator";
 import { SHIPPED_CATALOGS } from "../i18n/shipped";
 import { createI18n } from "../i18n/t";
@@ -81,13 +82,18 @@ const groupHead = (group: string) => `#tks-banner-group-${group}`;
 const GAME_ROW = gameOption(ALLOW_ALL);
 
 function setup(
-  options: BannerOptions = {},
+  options: Partial<BannerOptions> = {},
   actions: BannerActions = fake.bannerActions().actions,
   catalog: MessageCatalog = i18n,
 ) {
   setBody('<div class="game_description_column"><div id="game_area_purchase"></div></div>');
   const frames = fake.queue();
-  const banner = createBanner(document, catalog, actions, { frame: frames.frame, ...options });
+  const { logger, sink } = fake.logger();
+  const banner = createBanner(document, catalog, actions, {
+    frame: frames.frame,
+    logger,
+    ...options,
+  });
   placeBanner(document, banner.host);
   const root = banner.host.shadowRoot;
   if (root === null) {
@@ -96,6 +102,7 @@ function setup(
   return {
     banner,
     root,
+    sink,
     runFrames: () => {
       frames.run();
     },
@@ -105,10 +112,10 @@ function setup(
 /** A banner on actions the test settles by hand, showing `initial`. */
 function wired(initial: BannerView) {
   const wiring = fake.bannerActions();
-  const { banner, root } = setup({}, wiring.actions);
+  const { banner, root, sink } = setup({}, wiring.actions);
   wiring.attach(banner);
   banner.show(initial);
-  return { ...wiring, banner, root };
+  return { ...wiring, banner, root, sink };
 }
 
 function query(root: ShadowRoot, selector: string): HTMLElement {
@@ -872,18 +879,20 @@ describe("ignoring from the menu", () => {
       ],
     ] as const,
   )(
-    "keeps the view and shows an alert when %s cannot be saved",
+    "keeps the view, shows an alert and logs the cause when %s cannot be saved",
     async (_name, initial, control, error) => {
-      const { root, calls } = wired(initial);
+      const { root, calls, sink } = wired(initial);
       const aside = query(root, "aside");
+      const cause = new Error();
       query(root, control).click();
-      calls[0]?.reject();
+      calls[0]?.reject(cause);
       await vi.waitFor(() => {
         expect(query(root, `.${BANNER_ERROR}`).hidden).toBe(false);
       });
       expect(query(root, `.${BANNER_ERROR}`).textContent).toBe(i18n.t(error));
       expect(query(root, `.${BANNER_ERROR}`).getAttribute("role")).toBe("alert");
       expect(query(root, "aside")).toBe(aside);
+      expect(sink.error).toHaveBeenCalledExactlyOnceWith(...loggedFailure(i18n, error, cause));
     },
   );
 
@@ -916,19 +925,25 @@ describe("ignoring from the menu", () => {
 });
 
 describe("placeBanner", () => {
+  /** A banner's host, not placed yet, on a page with `body`. */
+  function unplaced(body: string): HTMLElement {
+    setBody(body);
+    return createBanner(document, i18n, fake.bannerActions().actions, {
+      logger: fake.logger().logger,
+    }).host;
+  }
+
   it("puts the banner first in the description column, above the purchase box", () => {
-    setBody(make.page.app("5072580-ai-first.html"));
-    const banner = createBanner(document, i18n, fake.bannerActions().actions);
-    expect(placeBanner(document, banner.host)).toBe(true);
+    const host = unplaced(make.page.app("5072580-ai-first.html"));
+    expect(placeBanner(document, host)).toBe(true);
     const column = document.querySelector(".game_description_column");
-    expect(column?.firstElementChild).toBe(banner.host);
-    expect(banner.host.nextElementSibling?.id).toBe("game_area_purchase");
+    expect(column?.firstElementChild).toBe(host);
+    expect(host.nextElementSibling?.id).toBe("game_area_purchase");
   });
 
   it("reports a page without the column", () => {
-    setBody("<div></div>");
-    const banner = createBanner(document, i18n, fake.bannerActions().actions);
-    expect(placeBanner(document, banner.host)).toBe(false);
-    expect(banner.host.isConnected).toBe(false);
+    const host = unplaced("<div></div>");
+    expect(placeBanner(document, host)).toBe(false);
+    expect(host.isConnected).toBe(false);
   });
 });

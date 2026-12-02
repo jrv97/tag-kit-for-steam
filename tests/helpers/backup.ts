@@ -96,7 +96,7 @@ export function pickedFile(
   return { name, size, text: () => Promise.resolve(text) };
 }
 
-/** A file the person picked that the browser fails to read. */
-export function unreadableFile(name = "backup.json"): PickedFile {
-  return { name, size: 1, text: () => Promise.reject(new Error()) };
+/** A file the person picked that the browser fails to read, with `cause`. */
+export function unreadableFile(name = "backup.json", cause = new Error()): PickedFile {
+  return { name, size: 1, text: () => Promise.reject(cause) };
 }

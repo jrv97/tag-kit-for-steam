@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { nextTask } from "../../../tests/helpers/tasks";
 import { encodeVerdicts } from "../cache/stored";
@@ -38,10 +39,11 @@ const OTHERS: readonly (readonly [string, JsonValue])[] = [
 /** The full page over a store holding `entries`, with the card's parts by role. */
 async function setup(entries: readonly (readonly [string, JsonValue])[] = ENTRIES) {
   const store = fake.countingStore(fake.store(new Map([...entries, ...OTHERS])));
-  const card = openCard(await mountForm({ store }), DATA_TAB, "lookups");
+  const { logger, sink } = fake.logger();
+  const card = openCard(await mountForm({ store, logger }), DATA_TAB, "lookups");
   // The card counts what is stored once it is built
   await nextTask();
-  return { ...card, store };
+  return { ...card, store, sink };
 }
 
 afterEach(() => {
@@ -88,11 +90,15 @@ describe("the stored lookups card", () => {
     ]);
   });
 
-  it("shows the clear error when the store refuses", async () => {
-    const { store, shown, click } = await setup();
-    store.break();
+  it("shows the clear error, and logs its cause, when the store refuses", async () => {
+    const { store, sink, shown, click } = await setup();
+    const cause = new Error();
+    store.break(cause);
     await click("options_lookups_clear");
     expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t("error_lookups_clear")]);
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, "error_lookups_clear", cause),
+    );
     expect(shown(".tks-card-status")).toStrictEqual([]);
   });
 

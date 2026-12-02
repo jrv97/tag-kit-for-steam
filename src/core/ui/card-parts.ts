@@ -8,6 +8,7 @@ import {
   secondaryButton,
   VARIANT_ATTRIBUTE,
 } from "./element";
+import { type FailureDeps, failureText } from "./failure";
 import { withIcon } from "./icon";
 import type { LucideName } from "./lucide";
 
@@ -133,12 +134,15 @@ export function createConfirmBox(doc: Document, spec: ConfirmSpec): ConfirmBox {
 export interface Hold {
   /** Whether a write is running. */
   readonly busy: () => boolean;
-  /** Runs `work` with the buttons disabled; true when it resolved, false when it rejected. */
-  readonly run: (work: () => Promise<unknown>) => Promise<boolean>;
+  /**
+   * Runs `work` with the buttons disabled. A rejection logs the failure `code` names, with its
+   * cause, and resolves to its text; success resolves to undefined.
+   */
+  readonly run: (code: BareMessageKey, work: () => Promise<unknown>) => Promise<string | undefined>;
 }
 
 /** Holds `buttons` while a card writes, so no second write starts under the first. */
-export function createHold(buttons: readonly HTMLButtonElement[]): Hold {
+export function createHold(failure: FailureDeps, buttons: readonly HTMLButtonElement[]): Hold {
   let busy = false;
 
   function set(on: boolean): void {
@@ -150,13 +154,13 @@ export function createHold(buttons: readonly HTMLButtonElement[]): Hold {
 
   return {
     busy: () => busy,
-    async run(work) {
+    async run(code, work) {
       set(true);
       try {
         await work();
-        return true;
-      } catch {
-        return false;
+        return undefined;
+      } catch (problem: unknown) {
+        return failureText(failure, code, {}, problem);
       } finally {
         set(false);
       }

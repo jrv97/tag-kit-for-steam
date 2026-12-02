@@ -3,6 +3,7 @@ import { UNKNOWN_TTL_MS } from "../cache/ttl";
 import { intlLocale } from "../i18n/intl";
 import { DAY_MS, HOUR_MS } from "../kinds/kind-ttl";
 import { KINDS } from "../kinds/registry";
+import type { Logger } from "../log";
 import type { KeyValueStore, MessageCatalog } from "../ports";
 import {
   actionButtons,
@@ -14,10 +15,13 @@ import {
   titledCard,
 } from "./card-parts";
 import { createElement } from "./element";
+import { failureText } from "./failure";
 
 /** What the Lookup results card reads and clears. */
 export interface LookupCardDeps {
   readonly i18n: MessageCatalog;
+  /** Logs each failure the card shows, with its cause. */
+  readonly logger: Pick<Logger, "error">;
   /** The store that holds the verdicts (`v1:a:*`) beside the settings and lists. */
   readonly store: KeyValueStore;
   /** Starts every id in the card, so two forms on one page never share one. */
@@ -66,37 +70,37 @@ export function createLookupCard(doc: Document, deps: LookupCardDeps): ActionCar
     ...nodes,
   );
 
-  /** Reads the count again; a failed read says so in the error line. */
-  async function recount(): Promise<boolean> {
+  /** Reads the count again; a failed read logs its cause and resolves to the error's text. */
+  async function recount(): Promise<string | undefined> {
     try {
       const { games, unanswered } = await countVerdicts(store);
       count.textContent = games === 0
         ? i18n.t("options_lookups_empty")
         : i18n.plural("options_lookups_count", games, { unanswered: numbers.format(unanswered) });
-      return true;
-    } catch {
+      return undefined;
+    } catch (problem: unknown) {
       count.textContent = "";
-      return false;
+      return failureText(deps, "error_lookups_read", {}, problem);
     }
   }
 
   // The buttons stay enabled; a click while a clear runs does nothing
-  const hold = createHold([]);
+  const hold = createHold(deps, []);
 
   async function run(action: Action): Promise<void> {
-    const done = await hold.run(async () => {
+    const failure = await hold.run("error_lookups_clear", async () => {
       const removed = await removeVerdicts(store, action === "clear" ? undefined : isUnanswered);
-      const counted = await recount();
+      const unread = await recount();
       report(
         i18n.plural(
           action === "clear" ? "notice_lookups_cleared" : "notice_lookups_rechecked",
           removed,
         ),
-        counted ? undefined : i18n.t("error_lookups_read"),
+        unread,
       );
     });
-    if (!done) {
-      report(undefined, i18n.t("error_lookups_clear"));
+    if (failure !== undefined) {
+      report(undefined, failure);
     }
   }
 
@@ -108,9 +112,9 @@ export function createLookupCard(doc: Document, deps: LookupCardDeps): ActionCar
     return action !== undefined;
   }
 
-  void recount().then((counted) => {
-    if (!counted) {
-      report(undefined, i18n.t("error_lookups_read"));
+  void recount().then((failure) => {
+    if (failure !== undefined) {
+      report(undefined, failure);
     }
   });
 

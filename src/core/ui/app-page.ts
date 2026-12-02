@@ -118,7 +118,7 @@ export function createAppPageUi(
   doc: Document,
   i18n: MessageCatalog,
   actions: BannerActions,
-  options: AppPageOptions = {},
+  options: AppPageOptions,
 ): AppPageUi {
   let banner: Banner | undefined;
   const section = createTagSection(doc, i18n, options.card);

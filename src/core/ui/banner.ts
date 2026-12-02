@@ -12,11 +12,13 @@ import type { ChipWords } from "../kinds/kind-settings";
 import { KIND_BY_ID } from "../kinds/registry";
 import type { AnyDisclosed } from "../kinds/verdicts";
 import { sameList } from "../lists";
+import type { Logger } from "../log";
 import type { MessageCatalog } from "../ports";
 import { ALLOW_ALL, type AllowScope, toAllowScope } from "../settings/allow-data";
 import { announce, liveRegion } from "./announce";
 import { ROLE_LABELS } from "./creator-roles";
 import { elementFactory, errorLine, plainButton, VARIANT_ATTRIBUTE } from "./element";
+import { failureText } from "./failure";
 import {
   buildIgnoreMenu,
   CREATOR_ATTRIBUTE,
@@ -56,6 +58,8 @@ export interface BannerActions {
 }
 
 export interface BannerOptions {
+  /** Logs a failed change with its cause. */
+  readonly logger: Pick<Logger, "error">;
   /** Schedules the collapse measurement after layout; `requestAnimationFrame` by default. */
   readonly frame?: (callback: () => void) => void;
   /** Whether the collapsed notes hide text; compares scroll and client height by default. */
@@ -179,7 +183,7 @@ export function createBanner(
   doc: Document,
   i18n: MessageCatalog,
   actions: BannerActions,
-  options: BannerOptions = {},
+  options: BannerOptions,
 ): Banner {
   const frame = options.frame ?? animationFrame(doc);
   const overflows = options.overflows ?? isClipped;
@@ -440,10 +444,11 @@ export function createBanner(
     pending = true;
     try {
       await change();
-    } catch {
+    } catch (problem: unknown) {
+      const text = failureText({ i18n, logger: options.logger }, failure, {}, problem);
       const error = box.querySelector<HTMLElement>(`.${BANNER_ERROR}`);
       if (error !== null) {
-        error.textContent = i18n.t(failure);
+        error.textContent = text;
         error.hidden = false;
       }
       return;

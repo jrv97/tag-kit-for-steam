@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { nextTask } from "../../../tests/helpers/tasks";
 import { BACKUP_VERSION, encodeBackup, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
+import type { MessageKey, MessageParams } from "../i18n/keys.gen";
 import { createIgnoreLists } from "../ignored";
 import type { PickedFile } from "../ports";
 import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
@@ -42,9 +44,11 @@ async function setup(games: Games = {}, kept: KeptReport = {}) {
   const lists = createIgnoreLists(store, clock);
   await lists.games.merge(make.allow.games(games));
   const files = fake.fileTransfer();
+  const { logger, sink } = fake.logger();
   const mounted = await mountForm({
     settings,
     lists,
+    logger,
     uiState: createUiState(store),
     backup: { files, clock, ...kept },
   });
@@ -55,7 +59,7 @@ async function setup(games: Games = {}, kept: KeptReport = {}) {
     await nextTask();
   };
   const stored = async () => parseSettings(await settings.read());
-  return { ...card, root: mounted.root, store, settings, files, lists, pick, stored };
+  return { ...card, root: mounted.root, store, settings, files, lists, sink, pick, stored };
 }
 
 type Card = Awaited<ReturnType<typeof setup>>;
@@ -222,5 +226,53 @@ describe("confirming a restore", () => {
     expect(onRestoring).toHaveBeenLastCalledWith(undefined);
     expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t("error_backup_restore")]);
     expect(shown(".tks-confirm-title")).toHaveLength(1);
+  });
+});
+
+describe("a failed backup step", () => {
+  const name = make.text.fileName();
+
+  it.each<
+    readonly [
+      string,
+      MessageKey,
+      MessageParams[MessageKey],
+      (card: Card, cause: Error) => Promise<void>,
+    ]
+  >([
+    [
+      "the download fails",
+      "error_backup_create",
+      {},
+      async ({ files, click }, cause) => {
+        files.refuse(cause);
+        await click("options_backup_download");
+      },
+    ],
+    [
+      "the file cannot be read",
+      "error_backup_read",
+      { name },
+      async ({ pick }, cause) => {
+        await pick(make.backup.unreadableFile(name, cause));
+      },
+    ],
+    [
+      "the restore cannot be saved",
+      "error_backup_restore",
+      {},
+      async ({ store, pick, click }, cause) => {
+        await pick(backupFile());
+        store.breakWrites(cause);
+        await click("options_backup_confirm");
+      },
+    ],
+  ])("logs the cause when %s", async (_case, code, params, fail) => {
+    const card = await setup();
+    const cause = new Error();
+    await fail(card, cause);
+    expect(card.sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, code, cause, params),
+    );
   });
 });
