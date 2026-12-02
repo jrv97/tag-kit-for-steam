@@ -1,12 +1,21 @@
-import type { TksError } from "../errors";
+import { TksError } from "../errors";
+import type { MessageKey, MessageParams } from "../i18n/keys.gen";
 import type { Logger } from "../log";
 import type { MessageCatalog } from "../ports";
 
-/** Logs a failure with its cause and returns its catalog text, for the line that shows it. */
-export function failureText(
-  { i18n, logger }: { readonly i18n: MessageCatalog; readonly logger: Pick<Logger, "error">; },
-  error: TksError,
+/** What a failure is logged and worded with. */
+export interface FailureDeps {
+  readonly i18n: MessageCatalog;
+  readonly logger: Pick<Logger, "error">;
+}
+
+/** Logs the failure `code` names with its cause, and returns the text of the line that shows it. */
+export function failureText<K extends MessageKey>(
+  { i18n, logger }: FailureDeps,
+  code: K,
+  params: MessageParams[K],
+  cause: unknown,
 ): string {
-  logger.error(error);
-  return i18n.t(error.code, error.params);
+  logger.error(new TksError(code, params, { cause }));
+  return i18n.t(code, params);
 }

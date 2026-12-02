@@ -9,7 +9,7 @@ import { KIND_BY_ID } from "../kinds/registry";
 import type { AnyDisclosed } from "../kinds/verdicts";
 import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
-import { createElement } from "./element";
+import { createElement, TRUE } from "./element";
 import type { BadgeSlot, CompactSize, HostRenderer } from "./host";
 import type { CardTriggers } from "./hover-card";
 import { KIND_ATTRIBUTE } from "./kind-attributes";
@@ -28,9 +28,6 @@ export function compactSize(width: number, height: number): CompactSize | undefi
   }
   return width >= LARGE_MIN_WIDTH && height >= LARGE_MIN_HEIGHT ? "large" : "text";
 }
-
-/** An ARIA or data token, not copy. */
-const TRUE = "true";
 
 /** Written on a compact group: how far the store's text reaches into the image (CSS). */
 export const RESERVE_PROPERTY = "--tks-compact-reserve";

@@ -4,6 +4,7 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { bannerList } from "../../../tests/helpers/fixture-verdicts";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import type { CreatorRole } from "../creator";
 import { SHIPPED_CATALOGS } from "../i18n/shipped";
 import { createI18n } from "../i18n/t";
@@ -891,11 +892,7 @@ describe("ignoring from the menu", () => {
       expect(query(root, `.${BANNER_ERROR}`).textContent).toBe(i18n.t(error));
       expect(query(root, `.${BANNER_ERROR}`).getAttribute("role")).toBe("alert");
       expect(query(root, "aside")).toBe(aside);
-      expect(sink.error).toHaveBeenCalledExactlyOnceWith(
-        "[tks]",
-        i18n.t(error),
-        expect.objectContaining({ code: error, cause }),
-      );
+      expect(sink.error).toHaveBeenCalledExactlyOnceWith(...loggedFailure(i18n, error, cause));
     },
   );
 
@@ -928,23 +925,25 @@ describe("ignoring from the menu", () => {
 });
 
 describe("placeBanner", () => {
-  it("puts the banner first in the description column, above the purchase box", () => {
-    setBody(make.page.app("5072580-ai-first.html"));
-    const banner = createBanner(document, i18n, fake.bannerActions().actions, {
+  /** A banner's host, not placed yet, on a page with `body`. */
+  function unplaced(body: string): HTMLElement {
+    setBody(body);
+    return createBanner(document, i18n, fake.bannerActions().actions, {
       logger: fake.logger().logger,
-    });
-    expect(placeBanner(document, banner.host)).toBe(true);
+    }).host;
+  }
+
+  it("puts the banner first in the description column, above the purchase box", () => {
+    const host = unplaced(make.page.app("5072580-ai-first.html"));
+    expect(placeBanner(document, host)).toBe(true);
     const column = document.querySelector(".game_description_column");
-    expect(column?.firstElementChild).toBe(banner.host);
-    expect(banner.host.nextElementSibling?.id).toBe("game_area_purchase");
+    expect(column?.firstElementChild).toBe(host);
+    expect(host.nextElementSibling?.id).toBe("game_area_purchase");
   });
 
   it("reports a page without the column", () => {
-    setBody("<div></div>");
-    const banner = createBanner(document, i18n, fake.bannerActions().actions, {
-      logger: fake.logger().logger,
-    });
-    expect(placeBanner(document, banner.host)).toBe(false);
-    expect(banner.host.isConnected).toBe(false);
+    const host = unplaced("<div></div>");
+    expect(placeBanner(document, host)).toBe(false);
+    expect(host.isConnected).toBe(false);
   });
 });

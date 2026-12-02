@@ -2,7 +2,6 @@ import * as v from "valibot";
 import { type BackupDeps, createBackupFile, restoreBackup } from "../backup/backup";
 import { type BackupReading, countEntries, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
 import { CREATOR_ROLES, type CreatorRole } from "../creator";
-import { TksError } from "../errors";
 import type { BareMessageKey } from "../i18n/t";
 import type { Logger } from "../log";
 import type { FileTransfer, MessageCatalog, PickedFile } from "../ports";
@@ -103,10 +102,7 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
       const file = await createBackupFile(deps);
       deps.files.save(file.name, file.text);
     } catch (problem: unknown) {
-      report(
-        undefined,
-        failureText(deps, new TksError("error_backup_create", {}, { cause: problem })),
-      );
+      report(undefined, failureText(deps, "error_backup_create", {}, problem));
       return;
     }
     report(i18n.t("notice_backup_downloaded"));
@@ -146,10 +142,7 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
     try {
       text = await file.text();
     } catch (problem: unknown) {
-      report(
-        undefined,
-        failureText(deps, new TksError("error_backup_read", { name }, { cause: problem })),
-      );
+      report(undefined, failureText(deps, "error_backup_read", { name }, problem));
       return;
     }
     const reading = readBackup(text);
@@ -179,10 +172,7 @@ export function createBackupCard(doc: Document, deps: BackupCardDeps): ActionCar
     } catch (problem: unknown) {
       // The check stays open, so the person can try again
       confirm.disabled = false;
-      report(
-        undefined,
-        failureText(deps, new TksError("error_backup_restore", {}, { cause: problem })),
-      );
+      report(undefined, failureText(deps, "error_backup_restore", {}, problem));
       return;
     } finally {
       deps.onRestoring?.(undefined);

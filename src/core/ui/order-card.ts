@@ -6,7 +6,7 @@ import { KIND_BY_ID } from "../kinds/registry";
 import { sameList } from "../lists";
 import type { MessageCatalog } from "../ports";
 import { titledCard } from "./card-parts";
-import { createElement, plainButton, quietButton } from "./element";
+import { createElement, plainButton, quietButton, TRUE } from "./element";
 import { parseIcon } from "./icon";
 import { keyDescription, keyText } from "./kind-keys";
 import { dropIndex, heldIndex, type Reorder, reorder } from "./reorder";
@@ -40,7 +40,6 @@ const RESET_ATTRIBUTE = "data-tks-order-reset";
 const HELD_ATTRIBUTE = "data-tks-held";
 const DRAGGING_ATTRIBUTE = "data-tks-dragging";
 const PRESSED = "aria-pressed";
-const TRUE = "true";
 /** How far a pressed pointer moves before the press is a drag, in CSS pixels. */
 const DRAG_THRESHOLD = 4;
 /** An original grip: six squares in two columns. */

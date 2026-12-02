@@ -1,11 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { nextTask } from "../../../tests/helpers/tasks";
 import { BACKUP_VERSION, encodeBackup, MAX_BACKUP_SIZE, readBackup } from "../backup/format";
-import type { MessageKey } from "../i18n/keys.gen";
+import type { MessageKey, MessageParams } from "../i18n/keys.gen";
 import { createIgnoreLists } from "../ignored";
 import type { PickedFile } from "../ports";
 import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
@@ -231,22 +232,27 @@ describe("confirming a restore", () => {
 describe("a failed backup step", () => {
   const name = make.text.fileName();
 
-  it.each<readonly [string, MessageKey, string, (card: Card, cause: Error) => Promise<void>]>([
+  it.each<
+    readonly [
+      string,
+      MessageKey,
+      MessageParams[MessageKey],
+      (card: Card, cause: Error) => Promise<void>,
+    ]
+  >([
     [
       "the download fails",
       "error_backup_create",
-      i18n.t("error_backup_create"),
+      {},
       async ({ files, click }, cause) => {
-        vi.spyOn(files, "save").mockImplementation(() => {
-          throw cause;
-        });
+        files.refuse(cause);
         await click("options_backup_download");
       },
     ],
     [
       "the file cannot be read",
       "error_backup_read",
-      i18n.t("error_backup_read", { name }),
+      { name },
       async ({ pick }, cause) => {
         await pick(make.backup.unreadableFile(name, cause));
       },
@@ -254,21 +260,19 @@ describe("a failed backup step", () => {
     [
       "the restore cannot be saved",
       "error_backup_restore",
-      i18n.t("error_backup_restore"),
-      async ({ settings, pick, click }, cause) => {
+      {},
+      async ({ store, pick, click }, cause) => {
         await pick(backupFile());
-        vi.spyOn(settings, "patch").mockRejectedValue(cause);
+        store.breakWrites(cause);
         await click("options_backup_confirm");
       },
     ],
-  ])("logs the cause when %s", async (_case, code, text, fail) => {
+  ])("logs the cause when %s", async (_case, code, params, fail) => {
     const card = await setup();
     const cause = new Error();
     await fail(card, cause);
     expect(card.sink.error).toHaveBeenCalledExactlyOnceWith(
-      "[tks]",
-      text,
-      expect.objectContaining({ code, cause }),
+      ...loggedFailure(i18n, code, cause, params),
     );
   });
 });

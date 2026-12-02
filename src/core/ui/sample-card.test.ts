@@ -3,6 +3,7 @@ import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { found } from "../../../tests/helpers/found";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { readSample, SAMPLE_FILE_NAME } from "../backup/sample";
 import type { BareMessageKey } from "../i18n/t";
@@ -41,9 +42,11 @@ async function setup() {
   const lists = createIgnoreLists(store, fake.clock(make.time()));
   await lists.games.merge(make.allow.games({ all: [make.allow.gameRow()] }));
   const files = fake.fileTransfer();
+  const { logger, sink } = fake.logger();
   const mounted = await mountForm({
     settings,
     lists,
+    logger,
     backup: { files, clock: fake.clock(make.backup.time) },
   });
   const card = openCard(mounted, GENERAL_TAB, "sample");
@@ -55,7 +58,7 @@ async function setup() {
   /** Whether Undo is on screen. */
   const undoShown = (): boolean => card.button("options_sample_undo").closest("[hidden]") === null;
   const stored = async () => parseSettings(await settings.read());
-  return { ...card, store, settings, lists, files, clicks, undoShown, stored };
+  return { ...card, store, settings, lists, files, sink, clicks, undoShown, stored };
 }
 
 afterEach(() => {
@@ -172,15 +175,17 @@ describe("the card of the bundled sample", () => {
       },
     ] as const,
   )(
-    "names a failed write of $write, changes nothing and keeps focus on its button",
+    "names and logs a failed write of $write, changes nothing and keeps focus on its button",
     async ({ before, after, error, undo, focus }) => {
-      const { store, button, clicks, shown, stored, undoShown } = await setup();
+      const { store, sink, button, clicks, shown, stored, undoShown } = await setup();
       await clicks(before);
       const settings = await stored();
-      store.breakWrites();
+      const cause = new Error();
+      store.breakWrites(cause);
       await clicks(after);
 
       expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t(error)]);
+      expect(sink.error).toHaveBeenCalledExactlyOnceWith(...loggedFailure(i18n, error, cause));
       expect(await stored()).toStrictEqual(settings);
       expect(undoShown()).toBe(undo);
       expect(document.activeElement).toBe(button(focus));

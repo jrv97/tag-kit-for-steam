@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import { mountForm, openCard } from "../../../tests/helpers/settings-form";
 import { CREATOR_ROLES } from "../creator";
 import { createIgnoreLists } from "../ignored";
@@ -35,9 +36,11 @@ async function setup() {
     make.allow.games({ all: [make.allow.gameRow()], drm: [make.allow.gameRow()] }),
   );
   await lists.creators.developer.merge(make.allow.creators({ all: [make.allow.clanRow()] }));
-  const mounted = await mountForm({ settings, lists, store });
+  const { logger, sink } = fake.logger();
+  const mounted = await mountForm({ settings, lists, store, logger });
   const stored = async () => parseSettings(await settings.read());
-  return { ...openCard(mounted, DATA_TAB, "reset"), root: mounted.root, store, lists, stored };
+  const card = openCard(mounted, DATA_TAB, "reset");
+  return { ...card, root: mounted.root, store, lists, sink, stored };
 }
 
 afterEach(() => {
@@ -71,12 +74,16 @@ describe("the settings reset", () => {
     expect(document.activeElement).toBe(button("options_reset_settings"));
   });
 
-  it("keeps the check open with the error when the write fails", async () => {
-    const { store, click, shown } = await setup();
+  it("keeps the check open with the error, and logs its cause, when the write fails", async () => {
+    const { store, sink, click, shown } = await setup();
     await click("options_reset_settings");
-    store.breakWrites();
+    const cause = new Error();
+    store.breakWrites(cause);
     await click("options_reset_settings_confirm");
     expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t("error_reset_settings")]);
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, "error_reset_settings", cause),
+    );
     expect(shown(".tks-confirm-title")).toHaveLength(1);
   });
 });
@@ -118,12 +125,16 @@ describe("the ignore lists reset", () => {
   });
 
   it("keeps the check open with the error, and redraws the lists a failed write left", async () => {
-    const { root, store, lists, click, shown } = await setup();
+    const { root, store, lists, sink, click, shown } = await setup();
     await click("options_reset_lists");
     await Promise.all([lists.games.clear(), lists.creators.developer.clear()]);
-    store.breakWrites();
+    const cause = new Error();
+    store.breakWrites(cause);
     await click("options_reset_lists_confirm");
     expect(shown(`.${FIELD_ERROR}`)).toStrictEqual([i18n.t("error_reset_lists")]);
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, "error_reset_lists", cause),
+    );
     expect(shown(".tks-confirm-title")).toHaveLength(1);
     expect(root.querySelector(".tks-allow-name")).toBeNull();
   });

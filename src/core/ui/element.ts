@@ -6,6 +6,8 @@ export const QUIET_VARIANT = "quiet";
 export const PRIMARY_VARIANT = "primary";
 /** The class of the line under a field or card that says an action failed. */
 export const FIELD_ERROR = "tks-field-error";
+/** The `true` of an ARIA state or a boolean data attribute: a token, not copy. */
+export const TRUE = "true";
 
 /** A new element with its class and its text, each when given (always `textContent`). */
 export type ElementFactory = <K extends keyof HTMLElementTagNameMap>(

@@ -1,5 +1,7 @@
-import type { Mock } from "vitest";
+import { expect, type Mock } from "vitest";
+import type { MessageKey, MessageParams } from "../../src/core/i18n/keys.gen";
 import { createLogger, type Logger } from "../../src/core/log";
+import type { MessageCatalog } from "../../src/core/ports";
 import { englishI18n } from "./i18n";
 import { spy } from "./spies";
 
@@ -28,6 +30,16 @@ export function consoleMocks(): ConsoleMocks {
     info: spy<ConsoleMethod>(),
     debug: spy<ConsoleMethod>(),
   };
+}
+
+/** The arguments `sink.error` gets for the failure `code` names, logged with its `cause`. */
+export function loggedFailure(
+  i18n: MessageCatalog,
+  code: MessageKey,
+  cause: unknown,
+  params: MessageParams[MessageKey] = {},
+): readonly [string, string, unknown] {
+  return ["[tks]", i18n.t(code, params), expect.objectContaining({ code, cause })];
 }
 
 /** A real logger over the English catalog, writing to mocks instead of the console. */

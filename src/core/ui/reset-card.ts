@@ -1,5 +1,6 @@
 import type { BareMessageKey } from "../i18n/t";
 import { KIND_IDS } from "../kinds/id";
+import type { Logger } from "../log";
 import type { MessageCatalog } from "../ports";
 import { ALLOW_ALL, ALLOW_SCOPES } from "../settings/allow-data";
 import { defaultsPatch } from "../settings/settings";
@@ -20,6 +21,8 @@ import {
 /** What the Reset card changes, and the form's one read of the ignore lists it counts. */
 export interface ResetCardDeps {
   readonly i18n: MessageCatalog;
+  /** Logs each failure the card shows, with its cause. */
+  readonly logger: Pick<Logger, "error">;
   readonly settings: StoredSettings;
   /** The games list's source, then the creators'. The form reads them; the card empties them. */
   readonly games: AllowSource;
@@ -95,7 +98,7 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
   /** The check open now, whose opener takes focus back when it closes. */
   let open: Reset | undefined;
   /** Both resets wait while one writes, so neither check can open or close under it. */
-  const hold = createHold([
+  const hold = createHold(deps, [
     openers.settings,
     openers.lists,
     confirms.settings,
@@ -172,13 +175,13 @@ export function createResetCard(doc: Document, deps: ResetCardDeps): ActionCard 
   }
 
   async function apply(reset: Reset): Promise<void> {
-    const done = await hold.run(() => run(reset));
-    if (!done) {
+    const failure = await hold.run(
+      reset === "settings" ? "error_reset_settings" : "error_reset_lists",
+      () => run(reset),
+    );
+    if (failure !== undefined) {
       // The check stays open, so the person can try again
-      report(
-        undefined,
-        i18n.t(reset === "settings" ? "error_reset_settings" : "error_reset_lists"),
-      );
+      report(undefined, failure);
       return;
     }
     close();

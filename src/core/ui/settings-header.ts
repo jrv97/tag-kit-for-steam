@@ -1,8 +1,8 @@
 import { releaseNotesUrl } from "../feedback-links";
-import type { MessageCatalog } from "../ports";
 import { cardButton } from "./card-parts";
-import { elementFactory, newTabLink } from "./element";
+import { newTabLink } from "./element";
 import { parseIcon } from "./icon";
+import type { ControlContext } from "./kind-controls";
 import type { ReleaseNotice } from "./release-notice";
 
 /** The product heading above the cards: name, version and, where an icon file ships, the icon. */
@@ -15,12 +15,8 @@ export interface SettingsHeader {
   readonly notice?: ReleaseNotice;
 }
 
-/** What the header draws beside the product name. */
-interface HeaderParts {
-  readonly doc: Document;
-  readonly i18n: MessageCatalog;
-  /** Starts every id, so two forms on one page never share one. */
-  readonly prefix: string;
+/** What the header draws with, and what it draws beside the product name. */
+interface HeaderParts extends Pick<ControlContext, "doc" | "element" | "i18n" | "prefix"> {
   /** The power switch, before the gear. */
   readonly power: HTMLElement;
   /** The full options page behind the popup's gear; no gear without it. */
@@ -45,8 +41,7 @@ export function settingsHeader(info: SettingsHeader, parts: HeaderParts): {
   readonly nodes: readonly HTMLElement[];
   readonly goBack: HTMLButtonElement | undefined;
 } {
-  const { doc, i18n, prefix } = parts;
-  const element = elementFactory(doc);
+  const { doc, element, i18n, prefix } = parts;
 
   /** The version, or once after an update the version it updated to and a link to its notes. */
   function versionLine({ version, notice }: SettingsHeader): HTMLElement {

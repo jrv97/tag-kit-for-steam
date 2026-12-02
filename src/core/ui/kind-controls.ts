@@ -15,11 +15,10 @@ import { KIND_BY_ID } from "../kinds/registry";
 import type { MessageCatalog } from "../ports";
 import { DEFAULT_SETTINGS, LocaleSchema, type SettingsPatch } from "../settings/settings";
 import { ownText } from "./badge";
-import { type ElementFactory, errorLine, FIELD_ERROR, quietButton } from "./element";
+import { type ElementFactory, errorLine, FIELD_ERROR, quietButton, TRUE } from "./element";
 import { facetChoiceKey } from "./facet-choices";
 import { KIND_ATTRIBUTE, setColorOnce } from "./kind-attributes";
 import { chipText } from "./kind-details";
-import { errorKey } from "./settings-save";
 
 /** What a control changes, named in its `data-tks-setting`. A kind's control names its kind. */
 const FIELDS = ["enabled", "badge", "banner", "filter", "facets", "color", "locale"] as const;
@@ -30,8 +29,15 @@ export const KindIdSchema = v.picklist(KIND_IDS);
 /** The switches of a kind, which `data-tks-setting` names as the kind setting they flip. */
 type SwitchField = "enabled" | "badge" | "banner";
 
-/** ARIA tokens, not copy. */
-const TRUE = "true";
+/** The error key of the Tag order card, which holds no `data-tks-setting` control. */
+export const ORDER_ERROR = "order";
+/** The error key of the power switch, a button outside the delegated `change` path. */
+export const POWER_ERROR = "power";
+
+/** The key a save names its error line by: the field, after its kind for a kind's field. */
+export function errorKey(field: string, kind?: KindId): string {
+  return kind === undefined ? field : `${kind}:${field}`;
+}
 
 const FILTER_LABELS: Readonly<Record<ListFilter, BareMessageKey>> = {
   off: "options_filter_off",
@@ -60,7 +66,7 @@ const FACET_CONTROLS: Readonly<
 };
 
 /** What marks the Reset button of a color field, with the kind it resets. */
-export const COLOR_RESET_ATTRIBUTE = "data-tks-color-reset";
+const COLOR_RESET_ATTRIBUTE = "data-tks-color-reset";
 /** What marks the color square of a color field, with its kind. */
 export const PICKER_ATTRIBUTE = "data-tks-picker";
 /** The default violet, accent 400 of tokens.css, which the square shows while no color is set. */
@@ -336,7 +342,7 @@ export function patchFor(
   field: Exclude<Field, "color">,
   kind: TagKind | undefined,
   control: HTMLInputElement | HTMLSelectElement,
-  controls: ReadonlyMap<KindId, KindControls>,
+  facets: KindControls["facets"] | undefined,
 ): SettingsPatch | undefined {
   const checked = control instanceof HTMLInputElement && control.checked;
   if (field === "locale") {
@@ -360,10 +366,9 @@ export function patchFor(
         ),
       });
     case "facets": {
-      const boxes = controls.get(kind.id)?.facets ?? new Map<FacetId, HTMLInputElement>();
-      const facets = [...boxes].filter(([, box]) => box.checked).map(([facet]) => facet);
+      const picked = [...(facets ?? [])].filter(([, box]) => box.checked).map(([facet]) => facet);
       // A radio fires `change` only when chosen, so its own value is the one value tagged
-      const tagged = readTagged(kind, { facet: control.value, facets });
+      const tagged = readTagged(kind, { facet: control.value, facets: picked });
       return tagged === undefined ? undefined : forKind(kind.id, { tagged });
     }
   }
@@ -376,7 +381,7 @@ function showColorValidity(own: ColorControls, valid: boolean): void {
 }
 
 /** Reads the color text and marks it as a color or not. */
-export function checkColor(own: ColorControls): TypedColor {
+function checkColor(own: ColorControls): TypedColor {
   const typed = readTypedColor(own.input.value);
   showColorValidity(own, typed.valid);
   return typed;
@@ -387,7 +392,7 @@ export function checkColor(own: ColorControls): TypedColor {
  * the badge at once (the root's custom property), unsaved. Saving waits for `change`. Text that
  * is no color leaves the square as it was.
  */
-export function previewColor(root: HTMLElement, id: KindId, own: ColorControls): void {
+function previewColor(root: HTMLElement, id: KindId, own: ColorControls): void {
   const typed = checkColor(own);
   if (typed.valid) {
     setColorOnce(root, id, typed.color);
@@ -396,7 +401,104 @@ export function previewColor(root: HTMLElement, id: KindId, own: ColorControls):
 }
 
 /** Puts a color field back to no color before the reset saves: valid, on the default violet. */
-export function clearColor(own: ColorControls): void {
+function clearColor(own: ColorControls): void {
   showColorValidity(own, true);
   own.picker.value = DEFAULT_TAG_COLOR;
+}
+
+/** What the color fields need from the form around them. */
+export interface ColorFieldsDeps {
+  /** Takes a previewed color as its custom property. */
+  readonly root: HTMLElement;
+  readonly controls: ReadonlyMap<KindId, KindControls>;
+  /** Whether the stored settings could not be read; the fields change nothing then. */
+  readonly failed: () => boolean;
+  /** Stores a patch; the form syncs the fields once it is stored or has failed. */
+  readonly save: (patch: SettingsPatch, key: string) => Promise<void>;
+}
+
+export interface ColorFields {
+  /** Serves an `input`, `change` or `click` the form's root heard; true when it was one of ours. */
+  handle(event: Event): boolean;
+}
+
+/**
+ * The events of the color fields: the square and the hex text preview on `input` and save on
+ * `change`, and Reset clears the color. The form's one listener per event type hands them over.
+ */
+export function createColorFields(deps: ColorFieldsDeps): ColorFields {
+  const { root, controls, failed, save } = deps;
+
+  /** The kind an element names in `attribute`, with its color controls. */
+  function colorOf(node: Element, attribute: string) {
+    const id = v.safeParse(KindIdSchema, node.getAttribute(attribute));
+    const own = id.success ? controls.get(id.output)?.color : undefined;
+    return id.success && own !== undefined ? { id: id.output, own } : undefined;
+  }
+
+  /** Previews the text, or once committed (Enter or leaving it) saves a valid color, normalized. */
+  function take(id: KindId, own: ColorControls, commits: boolean): void {
+    if (!commits) {
+      previewColor(root, id, own);
+      return;
+    }
+    const typed = checkColor(own);
+    if (typed.valid) {
+      void save(forKind(id, { color: typed.color }), errorKey("color", id));
+    }
+  }
+
+  /** The square or the hex text, on `input` or `change`; true when it was a color field's. */
+  function edit(target: HTMLInputElement, commits: boolean): boolean {
+    // The square's value becomes the hex text, which then takes the text's way
+    const picked = colorOf(target, PICKER_ATTRIBUTE);
+    if (picked !== undefined) {
+      if (!failed()) {
+        picked.own.input.value = target.value;
+        take(picked.id, picked.own, commits);
+      }
+      return true;
+    }
+    if (target.getAttribute("data-tks-setting") !== "color") {
+      return false;
+    }
+    // While the settings cannot be read, a change goes on to the form, which syncs the text back
+    if (failed()) {
+      return !commits;
+    }
+    const typed = colorOf(target, "data-tks-for");
+    if (typed !== undefined) {
+      take(typed.id, typed.own, commits);
+    }
+    return true;
+  }
+
+  /** The Reset button of a color field: clears the color, whatever the text says. */
+  function reset(button: Element): void {
+    const found = colorOf(button, COLOR_RESET_ATTRIBUTE);
+    if (found === undefined || failed()) {
+      return;
+    }
+    clearColor(found.own);
+    void save(forKind(found.id, { color: undefined }), errorKey("color", found.id)).then(() => {
+      found.own.input.focus();
+    });
+  }
+
+  return {
+    handle(event) {
+      const { target } = event;
+      if (event.type === "click") {
+        const button = target instanceof Element
+          ? target.closest(`[${COLOR_RESET_ATTRIBUTE}]`)
+          : null;
+        if (button !== null) {
+          reset(button);
+        }
+        return button !== null;
+      }
+      const edits = event.type === "input" || event.type === "change";
+      return edits && target instanceof HTMLInputElement && edit(target, event.type === "change");
+    },
+  };
 }

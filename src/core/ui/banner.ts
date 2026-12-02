@@ -6,7 +6,6 @@ import {
   toCreatorKey,
 } from "../creator";
 import { animationFrame, detach as detachNode, isClipped } from "../dom";
-import { TksError } from "../errors";
 import type { BareMessageKey } from "../i18n/t";
 import type { KindId } from "../kinds/id";
 import type { ChipWords } from "../kinds/kind-settings";
@@ -446,10 +445,7 @@ export function createBanner(
     try {
       await change();
     } catch (problem: unknown) {
-      const text = failureText(
-        { i18n, logger: options.logger },
-        new TksError(failure, {}, { cause: problem }),
-      );
+      const text = failureText({ i18n, logger: options.logger }, failure, {}, problem);
       const error = box.querySelector<HTMLElement>(`.${BANNER_ERROR}`);
       if (error !== null) {
         error.textContent = text;

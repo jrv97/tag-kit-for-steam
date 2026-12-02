@@ -1,73 +1,56 @@
 import * as v from "valibot";
 import { detach } from "../dom";
-import { TksError } from "../errors";
 import { dateFormat } from "../i18n/intl";
-import type { IgnoreLists } from "../ignored";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
 import { sameList } from "../lists";
-import type { Logger } from "../log";
-import type { KeyValueStore, MessageCatalog } from "../ports";
+import type { MessageCatalog } from "../ports";
 import type { ProgressSource } from "../progress";
 import { createSerial } from "../serial";
-import type { StoredSettings } from "../settings/settings-source";
 import { createAllowScopes } from "./allow-scopes";
 import { RESTORE_ATTRIBUTE } from "./allow-view";
 import { announce, liveRegion } from "./announce";
-import type { BackupCardDeps } from "./backup-card";
 import { createChipFields } from "./chip-fields";
 import { elementFactory } from "./element";
+import { failureText } from "./failure";
 import { createFeedbackFooter } from "./feedback-footer";
 import { kindRow, OPEN_TAB_ATTRIBUTE } from "./kind-card";
 import {
-  checkColor,
-  clearColor,
-  COLOR_RESET_ATTRIBUTE,
-  type ColorControls,
   type ControlContext,
+  createColorFields,
+  errorKey,
   FieldSchema,
-  forKind,
   type KindControls,
   KindIdSchema,
   patchFor,
   PICKER_ATTRIBUTE,
-  previewColor,
+  POWER_ERROR,
   syncKind,
 } from "./kind-controls";
 import { createLoadStrip } from "./load-strip";
 import { createPowerSwitch } from "./power-switch";
 import { OPEN_SETTINGS_ATTRIBUTE, type SettingsHeader, settingsHeader } from "./settings-header";
-import { createSettingsSave, errorKey, POWER_ERROR } from "./settings-save";
-import { tabbedBody } from "./settings-tabs";
+import { createSettingsSave } from "./settings-save";
+import { tabbedBody, type TabbedFormDeps } from "./settings-tabs";
 import { adoptStyles, SETTINGS_CSS, TOKENS_CSS } from "./styles";
 import { GENERAL_TAB, LAST_FIXED_TAB, TAB_IDS, type TabId, tabsInOrder, toTabId } from "./tab-id";
 import { createTabs } from "./tabs";
 import type { UiState } from "./ui-state";
 
-/** The full options page, or the compact toolbar popup and userscript dialog. */
-export type SettingsContext = "page" | "popup";
+export type { SettingsContext } from "./settings-tabs";
 
 /** Tabs with every setting, or a row per tag with its name, list filter and kind switch. */
 type SettingsLayout = "tabs" | "list";
 
-export interface SettingsFormDeps {
+export interface SettingsFormDeps extends TabbedFormDeps {
   readonly i18n: MessageCatalog;
-  /** Logs each failure the form catches, with its cause. */
-  readonly logger: Pick<Logger, "error">;
-  readonly settings: StoredSettings;
-  /** The games, developers and publishers the user ignored. */
-  readonly lists: IgnoreLists;
   /** The tab last shown, kept across visits. */
   readonly uiState: UiState;
-  /** Density and the page-only pieces: the privacy card and the long footer. */
-  readonly context: SettingsContext;
   /**
    * Tabs on the page and in the dialog, each tag with a color field; one row per tag in the
    * toolbar popup, without one.
    */
   readonly layout: SettingsLayout;
-  /** The catalog locales this build ships, for the language picker. */
-  readonly locales: readonly string[];
   /** Renders the product heading; omitted where the host already titles the form. */
   readonly header?: SettingsHeader;
   /** The full options page, behind the popup's gear and its tag names. */
@@ -79,13 +62,6 @@ export interface SettingsFormDeps {
   readonly openSettings?: (id: TabId | undefined) => void;
   /** Leaves the settings for the store tab they came from; draws the header's Go back. */
   readonly goBack?: () => void;
-  /** Gives the form its Sample settings and Backup cards; the toolbar popup has none. */
-  readonly backup?: BackupFormDeps;
-  /**
-   * The store behind the settings, the lists and the stored verdicts. It gives Data its Lookup
-   * results and Reset cards; the toolbar popup has none.
-   */
-  readonly store?: KeyValueStore;
   /** The tab to show first, from the page's location fragment; else the stored one. */
   readonly initialTab?: TabId;
   /** Hears each tab shown after the first, for the page to mirror in its fragment. */
@@ -101,12 +77,6 @@ export interface SettingsFormDeps {
    */
   readonly powerSlot?: HTMLElement;
 }
-
-/**
- * The download and file chooser of the Backup card, the clock that dates a backup, and the
- * restore report a page keeps across its reload.
- */
-type BackupFormDeps = Pick<BackupCardDeps, "files" | "clock" | "restored" | "onRestoring">;
 
 export interface SettingsForm {
   /** Reads the ignore lists again, after another tab changed one. */
@@ -150,7 +120,7 @@ export async function mountSettingsForm(
     try {
       return await deps.uiState.read();
     } catch (problem: unknown) {
-      deps.logger.error(new TksError("error_ui_state_read", {}, { cause: problem }));
+      failureText(deps, "error_ui_state_read", {}, problem);
       return undefined;
     }
   }
@@ -173,6 +143,19 @@ export async function mountSettingsForm(
       unsaid = text;
     }
   };
+
+  /** The tag order the tabs and the popup's rows show now. */
+  let arranged: readonly KindId[] = KIND_IDS;
+
+  /** Puts the tabs, or the popup's rows, in the person's tag order when it changed. */
+  function arrange(order: readonly KindId[]): void {
+    if (sameList(arranged, order)) {
+      return;
+    }
+    arranged = order;
+    tabs?.order(tabsInOrder(arranged));
+    rows.append(...arranged.flatMap((id) => rowOf.get(id)?.node ?? []));
+  }
 
   const saving = createSettingsSave({
     doc,
@@ -209,7 +192,9 @@ export async function mountSettingsForm(
 
   const scopes = createAllowScopes({
     doc,
+    element,
     i18n,
+    logger: deps.logger,
     dates,
     prefix,
     lists: deps.lists,
@@ -237,10 +222,24 @@ export async function mountSettingsForm(
   rows.append(...[...rowOf.values()].map((each) => each.node));
   const built = tabs === undefined
     ? undefined
-    : tabbedBody(tabs, { form: deps, ctx, dates, scopes, chipFields, saving, say, speak });
+    : tabbedBody(tabs, {
+      form: deps,
+      ctx,
+      dates,
+      scopes,
+      chipFields,
+      save: (patch, key, spoken) => saving.save(patch, key, spoken),
+      say,
+    });
   /** Each tag's controls: in its tab's card, or in its popup row. */
   const controls: ReadonlyMap<KindId, KindControls> = built?.controls
     ?? new Map([...rowOf].map(([id, each]) => [id, each.controls]));
+  const colors = createColorFields({
+    root,
+    controls,
+    failed: () => saving.failed(),
+    save: (patch, key) => saving.save(patch, key),
+  });
 
   const footer = element("div", "tks-options-footer");
   if (context === "popup") {
@@ -259,6 +258,7 @@ export async function mountSettingsForm(
     : createLoadStrip(doc, i18n, deps.progress, { idPrefix: prefix });
   const header = deps.header === undefined ? undefined : settingsHeader(deps.header, {
     doc,
+    element,
     i18n,
     prefix,
     power: power.element,
@@ -273,10 +273,17 @@ export async function mountSettingsForm(
   root.classList.add("tks-options");
   root.setAttribute("data-tks-context", context);
   root.setAttribute("data-tks-view", deps.layout);
-  // Above the tabs, where no tab can hide it
   // The feedback bar goes with the tabs, on the page and in the dialog; the popup has none
   const feedback = built === undefined ? [] : [createFeedbackFooter(doc, i18n)];
-  root.replaceChildren(...top, saving.loadError, built?.frame ?? rows, footer, ...feedback, live);
+  root.replaceChildren(
+    ...top,
+    // Above the tabs, where no tab can hide it
+    saving.loadError,
+    built?.frame ?? rows,
+    footer,
+    ...feedback,
+    live,
+  );
   mounted = true;
   if (unsaid !== undefined) {
     speak(unsaid);
@@ -303,19 +310,6 @@ export async function mountSettingsForm(
     allowChanges(false);
   }
 
-  /** The tag order the tabs and the popup's rows show now. */
-  let arranged: readonly KindId[] = KIND_IDS;
-
-  /** Puts the tabs, or the popup's rows, in the person's tag order when it changed. */
-  function arrange(order: readonly KindId[]): void {
-    if (sameList(arranged, order)) {
-      return;
-    }
-    arranged = order;
-    tabs?.order(tabsInOrder(arranged));
-    rows.append(...arranged.flatMap((id) => rowOf.get(id)?.node ?? []));
-  }
-
   function sync(): void {
     const current = saving.current();
     arrange(current.order);
@@ -333,38 +327,6 @@ export async function mountSettingsForm(
     strip?.power(current.enabled);
   }
 
-  /**
-   * The color square: its value becomes the hex text, which then takes the text's way, live on
-   * `input` and saved on `change`. True when the target was a square.
-   */
-  function onPicker(target: EventTarget | null, commit: boolean): boolean {
-    if (!(target instanceof HTMLInputElement)) {
-      return false;
-    }
-    const id = v.safeParse(KindIdSchema, target.getAttribute(PICKER_ATTRIBUTE));
-    const own = id.success ? controls.get(id.output)?.color : undefined;
-    if (!id.success || own === undefined) {
-      return false;
-    }
-    if (!saving.failed()) {
-      own.input.value = target.value;
-      if (commit) {
-        commitColor(id.output, own);
-      } else {
-        previewColor(root, id.output, own);
-      }
-    }
-    return true;
-  }
-
-  /** The text is committed (Enter or leaving the field): a valid color is saved, normalized. */
-  function commitColor(id: KindId, own: ColorControls): void {
-    const typed = checkColor(own);
-    if (typed.valid) {
-      void saving.save(forKind(id, { color: typed.color }), errorKey("color", id));
-    }
-  }
-
   function onChange(target: EventTarget | null): void {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) {
       return;
@@ -373,49 +335,22 @@ export async function mountSettingsForm(
     if (!field.success) {
       return;
     }
+    // Any change, a color field's included, syncs back while the load failed
     if (saving.failed()) {
       sync();
       return;
     }
-    const id = v.safeParse(KindIdSchema, target.getAttribute("data-tks-for"));
-    const kind = id.success ? KIND_BY_ID[id.output] : undefined;
+    // The color fields save their own changes
     if (field.output === "color") {
-      const own = kind === undefined ? undefined : controls.get(kind.id)?.color;
-      if (kind !== undefined && own !== undefined) {
-        commitColor(kind.id, own);
-      }
       return;
     }
-    const patch = patchFor(field.output, kind, target, controls);
+    const id = v.safeParse(KindIdSchema, target.getAttribute("data-tks-for"));
+    const kind = id.success ? KIND_BY_ID[id.output] : undefined;
+    const facets = id.success ? controls.get(id.output)?.facets : undefined;
+    const patch = patchFor(field.output, kind, target, facets);
     if (patch !== undefined) {
       void saving.save(patch, errorKey(field.output, kind?.id));
     }
-  }
-
-  function onInput(target: EventTarget | null): void {
-    if (!(target instanceof HTMLInputElement) || saving.failed()) {
-      return;
-    }
-    const id = v.safeParse(KindIdSchema, target.getAttribute("data-tks-for"));
-    const field = v.safeParse(FieldSchema, target.getAttribute("data-tks-setting"));
-    const own = id.success ? controls.get(id.output)?.color : undefined;
-    if (id.success && field.success && field.output === "color" && own !== undefined) {
-      previewColor(root, id.output, own);
-    }
-  }
-
-  /** The Reset button of a color field: clears the color, whatever the text says. */
-  function resetColor(button: HTMLElement): void {
-    const id = v.safeParse(KindIdSchema, button.getAttribute(COLOR_RESET_ATTRIBUTE));
-    const own = id.success ? controls.get(id.output)?.color : undefined;
-    if (!id.success || own === undefined || saving.failed()) {
-      return;
-    }
-    clearColor(own);
-    void saving.save(forKind(id.output, { color: undefined }), errorKey("color", id.output))
-      .then(() => {
-        own.input.focus();
-      });
   }
 
   async function remember(id: TabId): Promise<void> {
@@ -423,7 +358,7 @@ export async function mountSettingsForm(
       await deps.uiState.setTab(id);
     } catch (problem: unknown) {
       // The tab stays on screen; only the memory of it is lost.
-      deps.logger.error(new TksError("error_ui_state_save", {}, { cause: problem }));
+      failureText(deps, "error_ui_state_save", {}, problem);
     }
   }
 
@@ -479,11 +414,6 @@ export async function mountSettingsForm(
       }
       return;
     }
-    const reset = target.closest<HTMLElement>(`[${COLOR_RESET_ATTRIBUTE}]`);
-    if (reset !== null) {
-      resetColor(reset);
-      return;
-    }
     const button = target.closest<HTMLElement>(`[${RESTORE_ATTRIBUTE}]`);
     if (button !== null) {
       void scopes.restore(button);
@@ -495,20 +425,14 @@ export async function mountSettingsForm(
       return;
     }
     built?.order.handle(event);
-    if (chipFields.handle(event)) {
+    if (chipFields.handle(event) || colors.handle(event)) {
       return;
     }
     switch (event.type) {
       case "change":
-        if (!onPicker(event.target, true)) {
-          onChange(event.target);
-        }
+        onChange(event.target);
         break;
       case "input":
-        if (!onPicker(event.target, false)) {
-          onInput(event.target);
-        }
-        break;
       case "keydown":
       case "pointerdown":
         break;

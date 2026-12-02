@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CountingStore } from "../../../tests/helpers/counting-store";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { found } from "../../../tests/helpers/found";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { loggedFailure } from "../../../tests/helpers/recording-logger";
 import {
   BANNERLESS_KINDS,
   isValveKind,
@@ -81,10 +83,10 @@ function press(target: Element, key: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 }
 
-/** Settings on a store of their own whose every read rejects with `cause`. */
-function unreadableSettings(cause = new Error()) {
+/** Settings on a store of their own whose every read rejects. */
+function unreadableSettings() {
   const settings = createSettingsSource(fake.store());
-  vi.spyOn(settings, "read").mockRejectedValue(cause);
+  vi.spyOn(settings, "read").mockRejectedValue(new Error());
   return settings;
 }
 
@@ -110,7 +112,8 @@ async function setup(overrides: Partial<SettingsFormDeps> = {}) {
   await ignore("drm", games.drm);
   await ignore(ALLOW_ALL, games.every);
   await ignore("kernel", games.older);
-  const mounted = await mountForm({ settings, lists, locales: ["en", "es"], ...overrides });
+  const { logger, sink } = fake.logger();
+  const mounted = await mountForm({ settings, lists, logger, locales: ["en", "es"], ...overrides });
   const { root, panel } = mounted;
   const control = (selector: string): HTMLElement => {
     const found = root.querySelector<HTMLElement>(selector);
@@ -157,6 +160,7 @@ async function setup(overrides: Partial<SettingsFormDeps> = {}) {
     [...section.querySelectorAll(".tks-allow-name")].map((name) => name.textContent);
   return {
     ...mounted,
+    sink,
     settings,
     lists,
     allowList,
@@ -1497,18 +1501,23 @@ describe("the ignored items", () => {
     "says that the %s list could not be read, not that nothing is ignored",
     async (of) => {
       const lists = createIgnoreLists(fake.store(), fake.clock(make.time()));
-      vi.spyOn(lists.games, "list").mockRejectedValue(new Error());
-      const { ignored } = await setup({ lists });
+      const cause = new Error();
+      vi.spyOn(lists.games, "list").mockRejectedValue(cause);
+      const { ignored, sink } = await setup({ lists });
       const error = ignored(of).querySelector<HTMLElement>(`.${FIELD_ERROR}`);
       expect(error?.hidden).toBe(false);
       expect(error?.textContent).toBe(i18n.t("error_allow_list_load"));
       expect(ignored(of).querySelector(".tks-empty")).toBeNull();
+      expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+        ...loggedFailure(i18n, "error_allow_list_load", cause),
+      );
     },
   );
 
   it("keeps an item and shows an error when stopping to ignore it fails", async () => {
-    const { allowList, control, games } = await setup();
-    vi.spyOn(allowList, "remove").mockRejectedValue(new Error());
+    const { allowList, control, games, sink } = await setup();
+    const cause = new Error();
+    vi.spyOn(allowList, "remove").mockRejectedValue(cause);
     const button = control(restore(games.newer.id, "ai"));
     button.click();
     const error = button.parentElement?.querySelector<HTMLElement>(`.${FIELD_ERROR}`);
@@ -1516,6 +1525,9 @@ describe("the ignored items", () => {
       expect(error?.hidden).toBe(false);
     });
     expect(error?.textContent).toBe(i18n.t("error_allow_list_save"));
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, "error_allow_list_save", cause),
+    );
   });
 
   it("reads the lists again on request, for a change made in another tab", async () => {
@@ -1640,50 +1652,50 @@ describe("a failed read of the settings", () => {
 });
 
 describe("a caught failure", () => {
-  /** A stored tab whose read or write rejects with `cause`. */
-  const failingUiState = (method: "read" | "setTab", cause: Error) => {
-    const uiState = createUiState(fake.store());
-    vi.spyOn(uiState, method).mockRejectedValue(cause);
-    return { uiState };
-  };
-
   it.each<
     readonly [
       BareMessageKey,
-      (cause: Error) => Partial<SettingsFormDeps>,
+      "break" | "breakWrites",
+      (store: CountingStore) => Partial<SettingsFormDeps>,
       (form: MountedForm) => void,
     ]
   >([
-    ["error_settings_load", (cause) => ({ settings: unreadableSettings(cause) }), () => undefined],
+    [
+      "error_settings_load",
+      "break",
+      (store) => ({ settings: createSettingsSource(store) }),
+      () => undefined,
+    ],
     [
       "error_settings_save",
-      (cause) => {
-        const settings = createSettingsSource(fake.store());
-        vi.spyOn(settings, "patch").mockRejectedValue(cause);
-        return { settings };
-      },
+      "breakWrites",
+      (store) => ({ settings: createSettingsSource(store) }),
       ({ root }) => {
         change(found(root.querySelector("[data-tks-setting=badge]"), "badge"));
       },
     ],
-    ["error_ui_state_read", (cause) => failingUiState("read", cause), () => undefined],
+    [
+      "error_ui_state_read",
+      "break",
+      (store) => ({ uiState: createUiState(store) }),
+      () => undefined,
+    ],
     [
       "error_ui_state_save",
-      (cause) => failingUiState("setTab", cause),
+      "breakWrites",
+      (store) => ({ uiState: createUiState(store) }),
       ({ tab }) => {
         tab("ai").click();
       },
     ],
-  ])("logs %s with the cause it caught", async (code, failing, act) => {
+  ])("logs %s with the cause it caught", async (code, fault, failing, act) => {
     const cause = new Error();
+    const store = fake.countingStore(fake.store());
+    store[fault](cause);
     const { logger, sink } = fake.logger();
-    act(await mountForm({ logger, ...failing(cause) }));
+    act(await mountForm({ logger, ...failing(store) }));
     await vi.waitFor(() => {
-      expect(sink.error).toHaveBeenCalledExactlyOnceWith(
-        "[tks]",
-        i18n.t(code),
-        expect.objectContaining({ code, cause }),
-      );
+      expect(sink.error).toHaveBeenCalledExactlyOnceWith(...loggedFailure(i18n, code, cause));
     });
   });
 });
@@ -1891,17 +1903,22 @@ describe.each(CREATOR_ROLES)("the ignored %ss", (role) => {
   });
 
   it("says that the list could not be read, not that nothing is ignored", async () => {
-    const { lists, form, ignored } = await setup();
-    vi.spyOn(lists.creators[role], "list").mockRejectedValue(new Error());
+    const { lists, form, ignored, sink } = await setup();
+    const cause = new Error();
+    vi.spyOn(lists.creators[role], "list").mockRejectedValue(cause);
     await form.refreshAllowList();
     const error = block(ignored(ALLOW_ALL))?.querySelector<HTMLElement>(`.${FIELD_ERROR}`);
     expect(error?.hidden).toBe(false);
     expect(error?.textContent).toBe(i18n.t("error_creator_list_load"));
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, "error_creator_list_load", cause),
+    );
   });
 
   it("keeps the creator and shows an error when stopping to ignore it fails", async () => {
-    const { list, control } = await seeded();
-    vi.spyOn(list, "remove").mockRejectedValue(new Error());
+    const { list, control, sink } = await seeded();
+    const cause = new Error();
+    vi.spyOn(list, "remove").mockRejectedValue(cause);
     const button = control(stop(byClan.key, "ai"));
     button.click();
     const error = button.parentElement?.querySelector<HTMLElement>(`.${FIELD_ERROR}`);
@@ -1909,6 +1926,9 @@ describe.each(CREATOR_ROLES)("the ignored %ss", (role) => {
       expect(error?.hidden).toBe(false);
     });
     expect(error?.textContent).toBe(i18n.t("error_creator_list_save"));
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(
+      ...loggedFailure(i18n, "error_creator_list_save", cause),
+    );
     expect((await list.list()).ai.size).toBe(1);
   });
 });

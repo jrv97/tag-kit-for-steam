@@ -2,24 +2,32 @@ import { readSample } from "../backup/sample";
 import { PRIVACY_POLICY_URL } from "../feedback-links";
 import { languageTag } from "../i18n/intl";
 import type { BareMessageKey } from "../i18n/t";
+import type { IgnoreLists } from "../ignored";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import { KINDS } from "../kinds/registry";
+import type { Logger } from "../log";
+import type { KeyValueStore } from "../ports";
 import { ALLOW_ALL } from "../settings/allow-data";
-import { AUTO_LOCALE } from "../settings/settings";
+import { AUTO_LOCALE, type SettingsPatch } from "../settings/settings";
+import type { StoredSettings } from "../settings/settings-source";
 import type { AllowScopes, ScopeCard } from "./allow-scopes";
-import { createBackupCard } from "./backup-card";
+import { type BackupCardDeps, createBackupCard } from "./backup-card";
 import { type ActionCard, titledCard } from "./card-parts";
 import type { ChipFields } from "./chip-fields";
-import { newTabLink } from "./element";
+import { newTabLink, TRUE } from "./element";
 import { kindCard, kindName } from "./kind-card";
-import { colorHelp, type ControlContext, type KindControls } from "./kind-controls";
+import {
+  colorHelp,
+  type ControlContext,
+  errorKey,
+  type KindControls,
+  ORDER_ERROR,
+} from "./kind-controls";
 import { keyDescription } from "./kind-keys";
 import { createLookupCard } from "./lookup-card";
 import { createOrderCard, type OrderCard } from "./order-card";
 import { createResetCard } from "./reset-card";
 import { createSampleCard, type SampleCard } from "./sample-card";
-import type { SettingsFormDeps } from "./settings-form";
-import { errorKey, ORDER_ERROR, type SettingsSave } from "./settings-save";
 import {
   BACKUPS_TAB,
   DATA_TAB,
@@ -30,9 +38,6 @@ import {
 } from "./tab-id";
 import type { Tabs } from "./tabs";
 
-/** ARIA tokens, not copy. */
-const TRUE = "true";
-
 /** What names each tab that is no tag's, on the tab and as the heading over its cards. */
 const FIXED_TAB_TITLES: Readonly<Record<FixedTabId, BareMessageKey>> = {
   general: "options_tab_general",
@@ -40,21 +45,46 @@ const FIXED_TAB_TITLES: Readonly<Record<FixedTabId, BareMessageKey>> = {
   data: "options_tab_data",
 };
 
+/** The full options page, or the compact toolbar popup and userscript dialog. */
+export type SettingsContext = "page" | "popup";
+
+/**
+ * The download and file chooser of the Backup card, the clock that dates a backup, and the
+ * restore report a page keeps across its reload.
+ */
+type BackupFormDeps = Pick<BackupCardDeps, "files" | "clock" | "restored" | "onRestoring">;
+
+/** What the tabs read from the form's deps. */
+export interface TabbedFormDeps {
+  readonly settings: StoredSettings;
+  /** The games, developers and publishers the user ignored. */
+  readonly lists: IgnoreLists;
+  /** Logs each failure the form catches, with its cause. */
+  readonly logger: Pick<Logger, "error">;
+  /** Density and the page-only pieces: the privacy card and the long footer. */
+  readonly context: SettingsContext;
+  /** The catalog locales this build ships, for the language picker. */
+  readonly locales: readonly string[];
+  /** Gives the form its Sample settings and Backup cards; the toolbar popup has none. */
+  readonly backup?: BackupFormDeps;
+  /**
+   * The store behind the settings, the lists and the stored verdicts. It gives Data its Lookup
+   * results and Reset cards; the toolbar popup has none.
+   */
+  readonly store?: KeyValueStore;
+}
+
 /** What the tabs draw with: the form's deps and the parts the form built for every tab. */
 interface TabbedBodyDeps {
-  readonly form: Pick<
-    SettingsFormDeps,
-    "settings" | "lists" | "logger" | "context" | "locales" | "backup" | "store"
-  >;
+  readonly form: TabbedFormDeps;
   readonly ctx: ControlContext;
   readonly dates: Intl.DateTimeFormat;
   readonly scopes: AllowScopes;
   readonly chipFields: ChipFields;
-  readonly saving: SettingsSave;
+  /** Stores a patch, shows a failure on the lines filed under `key` and says `spoken`. */
+  readonly save: (patch: SettingsPatch, key: string, spoken?: string) => Promise<void>;
   /** Says a card's result once the form is in the page. */
   readonly say: (text: string) => void;
-  /** Says a step of the Tag order card at once. */
-  readonly speak: (text: string) => void;
 }
 
 /** The tabs' frame and what the form syncs and routes events to. */
@@ -83,9 +113,9 @@ function autonym(locale: string): string {
 
 /** The fixed tabs, then a tab per kind with its settings and what is ignored for it. */
 export function tabbedBody(tabs: Tabs<TabId>, deps: TabbedBodyDeps): TabbedBody {
-  const { form, ctx, scopes, chipFields, saving, say } = deps;
+  const { form, ctx, scopes, chipFields, say } = deps;
   const { doc, element, i18n, prefix } = ctx;
-  const { settings, lists, backup, store } = form;
+  const { settings, lists, logger, backup, store } = form;
 
   function card(title: string, id: string): HTMLElement {
     return titledCard(doc, title, prefix + id).section;
@@ -123,6 +153,7 @@ export function tabbedBody(tabs: Tabs<TabId>, deps: TabbedBodyDeps): TabbedBody 
     ? undefined
     : createSampleCard(doc, {
       i18n,
+      logger,
       settings,
       sample,
       files: backup.files,
@@ -154,7 +185,7 @@ export function tabbedBody(tabs: Tabs<TabId>, deps: TabbedBodyDeps): TabbedBody 
     languageLabel,
     picker,
     element("span", "tks-field-help", i18n.t("options_language_help")),
-    saving.fieldError(errorKey("locale")),
+    ctx.error(errorKey("locale")),
   );
   languageCard.append(languageField);
   general.append(languageCard);
@@ -169,11 +200,11 @@ export function tabbedBody(tabs: Tabs<TabId>, deps: TabbedBodyDeps): TabbedBody 
   const order = createOrderCard(doc, {
     i18n,
     idPrefix: prefix,
-    announce: deps.speak,
+    announce: say,
     save: (value, spoken) => {
-      void saving.save({ order: value }, ORDER_ERROR, spoken);
+      void deps.save({ order: value }, ORDER_ERROR, spoken);
     },
-    error: saving.fieldError(ORDER_ERROR),
+    error: ctx.error(ORDER_ERROR),
   });
   general.append(order.section);
 
@@ -183,7 +214,7 @@ export function tabbedBody(tabs: Tabs<TabId>, deps: TabbedBodyDeps): TabbedBody 
     settings,
     lists,
     i18n,
-    logger: form.logger,
+    logger,
     dates: deps.dates,
     idPrefix: prefix,
     announce: say,
@@ -196,9 +227,10 @@ export function tabbedBody(tabs: Tabs<TabId>, deps: TabbedBodyDeps): TabbedBody 
   // Data: what this build keeps on the device, and on the page what it never sends
   const data = tabs.panel(DATA_TAB);
   const dataCards: readonly ActionCard[] = store === undefined ? [] : [
-    createLookupCard(doc, { i18n, store, idPrefix: prefix, announce: say }),
+    createLookupCard(doc, { i18n, logger, store, idPrefix: prefix, announce: say }),
     createResetCard(doc, {
       i18n,
+      logger,
       settings,
       games: scopes.games,
       creators: scopes.creators,

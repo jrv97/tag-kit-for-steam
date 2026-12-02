@@ -1,9 +1,10 @@
 import type { FacetDefinition, FacetId, TagKind } from "../kinds/kind";
 import { titledCard } from "./card-parts";
-import { newTabLink } from "./element";
+import { newTabLink, TRUE } from "./element";
 import {
   colorField,
   type ControlContext,
+  errorKey,
   facetsField,
   filterField,
   filterSegment,
@@ -11,11 +12,8 @@ import {
   switchField,
 } from "./kind-controls";
 import { keyText } from "./kind-keys";
-import { errorKey } from "./settings-save";
 import { tabHash } from "./tab-id";
 
-/** ARIA tokens, not copy. */
-const TRUE = "true";
 /** Names the tab a popup row's link opens. */
 export const OPEN_TAB_ATTRIBUTE = "data-tks-open-tab";
 

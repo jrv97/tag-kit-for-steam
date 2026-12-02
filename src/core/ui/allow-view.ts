@@ -1,5 +1,4 @@
 import type { BareMessageKey } from "../i18n/t";
-import type { MessageCatalog } from "../ports";
 import {
   type AllowEntries,
   type AllowEntry,
@@ -9,6 +8,7 @@ import {
 } from "../settings/allow-data";
 import type { ScopedList } from "../settings/allow-list";
 import { elementFactory, errorLine, FIELD_ERROR, quietButton } from "./element";
+import { type FailureDeps, failureText } from "./failure";
 
 /** What marks a "Stop ignoring" button, with the key of the item it restores. */
 export const RESTORE_ATTRIBUTE = "data-tks-restore";
@@ -32,10 +32,12 @@ export interface AllowSpec<Key> {
   restored(name: string, of: AllowScope): string;
 }
 
-/** What every list draws with: the document, the copy, the date format and the id prefix. */
-export interface AllowViewContext {
+/**
+ * What every list draws with: the document, the copy, the date format and the id prefix, and the
+ * logger of each failure it shows.
+ */
+export interface AllowViewContext extends FailureDeps {
   readonly doc: Document;
-  readonly i18n: MessageCatalog;
   readonly dates: Intl.DateTimeFormat;
   readonly prefix: string;
   /** The name of a scope: Steam's line for a tag, or all tags. */
@@ -107,8 +109,10 @@ export function createAllowSource<Key extends string | number>(
     async refresh() {
       try {
         entries = await spec.list.list();
-      } catch {
+      } catch (problem: unknown) {
         entries = undefined;
+        // Logs the cause; `loadError` draws the line in each scope
+        failureText(context, spec.loadError, {}, problem);
       }
     },
 
@@ -151,7 +155,9 @@ export function createAllowSource<Key extends string | number>(
       const name = row?.querySelector(".tks-allow-name")?.textContent ?? "";
       try {
         await spec.list.remove(of, key);
-      } catch {
+      } catch (problem: unknown) {
+        // Logs the cause; the item's line holds this text from the start
+        failureText(context, spec.saveError, {}, problem);
         const error = row?.querySelector<HTMLElement>(`.${FIELD_ERROR}`);
         if (error !== null && error !== undefined) {
           error.hidden = false;

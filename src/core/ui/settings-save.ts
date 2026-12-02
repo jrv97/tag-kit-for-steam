@@ -1,5 +1,3 @@
-import { TksError } from "../errors";
-import type { KindId } from "../kinds/id";
 import type { Logger } from "../log";
 import type { MessageCatalog } from "../ports";
 import {
@@ -12,17 +10,7 @@ import type { StoredSettings } from "../settings/settings-source";
 import { errorLine, FIELD_ERROR } from "./element";
 import { failureText } from "./failure";
 
-/** The error key of the Tag order card, which holds no `data-tks-setting` control. */
-export const ORDER_ERROR = "order";
-/** The error key of the power switch, a button outside the delegated `change` path. */
-export const POWER_ERROR = "power";
-
-/** The key a save names its error line by: the field, after its kind for a kind's field. */
-export function errorKey(field: string, kind?: KindId): string {
-  return kind === undefined ? field : `${kind}:${field}`;
-}
-
-export interface SettingsSaveDeps {
+interface SettingsSaveDeps {
   readonly doc: Document;
   readonly i18n: MessageCatalog;
   readonly logger: Pick<Logger, "error">;
@@ -75,10 +63,8 @@ export function createSettingsSave(deps: SettingsSaveDeps): SettingsSave {
         return true;
       } catch (problem: unknown) {
         loadFailed = true;
-        loadError.textContent = failureText(
-          deps,
-          new TksError("error_settings_load", {}, { cause: problem }),
-        );
+        // Logs the cause; the line holds this text from the start
+        failureText(deps, "error_settings_load", {}, problem);
         loadError.hidden = false;
         return false;
       }
@@ -97,10 +83,10 @@ export function createSettingsSave(deps: SettingsSaveDeps): SettingsSave {
       try {
         current = await settings.patch(patch);
       } catch (problem: unknown) {
-        const text = failureText(deps, new TksError("error_settings_save", {}, { cause: problem }));
+        // Logs the cause; each field's line holds this text from the start
+        failureText(deps, "error_settings_save", {}, problem);
         deps.sync();
         if (error !== undefined) {
-          error.textContent = text;
           error.hidden = false;
         }
         return;

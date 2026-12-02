@@ -2,7 +2,6 @@ import { CREATOR_ROLES, type CreatorKey, type CreatorRole, toCreatorKey } from "
 import type { BareMessageKey } from "../i18n/t";
 import type { IgnoreLists } from "../ignored";
 import { KIND_BY_ID } from "../kinds/registry";
-import type { MessageCatalog } from "../ports";
 import { ALLOW_ALL, type AllowScope, parseGameKey } from "../settings/allow-data";
 import type { AppId } from "../types";
 import {
@@ -14,17 +13,18 @@ import {
   SCOPE_ATTRIBUTE,
 } from "./allow-view";
 import { titledCard } from "./card-parts";
-import { elementFactory, quietButton } from "./element";
+import { quietButton } from "./element";
+import type { FailureDeps } from "./failure";
+import type { ControlContext } from "./kind-controls";
 import { GENERAL_TAB } from "./tab-id";
+import { TAB_ATTRIBUTE } from "./tabs";
 
 const STORE_APP_URL = "https://store.steampowered.com/app/";
 
-interface AllowScopesDeps {
-  readonly doc: Document;
-  readonly i18n: MessageCatalog;
+interface AllowScopesDeps
+  extends Pick<ControlContext, "doc" | "element" | "i18n" | "prefix">, FailureDeps
+{
   readonly dates: Intl.DateTimeFormat;
-  /** Starts every id, so two forms on one page never share one. */
-  readonly prefix: string;
   /** The games, developers and publishers the user ignored. */
   readonly lists: IgnoreLists;
   /** Says an item that is no longer ignored through the form's live region. */
@@ -53,8 +53,7 @@ export interface AllowScopes {
 }
 
 export function createAllowScopes(deps: AllowScopesDeps): AllowScopes {
-  const { doc, i18n, prefix, lists } = deps;
-  const element = elementFactory(doc);
+  const { doc, element, i18n, prefix, lists } = deps;
   const cards: ScopeCard[] = [];
 
   /** The name of a scope: Steam's line for a tag, or all tags. */
@@ -87,7 +86,7 @@ export function createAllowScopes(deps: AllowScopesDeps): AllowScopes {
     };
   }
 
-  const context = { doc, i18n, dates: deps.dates, prefix, scopeName };
+  const context = { doc, i18n, logger: deps.logger, dates: deps.dates, prefix, scopeName };
   const gameSpec: AllowSpec<AppId> = {
     id: "allow",
     list: lists.games,
@@ -129,7 +128,7 @@ export function createAllowScopes(deps: AllowScopesDeps): AllowScopes {
     const note = element("p", "tks-allow-note", i18n.plural("options_allow_all_note", count));
     // A button, not a hash link: in the userscript dialog a hash would change the store's URL
     const show = quietButton(doc, i18n.t("options_allow_all_show"));
-    show.setAttribute("data-tks-tab", GENERAL_TAB);
+    show.setAttribute(TAB_ATTRIBUTE, GENERAL_TAB);
     note.append(" ", show);
     return note;
   }
