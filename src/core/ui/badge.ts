@@ -32,10 +32,13 @@ export function compactSize(width: number, height: number): CompactSize | undefi
 /** Written on a compact group: how far the store's text reaches into the image (CSS). */
 export const RESERVE_PROPERTY = "--tks-compact-reserve";
 /**
- * Set on a compact group until the next frame's fit check. CSS hides a `pending` group; a group
+ * Set on a group that folds until the next frame's fit check. CSS hides a `pending` group; a group
  * whose image narrowed stays in view as `check`.
  */
 export const FIT_ATTRIBUTE = "data-tks-fit";
+
+/** Set on a full group in a row with one line for its chips; CSS keeps the group to that line. */
+export const FOLD_ATTRIBUTE = "data-tks-fold";
 
 /** The person's text for a kind's chips; small images (`compact`) take the short one first. */
 export function ownText(
@@ -150,8 +153,16 @@ function setReserve(group: HTMLElement, reserve: number): void {
 function sameSlot(a: BadgeSlot, b: BadgeSlot): boolean {
   return a.anchor === b.anchor && a.position === b.position
     && (a.kind === "full"
-      ? b.kind === "full"
+      ? b.kind === "full" && a.fold === b.fold
       : b.kind === "compact" && a.size === b.size && a.reserve === b.reserve);
+}
+
+/**
+ * Whether a kind chip cut short folds into "+N". An image keeps none, a one-line row keeps its
+ * first, and a row that wraps keeps all.
+ */
+function folds({ slot, shown }: Draw): boolean {
+  return slot.kind === "compact" ? shown > 0 : slot.fold && shown > 1;
 }
 
 /** The width of a compact slot's image box; 0 for a full slot. */
@@ -159,10 +170,20 @@ function widthOf(slot: BadgeSlot): number {
   return slot.kind === "compact" ? slot.width : 0;
 }
 
-/** Whether a chip of the group shows its text cut short. */
+/** Whether a chip is as wide as its own cap, which cuts a long text in any room. */
+function atCap(chip: Element | null): boolean {
+  if (chip === null) {
+    return false;
+  }
+  // "none" parses to NaN, which no width reaches; half a pixel absorbs subpixel rounding.
+  const cap = chip.ownerDocument.defaultView?.getComputedStyle(chip).maxInlineSize ?? "none";
+  return chip.getBoundingClientRect().width >= Number.parseFloat(cap) - 0.5;
+}
+
+/** Whether a chip of the group shows its text cut short for lack of room. */
 function cutShort(group: Element): boolean {
-  for (const label of group.querySelectorAll(".tks-compact-label")) {
-    if (label.scrollWidth > label.clientWidth) {
+  for (const label of group.querySelectorAll(".tks-compact-label, .tks-badge-label")) {
+    if (label.scrollWidth > label.clientWidth && !atCap(label.parentElement)) {
       return true;
     }
   }
@@ -187,20 +208,20 @@ export interface BadgeRendererOptions {
    * capsule UI shares it, which keeps every read of a frame before its writes.
    */
   readonly frame?: FramePhases;
-  /** Whether a compact group shows a chip's text cut short; reads the labels' widths by default. */
+  /** Whether a folding group shows a chip's text cut short; reads the labels' widths by default. */
   readonly overflows?: (group: Element) => boolean;
 }
 
 /**
  * Draws a host's chips in the slot its placement chose: one text chip for each kind that is
  * disclosed, not ignored and shown by its settings, in the person's tag order. A placement shows
- * the first `maxChips` of them; a "+N" chip stands for the rest. On an image, a kind chip that
- * does not fit whole folds into the "+N" chip too, checked in the next frame. A wider image draws
- * a folded group again; any other new width checks the group in place. Chips in view stay until the
- * group that replaces them has passed its check. Each chip shows the person's
- * text when there is one. Every chip registers with the hover card, which lists all the kinds. A
- * host with no such kind loses its chips. The chips of a host sit in one group, so a refresh
- * removes and places them as one.
+ * the first `maxChips` of them; a "+N" chip stands for the rest. On an image or a one-line row, a
+ * kind chip that does not fit whole folds into the "+N" chip too, checked in the next frame, down
+ * to the chips the slot keeps. A wider image draws a folded group again; any other new width checks
+ * the group in place. Chips in view stay until the group that replaces them has passed its check.
+ * Each chip shows the person's text when there is one. Every chip registers with the hover card,
+ * which lists all the kinds. A host with no such kind loses its chips. The chips of a host sit in
+ * one group, so a refresh removes and places them as one.
  */
 export function createBadgeRenderer(
   doc: Document,
@@ -214,7 +235,7 @@ export function createBadgeRenderer(
   const overflows = options.overflows ?? cutShort;
   const list = listFormat(i18n.locale);
   const drawn = new WeakMap<Element, Drawn>();
-  /** Hosts whose compact chips wait for the next frame to check that they fit. */
+  /** Hosts whose chips wait for the next frame to check that they fit. */
   let fitting = new Set<Element>();
 
   function chipFor(slot: BadgeSlot, text: ChipText, kind?: KindId): HTMLElement {
@@ -237,6 +258,8 @@ export function createBadgeRenderer(
     }
     if (slot.kind === "compact") {
       setReserve(group, slot.reserve);
+    } else if (slot.fold) {
+      group.setAttribute(FOLD_ATTRIBUTE, TRUE);
     }
     return group;
   }
@@ -264,24 +287,26 @@ export function createBadgeRenderer(
   }
 
   /**
-   * Places a host's chips. Compact kind chips wait hidden for the next fit check, and `replaces`,
-   * the group in view, stays until they pass it.
+   * Places a host's chips. Kind chips that fold wait hidden for the next fit check. On an image,
+   * `replaces`, the group in view, stays until they pass it; a row's goes at once, as both groups
+   * would take a line.
    */
   function place(host: Element, draw: Draw, replaces?: HTMLElement): void {
     const group = build(draw);
     draw.slot.anchor.insertAdjacentElement(draw.slot.position, group);
     if (draw.slot.kind === "compact") {
       linkCompact(group, host);
-      if (draw.shown > 0) {
-        group.setAttribute(FIT_ATTRIBUTE, "pending");
-      }
+    }
+    const waits = folds(draw);
+    if (waits) {
+      group.setAttribute(FIT_ATTRIBUTE, "pending");
     }
     bind(group, draw.present);
-    const waits = group.hasAttribute(FIT_ATTRIBUTE);
-    if (!waits) {
+    const holds = waits && draw.slot.kind === "compact";
+    if (!holds) {
       detach(replaces);
     }
-    drawn.set(host, { ...draw, group, replaces: waits ? replaces : undefined });
+    drawn.set(host, { ...draw, group, replaces: holds ? replaces : undefined });
     if (waits) {
       check(host);
     }
@@ -319,9 +344,10 @@ export function createBadgeRenderer(
       bind(current.group, present);
     }
     drawn.set(host, { ...current, present, slot });
-    const { group, shown } = current;
+    const { group } = current;
     if (
-      widthOf(slot) !== widthOf(current.slot) && shown > 0 && !group.hasAttribute(FIT_ATTRIBUTE)
+      widthOf(slot) !== widthOf(current.slot) && folds(current)
+      && !group.hasAttribute(FIT_ATTRIBUTE)
     ) {
       group.setAttribute(FIT_ATTRIBUTE, "check");
     }
@@ -350,7 +376,7 @@ export function createBadgeRenderer(
         if (drawn.get(host) !== current) {
           continue;
         }
-        if (short && current.shown > 0) {
+        if (short && folds(current)) {
           redraw(host, current, { ...current, shown: current.shown - 1 });
         } else {
           current.group.removeAttribute(FIT_ATTRIBUTE);

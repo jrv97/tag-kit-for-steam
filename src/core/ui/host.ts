@@ -5,12 +5,18 @@ import type { KindVerdicts } from "../kinds/verdicts";
 export type CompactSize = "text" | "large";
 
 /**
- * Where a host's badge goes. The placement picks the anchor and the position; for a compact badge
- * the scanner measures the image box in its batched read and passes the tier, the box's width and
- * how far the store's deal labels reach into it.
+ * Where a host's badge goes. The placement picks the anchor and the position, and whether a full
+ * badge folds chips that do not fit its one line. For a compact badge the scanner measures the
+ * image box in its batched read and passes the tier, the box's width and how far the store's deal
+ * labels reach into it.
  */
 export type BadgeSlot =
-  | { readonly kind: "full"; readonly anchor: Element; readonly position: InsertPosition; }
+  | {
+    readonly kind: "full";
+    readonly anchor: Element;
+    readonly position: InsertPosition;
+    readonly fold: boolean;
+  }
   | {
     readonly kind: "compact";
     readonly anchor: Element;

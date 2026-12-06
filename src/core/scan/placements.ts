@@ -40,6 +40,8 @@ export interface OverlayPlacement extends PlacementBase {
 export interface RowPlacement extends PlacementBase {
   readonly badge: "full";
   readonly slot: "after" | "end";
+  /** The row has one line for the chips: a kind chip cut short folds into "+N", as on an image. */
+  readonly fold?: true;
 }
 
 export type Placement = OverlayPlacement | RowPlacement;
@@ -172,6 +174,7 @@ export const PLACEMENTS: readonly Placement[] = [
     maxChips: SUGGESTION_CHIPS,
     badge: "full",
     slot: "after",
+    fold: true,
     anchor: firstTextLeaf,
   },
   {

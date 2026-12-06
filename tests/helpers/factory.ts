@@ -165,6 +165,15 @@ function loadProgress(overrides: Partial<LoadProgress> = {}): LoadProgress {
 }
 
 type CompactSlot = Extract<BadgeSlot, { kind: "compact"; }>;
+type FullSlot = Extract<BadgeSlot, { kind: "full"; }>;
+
+/** A full badge slot after `anchor` on a row that wraps. Overrides win. */
+function fullSlot(
+  anchor: Element,
+  overrides: Partial<Omit<FullSlot, "kind" | "anchor">> = {},
+): FullSlot {
+  return { kind: "full", anchor, position: "afterend", fold: false, ...overrides };
+}
 
 /**
  * A compact badge slot at the end of `anchor`: a text tier image box 300px wide with no store
@@ -229,6 +238,8 @@ export const make = {
   chipText: freshChipText,
   /** A compact badge slot on an image box; overrides win. */
   compactSlot,
+  /** A full badge slot on a row; overrides win. */
+  fullSlot,
   /** A fresh image or store label box, by name. */
   box,
   /** Browser windows in CSS pixels, both inside the settings page's fixed frame. */

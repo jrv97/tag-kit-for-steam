@@ -12,7 +12,13 @@ import { KIND_IDS, type KindId } from "../kinds/id";
 import type { ChipWords } from "../kinds/kind-settings";
 import { kindsInOrder, OVERLAY_CHIPS, parseOrder } from "../kinds/order";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
-import { compactSize, createBadgeRenderer, FIT_ATTRIBUTE, RESERVE_PROPERTY } from "./badge";
+import {
+  compactSize,
+  createBadgeRenderer,
+  FIT_ATTRIBUTE,
+  FOLD_ATTRIBUTE,
+  RESERVE_PROPERTY,
+} from "./badge";
 import type { BadgeSlot } from "./host";
 
 function capsule(): {
@@ -82,8 +88,6 @@ describe("createBadgeRenderer", () => {
     renderer = createBadgeRenderer(document, i18n, triggers.card);
   });
 
-  const full = (anchor: Element): BadgeSlot => ({ kind: "full", anchor, position: "afterend" });
-
   /** A chip's visible text and its accessible name. */
   function texts(element: Element) {
     return [
@@ -106,7 +110,7 @@ describe("createBadgeRenderer", () => {
   it("draws the full badge with the catalog label and binds it to the hover card", () => {
     const { host, title } = capsule();
     const verdict = make.verdict.disclosed("ai", { notes: make.text.note() });
-    renderer.render(view(host, full(title), { verdict }));
+    renderer.render(view(host, make.fullSlot(title), { verdict }));
     const group = host.querySelector(".tks-chips");
     expect(group?.previousElementSibling).toBe(title);
     expect(group?.getAttribute("data-tks-chips")).toBe("full");
@@ -127,7 +131,7 @@ describe("createBadgeRenderer", () => {
     ["pvp", i18n.t("kind_pvp_chip"), i18n.t("kind_pvp_heading")],
   ])("gives the %s chip its text and an accessible name that starts with it", (id, label, name) => {
     const { host, title } = capsule();
-    renderer.render(view(host, full(title), { verdicts: make.verdicts.only([id]) }));
+    renderer.render(view(host, make.fullSlot(title), { verdicts: make.verdicts.only([id]) }));
     expect(texts(chipAt(host, 0))).toEqual([label, name]);
   });
 
@@ -136,7 +140,7 @@ describe("createBadgeRenderer", () => {
   )("gives a %s chip rated %s the device word and Steam's value word", (kind, facet) => {
     const { host, title } = capsule();
     const verdicts = { ...make.verdicts.only([]), [kind]: make.verdict.disclosed(kind, { facet }) };
-    renderer.render(view(host, full(title), { verdicts }));
+    renderer.render(view(host, make.fullSlot(title), { verdicts }));
     const label = i18n.t("kind_facet_chip", {
       chip: chip(kind),
       value: i18n.t(`kind_compat_${facet}`),
@@ -153,7 +157,7 @@ describe("createBadgeRenderer", () => {
     const ME = make.chipText();
     /** Where a chip draws: on a row, or over an image in the text or the large tier. */
     const SLOTS = {
-      full: (at: Capsule) => full(at.title),
+      full: (at: Capsule) => make.fullSlot(at.title),
       text: (at: Capsule) => make.compactSlot(at.image, { size: "text" }),
       large: (at: Capsule) => make.compactSlot(at.image, { size: "large" }),
     };
@@ -197,7 +201,7 @@ describe("createBadgeRenderer", () => {
 
     it("draws a host again when only the text changed", () => {
       const { host, title } = capsule();
-      const drawn = view(host, full(title), { verdicts: make.verdicts.only(["ai"]) });
+      const drawn = view(host, make.fullSlot(title), { verdicts: make.verdicts.only(["ai"]) });
       renderer.render(drawn);
       words = make.settings.chipText({ ai: { chip: MINE } }).kinds;
       renderer.render(drawn);
@@ -208,7 +212,7 @@ describe("createBadgeRenderer", () => {
   it("draws one chip per disclosed kind, in registry order, whatever the data order", () => {
     const { host, title } = capsule();
     const verdicts = make.verdicts.only(["pvp", "drm", "ai"]);
-    renderer.render(view(host, full(title), { verdicts, maxChips: 5 }));
+    renderer.render(view(host, make.fullSlot(title), { verdicts, maxChips: 5 }));
     expect(host.querySelectorAll(".tks-chips")).toHaveLength(1);
     expect(kindsOf(host)).toEqual(["ai", "drm", "pvp"]);
     expect(chipsIn(host).map((c) => texts(c)[0])).toEqual([chip("ai"), chip("drm"), chip("pvp")]);
@@ -217,7 +221,7 @@ describe("createBadgeRenderer", () => {
   it("binds every chip to the verdicts of all the kinds shown", () => {
     const { host, title } = capsule();
     const verdicts = make.verdicts.full();
-    renderer.render(view(host, full(title), { verdicts, maxChips: KIND_IDS.length }));
+    renderer.render(view(host, make.fullSlot(title), { verdicts, maxChips: KIND_IDS.length }));
     const expected = KIND_IDS.map((id) => verdicts[id]);
     expect(chipsIn(host)).toHaveLength(KIND_IDS.length);
     for (const element of chipsIn(host)) {
@@ -260,7 +264,10 @@ describe("createBadgeRenderer", () => {
 
     it("draws a host again when only the order changed", () => {
       const { host, title } = capsule();
-      const drawn = view(host, full(title), { verdicts: make.verdicts.only(MANY), maxChips: 5 });
+      const drawn = view(host, make.fullSlot(title), {
+        verdicts: make.verdicts.only(MANY),
+        maxChips: 5,
+      });
       renderer.render(drawn);
       order = parseOrder(["pvp"]);
       renderer.render(drawn);
@@ -272,7 +279,9 @@ describe("createBadgeRenderer", () => {
     it("shows the allowed chips and a +N chip for the rest", () => {
       const { host, title } = capsule();
       const maxChips = 2;
-      renderer.render(view(host, full(title), { verdicts: make.verdicts.only(MANY), maxChips }));
+      renderer.render(
+        view(host, make.fullSlot(title), { verdicts: make.verdicts.only(MANY), maxChips }),
+      );
       expect(kindsOf(host)).toEqual([...MANY.slice(0, maxChips), null]);
       const more = chipAt(host, maxChips);
       const label = i18n.t("kind_chip_more", { count: String(MANY.length - maxChips) });
@@ -287,7 +296,7 @@ describe("createBadgeRenderer", () => {
         ...make.verdicts.only(["ai"]),
         deck: make.verdict.disclosed("deck", { facet }),
       };
-      renderer.render(view(host, full(title), { verdicts, maxChips: 1 }));
+      renderer.render(view(host, make.fullSlot(title), { verdicts, maxChips: 1 }));
       const value = i18n.t(`kind_compat_${facet}`);
       expect(texts(chipAt(host, -1))[1]).toBe(
         moreName([i18n.t("kind_facet_name", { heading: heading("deck"), value })]),
@@ -299,7 +308,9 @@ describe("createBadgeRenderer", () => {
       [0, [null]],
     ])("with an allowance of %i draws the kinds %j", (maxChips, expected) => {
       const { host, title } = capsule();
-      renderer.render(view(host, full(title), { verdicts: make.verdicts.only(MANY), maxChips }));
+      renderer.render(
+        view(host, make.fullSlot(title), { verdicts: make.verdicts.only(MANY), maxChips }),
+      );
       expect(kindsOf(host)).toEqual(expected);
     });
 
@@ -307,7 +318,11 @@ describe("createBadgeRenderer", () => {
       const { host, title } = capsule();
       const unbadged: readonly KindId[] = ["ai", "kernel", "pvp"];
       renderer.render(
-        view(host, full(title), { verdicts: make.verdicts.only(MANY), unbadged, maxChips: 2 }),
+        view(host, make.fullSlot(title), {
+          verdicts: make.verdicts.only(MANY),
+          unbadged,
+          maxChips: 2,
+        }),
       );
       expect(kindsOf(host)).toEqual(["drm", "eula"]);
     });
@@ -327,7 +342,7 @@ describe("createBadgeRenderer", () => {
     });
   });
 
-  describe("fitting compact chips to the image", () => {
+  describe("fitting chips that fold to their room", () => {
     const ALLOWED = [...MANY.slice(0, OVERLAY_CHIPS), null];
     let frames = fake.queue();
     let fit = fake.fit();
@@ -351,10 +366,8 @@ describe("createBadgeRenderer", () => {
     }
     const kindsIn = (group: Element) =>
       [...group.children].map((chip) => chip.getAttribute("data-tks-kind"));
-    const draw = (host: Element, slot: BadgeSlot | undefined) => {
-      renderer.render(
-        view(host, slot, { verdicts: make.verdicts.only(MANY), maxChips: OVERLAY_CHIPS }),
-      );
+    const draw = (host: Element, slot: BadgeSlot | undefined, maxChips = OVERLAY_CHIPS) => {
+      renderer.render(view(host, slot, { verdicts: make.verdicts.only(MANY), maxChips }));
     };
     /** Runs frames until none is queued. */
     const settle = () => {
@@ -363,16 +376,25 @@ describe("createBadgeRenderer", () => {
       }
     };
 
-    it.each([OVERLAY_CHIPS, 1, 0])(
-      "with room for %i kind chips, folds the others into +N, then shows them",
-      (fits) => {
-        const { host, image } = capsule();
+    const onImage = (at: Capsule) => make.compactSlot(at.image);
+    const onLine = (at: Capsule) => make.fullSlot(at.title, { fold: true });
+    it.each([
+      ["an image", onImage, OVERLAY_CHIPS, OVERLAY_CHIPS],
+      ["an image", onImage, 1, 1],
+      ["an image", onImage, 0, 0],
+      ["a one-line row", onLine, OVERLAY_CHIPS, OVERLAY_CHIPS],
+      ["a one-line row", onLine, 0, 1],
+    ])(
+      "on %s with room for %i kind chips, keeps %i and folds the others into +N",
+      (_name, slotOf, fits, kept) => {
+        const at = capsule();
+        const { host } = at;
         fit.room(fits);
-        draw(host, make.compactSlot(image));
+        draw(host, slotOf(at));
         expect(groupOf(host).getAttribute(FIT_ATTRIBUTE)).toBe("pending");
         settle();
-        expect(kindsOf(host)).toEqual([...MANY.slice(0, fits), null]);
-        expect(texts(chipAt(host, -1))[1]).toBe(moreName(MANY.slice(fits).map(heading)));
+        expect(kindsOf(host)).toEqual([...MANY.slice(0, kept), null]);
+        expect(texts(chipAt(host, -1))[1]).toBe(moreName(MANY.slice(kept).map(heading)));
         expect(groupOf(host).hasAttribute(FIT_ATTRIBUTE)).toBe(false);
       },
     );
@@ -429,6 +451,28 @@ describe("createBadgeRenderer", () => {
       expect(kindsOf(host)).toEqual(expected);
     });
 
+    it.each([
+      ["a row that wraps", false, OVERLAY_CHIPS],
+      ["a one-line row with one kind chip", true, 1],
+    ])("draws %s at once, whatever its room", (_name, fold, maxChips) => {
+      const { host, title } = capsule();
+      fit.room(0);
+      draw(host, make.fullSlot(title, { fold }), maxChips);
+      expect(groupOf(host).hasAttribute(FIT_ATTRIBUTE)).toBe(false);
+      expect(groupOf(host).hasAttribute(FOLD_ATTRIBUTE)).toBe(fold);
+      expect(kindsOf(host)).toEqual([...MANY.slice(0, maxChips), null]);
+    });
+
+    it("drops a one-line row's group in view at once, so a waiting group adds no line", () => {
+      const { host, title } = capsule();
+      const slot = make.fullSlot(title, { fold: true });
+      draw(host, slot, OVERLAY_CHIPS + 1);
+      settle();
+      draw(host, slot);
+      expect(host.querySelectorAll(".tks-chips")).toHaveLength(1);
+      expect(groupOf(host).getAttribute(FIT_ATTRIBUTE)).toBe("pending");
+    });
+
     it("writes the labels' reach on the group", () => {
       const { host, image } = capsule();
       const reserve = make.count();
@@ -467,7 +511,7 @@ describe("createBadgeRenderer", () => {
 
   it("binds a kept group to new verdicts without drawing it again", () => {
     const { host, title } = capsule();
-    const slot = full(title);
+    const slot = make.fullSlot(title);
     renderer.render(view(host, slot));
     const group = host.querySelector(".tks-chips");
     const next = make.verdict.disclosed("ai", { notes: make.text.note() });
@@ -483,14 +527,16 @@ describe("createBadgeRenderer", () => {
       frame: framePhases(frames.frame),
     });
     const { host, title, image } = capsule();
-    renderer.render(view(host, full(title), { verdicts: make.verdicts.only(["ai"]) }));
+    renderer.render(view(host, make.fullSlot(title), { verdicts: make.verdicts.only(["ai"]) }));
     const first = host.querySelector(".tks-chips");
-    renderer.render(view(host, full(title), { verdicts: make.verdicts.only(["ai", "drm"]) }));
+    renderer.render(
+      view(host, make.fullSlot(title), { verdicts: make.verdicts.only(["ai", "drm"]) }),
+    );
     expect(host.querySelector(".tks-chips")).not.toBe(first);
     expect(first?.isConnected).toBe(false);
     expect(kindsOf(host)).toEqual(["ai", "drm"]);
     const verdicts = make.verdicts.only(["ai", "drm"]);
-    renderer.render(view(host, full(title), { verdicts, maxChips: 1 }));
+    renderer.render(view(host, make.fullSlot(title), { verdicts, maxChips: 1 }));
     expect(kindsOf(host)).toEqual(["ai", null]);
     renderer.render(view(host, make.compactSlot(image), { verdicts, maxChips: 1 }));
     frames.run();
@@ -532,14 +578,14 @@ describe("createBadgeRenderer", () => {
   ])("renders nothing for %s", (_name, verdict) => {
     const { host, title } = capsule();
     const before = host.innerHTML;
-    renderer.render(view(host, full(title), { verdict }));
+    renderer.render(view(host, make.fullSlot(title), { verdict }));
     expect(host.innerHTML).toBe(before);
   });
 
   it("draws no chip for a kind that is ignored or has its badges off", () => {
     const { host, title } = capsule();
     renderer.render(
-      view(host, full(title), {
+      view(host, make.fullSlot(title), {
         verdicts: make.verdicts.only(["ai", "drm", "eula"]),
         ignored: ["drm"],
         unbadged: ["eula"],
@@ -550,7 +596,7 @@ describe("createBadgeRenderer", () => {
 
   it("removes the chips of a game that is ignored for every kind", () => {
     const { host, title } = capsule();
-    const slot = full(title);
+    const slot = make.fullSlot(title);
     renderer.render(view(host, slot));
     expect(host.querySelectorAll(".tks-badge")).toHaveLength(1);
     renderer.render(view(host, slot, { allowed: true }));
@@ -559,7 +605,7 @@ describe("createBadgeRenderer", () => {
 
   it("keeps the group for the same view and restores one a re-render dropped", () => {
     const { host, title } = capsule();
-    const slot = full(title);
+    const slot = make.fullSlot(title);
     renderer.render(view(host, slot));
     const first = host.querySelector(".tks-chips");
     renderer.render(view(host, slot));

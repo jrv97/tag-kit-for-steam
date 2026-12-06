@@ -1,4 +1,4 @@
-/** A fit check for compact chips whose room a test sets, as the badge renderer's `overflows`. */
+/** A fit check for chips that fold, whose room a test sets, as the badge renderer's `overflows`. */
 export interface FakeFit {
   /** Whether the group holds more kind chips than fit whole. */
   readonly overflows: (group: Element) => boolean;

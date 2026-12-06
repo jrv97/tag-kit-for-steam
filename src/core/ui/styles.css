@@ -78,6 +78,18 @@
   margin-inline-start: var(--tks-space-2);
 }
 
+/* A row with one line for the chips, such as a search suggestion between title and price. The
+   group keeps to it as a block without a line strut; kind chips give way, and the app folds one
+   cut short into "+N". */
+.tks-chips[data-tks-fold="true"] {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.tks-chips[data-tks-fold="true"] > .tks-badge[data-tks-kind] {
+  flex: 0 1 auto;
+}
+
 /* Store hover cards: the chips end the card's app block as a line of their own, apart from the
    user tags. The chip's dark fill stands out on the classic card's light ground as it is. */
 #global_hover .tks-chips,

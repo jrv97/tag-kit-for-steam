@@ -82,7 +82,7 @@ Every text pair meets WCAG 2.2 AA on the grounds its token's note names; see the
 
 ## Longer translations and direction
 
-- Badges stay on one line and truncate past their cap, with the full label in the DOM text screen readers read; a compact chip that would truncate folds into "+N" instead. The hover card shows every label in full.
+- Badges stay on one line and truncate past their cap, with the full label in the DOM text screen readers read; a compact chip that would truncate folds into "+N" instead, and so does a search suggestion's chip after its first. The hover card shows every label in full.
 - Everything else wraps. Nothing that holds copy gets a fixed height; controls with copy have a minimum block size.
 - Use logical properties (`padding-inline`, `inset-inline-end`, `border-inline-start`, `text-align: start`). The one physical value is the switch thumb's `translateX`. Right-to-left is out of scope for v1, but nothing here assumes left or right.
 - No text in icons or images.
@@ -187,10 +187,11 @@ The compact badge's look (section 2), the store's deal labels, at a size that su
 ### Placement
 
 - Search rows: directly after the title, with `margin-inline-start: tks-space-2`, keeping their full size. The title line clips with `overflow: hidden`, so on a row with chips it becomes a flex row: the title shrinks and ends in an ellipsis, and the chips stay visible. The platform icons below keep their place.
+- Search suggestions under the store's search box: on a line of their own between the title and the price. Steam fixes the row at 56px, and its 188px text column holds the 20px title, one 19px line of chips and the 16px price line (19px with a discount, 1px past the row at either edge). The group keeps to one line as a block, so no line strut adds height. Its kind chips shrink, and the "+N" chip never does. The fit check of section 2 folds a kind chip cut short into "+N" and stops at the first kind chip. That chip shortens with an ellipsis when it is still too long, because the default "Steam Machine Unsupported" chip with "+N" needs more than the column. A chip that its own 180px cap cuts does not fold.
 - Wishlist rows: directly after the title element, `margin-inline-start: tks-space-2`. The exact anchor is unverified until the surface spike.
 - DLC rows on an app page: the last child of the name (`.game_area_dlc_name`), so the chips follow the name text. The row is a flex row that spreads name and price apart, so chips between them would float mid-row at a different spot on each row. On a row with chips the name becomes a flex row: its trailing space drops, and `margin-inline-start: tks-space-2` is the whole gap, as on search rows. A long name wraps beside the badge.
 - Store hover cards (ADR 0031): the classic card (`#global_hover`) takes the group as the last child of the game's app block, `margin-block-start: tks-space-2` under the user tags. Its ground is light, and the chips keep their look: the near-black fill stands 10.5:1 or more against the card, and the white label holds 15.19:1 on it. The React card on tag hubs and sale pages takes the group as the last child of its info block, under the reviews and the release line, `margin-inline-start: tks-space-1` and its chips `tks-space-1` apart, as the store's tags in that card are. Both draw in the frame the card opens.
-- A row placement picks the slot: `after` makes the group the anchor's next sibling, `end` its last child.
+- A row placement picks the slot: `after` makes the group the anchor's next sibling, `end` its last child. `fold` marks a row with one line for the chips, where the fit check folds them.
 - Any other row: after the title, never before it, so titles stay aligned.
 
 ### States
