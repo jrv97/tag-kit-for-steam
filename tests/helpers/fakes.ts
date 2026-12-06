@@ -115,7 +115,7 @@ export const fake = {
   cardTriggers: recordingTriggers,
   /** Gives a text node's words a box, as a range over them measures it. */
   wordBox: measureWords,
-  /** A fit check for compact chips whose room for kind chips a test sets. */
+  /** A fit check for chips that fold, whose room for kind chips a test sets. */
   fit: fakeFit,
   /** Banner actions whose promises a test settles by hand; a resolve shows the next view. */
   bannerActions: manualBannerActions,

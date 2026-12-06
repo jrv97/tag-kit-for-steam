@@ -241,6 +241,10 @@ describe("the page rule declarations", () => {
     [".game_area_dlc_row[data-tks-kinds] .game_area_dlc_name", "flex-wrap: wrap"],
     ['.tks-chips[data-tks-chips="full"]', "flex-wrap: wrap"],
     ['.tks-chips[data-tks-chips="full"]', "max-inline-size: 100%"],
+    // A row with one line for its chips keeps the group to it; its kind chips give way.
+    ['.tks-chips[data-tks-fold="true"]', "display: flex"],
+    ['.tks-chips[data-tks-fold="true"]', "flex-wrap: nowrap"],
+    ['.tks-chips[data-tks-fold="true"] > .tks-badge[data-tks-kind]', "flex: 0 1 auto"],
     // The tag section label is muted.
     [".tks-tag-section-label", "color: var(--tks-color-text-muted)"],
     // The hidden results notice takes the store's notice bar look.
@@ -253,6 +257,7 @@ describe("the page rule declarations", () => {
     [".tks-list-notice-button", "text-decoration: underline"],
     // The "+N" chip stays whole, and a group waiting for its fit check stays out of sight.
     [".tks-compact:not([data-tks-kind])", "flex: none"],
+    [".tks-badge", "flex: none"],
     ['.tks-chips[data-tks-fit="pending"]', "visibility: hidden"],
   ])("%s has %s", (selector, declaration) => {
     expect(rule(PAGE_CSS, selector)).toContain(declaration);

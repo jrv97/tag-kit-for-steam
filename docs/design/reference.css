@@ -191,6 +191,17 @@
   vertical-align: middle;
 }
 
+/* A row with one line for the chips (search suggestions): the group keeps to it as a block, its
+   kind chips give way and "+N" stays whole. */
+.tks-chips[data-tks-fold="true"] {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.tks-chips[data-tks-fold="true"] > .tks-badge[data-tks-kind] {
+  flex: 0 1 auto;
+}
+
 .tks-tag-section .tks-badge:focus-visible {
   outline: var(--tks-focus-width) solid var(--tks-focus-color);
   outline-offset: var(--tks-focus-offset);

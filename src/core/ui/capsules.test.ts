@@ -213,11 +213,7 @@ describe("createCapsuleUi", () => {
     await flush();
     expect(detect).toHaveBeenCalledTimes(1);
     expect(views).toHaveLength(1);
-    expect(viewAt(views, 0).slot).toEqual({
-      kind: "full",
-      anchor: found.anchor,
-      position: "afterend",
-    });
+    expect(viewAt(views, 0).slot).toEqual(make.fullSlot(found.anchor));
     expect(viewAt(views, 0).hideable).toBe(false);
   });
 
@@ -248,17 +244,16 @@ describe("createCapsuleUi", () => {
     expect(KIND_IDS.filter((kind) => !badged[kind])).toEqual(["drm", "pvp"]);
   });
 
-  it("draws a full badge of an end slot as the anchor's last child", async () => {
+  it.each<readonly [string, RowPlacement, InsertPosition, boolean]>([
+    ["an end slot as the anchor's last child", { ...ROW, slot: "end" }, "beforeend", false],
+    ["a one-line row to fold", { ...ROW, fold: true }, "afterend", true],
+  ])("draws a full badge of %s", async (_name, placement, position, fold) => {
     const id = make.appId();
     const { ui, views, flush } = setup(new Map([[id, AI]]));
-    const found = host(id, { ...ROW, slot: "end" });
+    const found = host(id, placement);
     ui.render({ found: [found], changed: [] });
     await flush();
-    expect(viewAt(views, 0).slot).toEqual({
-      kind: "full",
-      anchor: found.anchor,
-      position: "beforeend",
-    });
+    expect(viewAt(views, 0).slot).toEqual(make.fullSlot(found.anchor, { position, fold }));
   });
 
   it("measures the image box for a compact badge and anchors a static box", async () => {

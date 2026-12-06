@@ -282,7 +282,12 @@ export function createCapsuleUi(options: CapsuleUiOptions): CapsuleUi {
     if (placement.badge === "full") {
       return {
         ...NO_SLOT,
-        slot: { kind: "full", anchor, position: ROW_POSITION[placement.slot] },
+        slot: {
+          kind: "full",
+          anchor,
+          position: ROW_POSITION[placement.slot],
+          fold: placement.fold === true,
+        },
       };
     }
     const box = anchor.getBoundingClientRect();

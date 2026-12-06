@@ -8,7 +8,7 @@ import { KIND_BY_ID, KINDS } from "./registry";
  */
 export const OVERLAY_CHIPS = 2;
 
-/** Chips a search suggestion shows: its row is the smallest. */
+/** Chips a search suggestion shows: its row is the smallest. Fewer show when they do not fit. */
 export const SUGGESTION_CHIPS = 2;
 
 /** Chips a row with room for words shows beside its title: search, wishlist and DLC rows. */

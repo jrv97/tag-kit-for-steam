@@ -1,0 +1,3 @@
+kind: Fixed
+body: "Tags in the store's search suggestions stay on one line between the title and the price. Any tag after the first that does not fit folds into the \"+N\" chip, and a first tag too long for the row ends in an ellipsis, so the price stays inside the row and its highlight."
+time: 2026-12-06T18:29:00.0000000+01:00
