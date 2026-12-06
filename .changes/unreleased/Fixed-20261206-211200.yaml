@@ -1,0 +1,3 @@
+kind: Fixed
+body: Clicking a game image or a search row that shows tags opens the game. The hover card no longer opens under the pointer and catches the click.
+time: 2026-12-06T21:12:00.6067303+01:00

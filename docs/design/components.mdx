@@ -77,7 +77,7 @@ Every text pair meets WCAG 2.2 AA on the grounds its token's note names; see the
 
 - Animate only color and opacity, with `tks-duration-fast` (120ms) or `tks-duration-base` (180ms) and `tks-ease`, and never on many elements at once. `prefers-reduced-motion: reduce` sets both durations to 0ms.
 - The banner's collapse does not animate: a jump is calmer than a fake slide.
-- Focus is a solid `tks-focus-width` (2px) ring in `tks-focus-color` at `tks-focus-offset` (2px), on `:focus-visible` only. It holds 3.69:1 or more on every ground, the banner wash included. Badges are not focusable; they ride inside the store's own link, whose focus opens the hover card (section 15).
+- Focus is a solid `tks-focus-width` (2px) ring in `tks-focus-color` at `tks-focus-offset` (2px), on `:focus-visible` only. It holds 3.69:1 or more on every ground, the banner wash included. Badges are not focusable; they ride inside the store's own link, whose focus opens the hover card unless a press gave that focus (section 15).
 - Forced colors: chips switch to `Canvas` and `CanvasText` with a visible border and no shadow, and a focused chip in the tag section takes a `Highlight` ring; the banner, whose wash disappears, gets a `CanvasText` edge.
 
 ## Longer translations and direction
@@ -1051,7 +1051,7 @@ Preview: `previews/HoverCard.html`.
 
 - One card per page, created on first use and appended to `body`. Every trigger reuses it; opening for another game refills it. One entry for each disclosed kind of the host, in the tag order, the chips' own.
 - Triggers register with the card when they render: a `WeakMap` from trigger element to the host's disclosed verdicts, plus whether the trigger sits on the game's own page (a tag-section chip). Nothing is set on the trigger, and no listener is added to it.
-- Opening and closing run on delegated listeners on the document: `pointerover`, `pointerout`, `focusin`, `focusout`, `keydown` and `scroll`. Their number does not depend on how many chips the page holds. One `pagehide` listener on the window closes the card.
+- Opening and closing run on delegated listeners on the document: `pointerover`, `pointerout`, `pointerdown`, `focusin`, `focusout`, `keydown` and `scroll`. Their number does not depend on how many chips the page holds. One `pagehide` listener on the window closes the card.
 - The lines under each heading come from `kindDetails`, the function the banner uses, without links. The AI notes go in through `textContent` with `\r\n` turned into `\n`, never translated or cut in the DOM. The service line appears only when GetItems named one (`ai_generation_service`), the name inserted as data.
 - On a demo, an entry for a kind its full game declared has `kind_full_game` right under the title (decision 59), or `kind_full_game_valve` for what Valve states. The demo's own entries have none.
 - A rating's entry is titled with Steam's heading, and its one line is Steam's word for the value (`kind_compat_*`).
@@ -1088,6 +1088,7 @@ Built like the store's game hover popup, sampled on the home page on 2026-10-21:
 - Pointer: opens after 150ms at rest on a trigger. A pointer crossing a grid of capsules opens nothing. Moving to another trigger while it is open switches at once.
 - The card is hoverable: leaving the trigger starts a 100ms grace, long enough for the pointer to cross onto the card, which then stays open. Leaving both, or the window, closes it. Both delays are timers in `hover-card.ts`, not tokens.
 - Keyboard: opens at once when focus lands on a tag-section chip or on a store link that holds a chip (a search row or a capsule link). Moving focus elsewhere closes it.
+- Press: a store link focused by a mouse press or a tap opens no card, because the card would cover the capsule and catch the click. The next focus or key press forgets the press. A tag-section chip still opens its card when a tap focuses it. Any press closes a card that focus opened.
 - `Escape` closes it, and it stays closed until the pointer leaves the trigger or focus moves.
 - Any scroll outside the card closes a card the pointer opened; a fixed card would drift away from its trigger. A card focus opened follows its trigger instead, because focus scrolls a link into view: the one delegated scroll listener queues at most one move per frame, which reads only the trigger's box, and the card closes once the trigger leaves the viewport.
 
