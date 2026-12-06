@@ -110,6 +110,10 @@ describe("createHoverCard", () => {
     target.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
   }
 
+  function press(target: Element): void {
+    target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  }
+
   function focusIn(target: Element): void {
     target.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
   }
@@ -297,7 +301,7 @@ describe("createHoverCard", () => {
     expect(shown()?.querySelector<HTMLElement>(".tks-hovercard-more")?.hidden).toBe(false);
   });
 
-  it("adds six document listeners and none per badge, however many badges there are", () => {
+  it("adds seven document listeners and none per badge, however many badges there are", () => {
     const add = vi.spyOn(Node.prototype, "addEventListener");
     setBody(Array.from({ length: 200 }, () => '<span class="tks-badge"></span>').join(""));
     const hover = start();
@@ -306,7 +310,7 @@ describe("createHoverCard", () => {
     }
     pointerOver(document.querySelectorAll(".tks-badge")[150] ?? document.body);
     flush();
-    expect(add.mock.contexts.filter((target) => target === document)).toHaveLength(6);
+    expect(add.mock.contexts.filter((target) => target === document)).toHaveLength(7);
     expect(add.mock.contexts.filter((target) => target !== document)).toHaveLength(0);
     expect(document.querySelectorAll(".tks-hovercard")).toHaveLength(1);
     add.mockRestore();
@@ -348,6 +352,43 @@ describe("createHoverCard", () => {
     focusIn(other);
     expect(shown()).toBeNull();
     expect(link.getAttribute("aria-describedby")).toBe(STORE_NOTE_ID);
+  });
+
+  it.each(
+    [
+      ["a press on the link's title", "leaves the card closed", ".row .title", ".row"],
+      ["a press elsewhere", "opens the card", ".other", ".row"],
+      [
+        "a press on a chip that takes the focus itself",
+        "opens the card",
+        ".tks-badge",
+        ".tks-badge",
+      ],
+    ] as const,
+  )("focus after %s %s", (_name, outcome, pressed, focused) => {
+    page();
+    start().bind(the(".tks-badge"), [make.verdict.disclosed("ai")]);
+    press(the(pressed));
+    focusIn(the(focused));
+    expect(shown() !== null).toBe(outcome === "opens the card");
+  });
+
+  it("forgets a press once a key goes down, so keyboard focus opens the card", () => {
+    const { link } = page();
+    start().bind(the(".tks-badge", link), [make.verdict.disclosed("ai")]);
+    press(the(".title", link));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    focusIn(link);
+    expect(shown()).not.toBeNull();
+  });
+
+  it("closes a focus-opened card on a press and lets go of the link", () => {
+    const { link, other } = page();
+    start().bind(the(".tks-badge", link), [make.verdict.disclosed("ai")]);
+    focusIn(link);
+    press(other);
+    expect(shown()).toBeNull();
+    expect(link.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("describes a focused link when the pointer opens the card over it, and lets go", () => {

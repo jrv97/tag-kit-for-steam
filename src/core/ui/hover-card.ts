@@ -158,7 +158,7 @@ function leaveTopLayer(root: HTMLElement): void {
  * The hover card: one panel per page, built like the store's game hover popup, that lists every
  * kind of the chip under the pointer or focus: Steam's line for the kind, its details and the
  * developer's own text, then a line for each source of the entries: the developer, Valve.
- * Triggers register in a `WeakMap`; six delegated listeners on the document serve every trigger
+ * Triggers register in a `WeakMap`; seven delegated listeners on the document serve every trigger
  * on the page. The card closes on `pagehide`.
  */
 export function createHoverCard(
@@ -189,6 +189,8 @@ export function createHoverCard(
   let placed: Placed | undefined;
   /** A follow is queued for the next frame. */
   let following = false;
+  /** Where the last press went down; the focus it gives its link opens no card. */
+  let pressed: Element | undefined;
 
   /** The date format of the catalog's locale, made when the first date is drawn. */
   let dateFormatter: Intl.DateTimeFormat | undefined;
@@ -491,13 +493,25 @@ export function createHoverCard(
     }
   }
 
+  /** Records the press; a press closes a card that focus opened. */
+  function onPointerDown(event: Event): void {
+    pressed = asElement(event.target);
+    if (open?.via === "focus") {
+      close();
+    }
+  }
+
   function onFocusIn(event: Event): void {
+    const press = pressed;
+    pressed = undefined;
     const element = asElement(event.target);
     if (element === undefined || card?.root.contains(element) === true) {
       return;
     }
     dismissed = undefined;
-    const trigger = triggerAt(element) ?? triggerIn(element);
+    // A card opened by a press's focus would cover the capsule and take the click.
+    const trigger = triggerAt(element)
+      ?? (press !== undefined && element.contains(press) ? undefined : triggerIn(element));
     if (trigger !== undefined) {
       show(trigger, "focus", element);
     } else if (open?.via === "focus") {
@@ -517,6 +531,7 @@ export function createHoverCard(
   }
 
   function onKeyDown(event: Event): void {
+    pressed = undefined;
     if (!("key" in event) || event.key !== ESCAPE) {
       return;
     }
@@ -545,6 +560,7 @@ export function createHoverCard(
   const listeners = [
     ["pointerover", onPointerOver],
     ["pointerout", onPointerOut],
+    ["pointerdown", onPointerDown],
     ["focusin", onFocusIn],
     ["focusout", onFocusOut],
     ["keydown", onKeyDown],
@@ -570,6 +586,7 @@ export function createHoverCard(
       card = undefined;
       filled = undefined;
       quotes = [];
+      pressed = undefined;
     },
   };
 }
