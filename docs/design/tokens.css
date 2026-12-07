@@ -56,8 +56,8 @@
   /* Help text, versions, dates and footers on page, row, panel, raised and sunken (5.09:1 or more).
      Never on the banner wash or the store's row hover (3.32:1). */
   --tks-color-text-subtle: #8f98a0;
-  /* Form control edges, the off switch's edge and the power switch's off symbol: 3.48:1 on
-     raised, 3.88:1 on panel, 4.23:1 on sunken. */
+  /* Form control edges and the off switch's edge: 3.48:1 on raised, 3.88:1 on panel, 4.23:1 on
+     sunken. */
   --tks-color-border: #6e7a88;
   /* Inline error text on extension pages: 7.97:1 on raised. Inside the banner use tks-banner-error.
      Always paired with words; never a red fill. */
@@ -209,8 +209,8 @@
 
   /* Switch track when off. 1.55:1 against raised, so its edge carries the 3:1. */
   --tks-toggle-track-off: #3d4450;
-  /* Switch edge when off (3.48:1 on raised) and the power switch's symbol when off (3.88:1 on
-     panel, 3.08:1 on its hover wash). */
+  /* Switch edge when off (3.48:1 on raised). The power switch's off symbol uses it as well:
+     3.88:1 on panel, 3.08:1 on its hover wash. */
   --tks-toggle-track-off-border: var(--tks-color-border);
   /* Switch track when on (4.29:1 on raised). */
   --tks-toggle-track-on: var(--tks-accent-400);

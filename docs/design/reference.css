@@ -818,7 +818,6 @@
 /* The page's Go back button, at the end of the header */
 .tks-options-header .tks-button {
   flex: none;
-  margin-inline-start: auto;
 }
 
 .tks-options-title {
@@ -1158,10 +1157,6 @@
   border-radius: var(--tks-radius-sm);
 }
 
-.tks-gear {
-  margin-inline-start: auto;
-}
-
 .tks-gear:hover,
 .tks-power-button:enabled:hover {
   background: var(--tks-button-secondary-bg);
@@ -1227,28 +1222,23 @@
   border-block-start: 1px solid var(--tks-color-divider);
 }
 
-/* Power switch (ADR 0036): a role="switch" icon button for the whole extension on store pages.
-   It takes the gear's box, with no edge or fill. The symbol is accent when on and the off
-   switch's grey when off, which keeps 3:1 against the panel. */
+/* Power switch (ADR 0036): a role="switch" icon button for the whole extension on store pages */
 .tks-power {
   display: grid;
   justify-items: center;
   row-gap: var(--tks-space-1);
 }
 
+/* Its auto margin pushes it, and the gear or Go back after it, to the header's end */
 .tks-options-header > .tks-power {
   margin-inline-start: auto;
-}
-
-.tks-options-header > .tks-power ~ .tks-button {
-  margin-inline-start: 0;
 }
 
 .tks-options-header > .tks-power + .tks-gear {
   margin-inline-start: var(--tks-space-1);
 }
 
-/* The transparent edge shows only in forced colors */
+/* Forced colors draw the transparent edge in ButtonText */
 .tks-power-button {
   margin: 0;
   padding: 0;
@@ -1273,7 +1263,13 @@
 }
 
 @media (forced-colors: active) {
-  .tks-power-button[aria-checked="true"] {
+  .tks-power-button {
+    border-color: ButtonText;
+  }
+
+  /* The hover wash would replace the fill, which is the on state's only mark here */
+  .tks-power-button[aria-checked="true"],
+  .tks-power-button[aria-checked="true"]:enabled:hover {
     background: Highlight;
     color: HighlightText;
   }

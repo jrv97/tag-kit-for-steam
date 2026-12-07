@@ -393,18 +393,31 @@ describe("the hidden results notice rules", () => {
   });
 });
 
+describe("the settings in forced colors", () => {
+  const forced = rulesOf(
+    SETTINGS_CSS.slice(SETTINGS_CSS.indexOf("@media (forced-colors: active)")),
+  );
+
+  it.each([
+    ['.tks-tab[aria-selected="true"]', "border-color: Highlight;"],
+    ['.tks-power-button[aria-checked="true"]', "background: Highlight;"],
+    ['.tks-power-button[aria-checked="true"]:enabled:hover', "background: Highlight;"],
+  ])("marks %s with a system color", (selector, declaration) => {
+    const bodies = forced.filter((rule) => rule.selectors.includes(selector));
+    expect(bodies.map((rule) => rule.body).join("")).toContain(declaration);
+  });
+});
+
 describe("the settings tab rules", () => {
   const tabRules = rulesOf(SETTINGS_CSS).filter((rule) =>
     rule.selectors.some((selector) => selector.includes(".tks-tab"))
   );
 
-  it("marks the selected tab with strong text, and with system colors when forced", () => {
+  it("marks the selected tab with strong text", () => {
     const selected = tabRules.filter((rule) =>
       rule.selectors.includes('.tks-tab[aria-selected="true"]')
     );
     expect(selected.map((rule) => rule.body).join("")).toMatch(/font-weight: var\(--tks-weight/);
-    const forced = SETTINGS_CSS.slice(SETTINGS_CSS.indexOf("@media (forced-colors: active)"));
-    expect(forced).toMatch(/\.tks-tab\[aria-selected="true"\] \{\n\s+border-color: Highlight;/);
   });
 
   it("moves nothing: no transition or animation on a tab", () => {
