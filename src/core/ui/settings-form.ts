@@ -175,6 +175,8 @@ export async function mountSettingsForm(
 
   // In the header, before the gear; or in the host's slot when the host titles the form
   const power = createPowerSwitch(doc, i18n);
+  // The switch role needs a state; until the read, it shows the defaults, as a failed read does
+  power.sync(saving.current().enabled);
   const flips = createSerial();
   power.element.append(saving.fieldError(POWER_ERROR));
   // A host's slot sits outside the root, so it hears its own clicks once the form is ready
