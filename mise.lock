@@ -164,7 +164,7 @@ url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip"
 
 [[tools."npm:web-ext"]]
 version = "10.8.0"
-aube = { path = ".mise/locks/npm-web-ext/10.8.0", digest = "sha256:8a489619af94d979dbac621114e334412a1289f4b6ec9c510b481eb13ea70b6d" }
+aube = { path = ".mise/locks/npm-web-ext/10.8.0", digest = "sha256:1be7d79ea70edae990804f05897aa85768511c038c0ca234cf744caa7a719625" }
 backend = "npm:web-ext"
 specifiers = ["10.8.0"]
 
