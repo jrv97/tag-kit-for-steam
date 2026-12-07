@@ -86,8 +86,9 @@ function tabPort(port: chrome.runtime.Port): TabPort {
     },
     onDisconnect: (listener) => {
       port.onDisconnect.addListener(() => {
-        // Chromium reports a tab with no content script here; reading it marks it handled.
-        void api.runtime.lastError;
+        if (api.runtime.lastError !== undefined) {
+          // Chromium reports a tab with no content script here; reading it marks it handled.
+        }
         listener();
       });
     },
