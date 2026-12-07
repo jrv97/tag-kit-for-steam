@@ -30,7 +30,7 @@ import { KIND_BY_ID, KINDS } from "../kinds/registry";
 import { ALLOW_ALL, type AllowScope } from "../settings/allow-data";
 import { DEFAULT_SETTINGS, parseSettings } from "../settings/settings";
 import { createSettingsSource } from "../settings/settings-source";
-import { LEGACY_SETTINGS_KEY, UI_STATE_KEY } from "../storage-keys";
+import { LEGACY_SETTINGS_KEY, SETTINGS_KEY, UI_STATE_KEY } from "../storage-keys";
 import type { AppId } from "../types";
 import { FIELD_ERROR, QUIET_VARIANT, VARIANT_ATTRIBUTE } from "./element";
 import { DEFAULT_TAG_COLOR } from "./kind-controls";
@@ -1767,6 +1767,20 @@ describe("the power switch", () => {
         ]);
         expect(tabs.filter((tab) => tab.disabled)).toStrictEqual([]);
       }
+    },
+  );
+
+  it.each(POWER_SURFACES)(
+    "%s draws the switch in its default state while it reads the settings",
+    async (_name, deps) => {
+      const reads = fake.readHold();
+      const reached = reads.hold(SETTINGS_KEY);
+      const store = fake.loggingStore(fake.store(), reads.before);
+      const mounted = mountForm({ settings: createSettingsSource(store), ...deps() });
+      await reached;
+      expect(power().getAttribute("aria-checked")).toBe(String(DEFAULT_SETTINGS.enabled));
+      reads.release();
+      await mounted;
     },
   );
 
