@@ -464,18 +464,24 @@
   }
 }
 
-.tks-gear {
+/* The power switch shares the gear's box and hover (decision 88) */
+.tks-gear,
+.tks-power-button {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   inline-size: var(--tks-control-height-sm);
   block-size: var(--tks-control-height-sm);
-  margin-inline-start: auto;
   border-radius: var(--tks-radius-sm);
 }
 
-.tks-gear:hover {
+.tks-gear {
+  margin-inline-start: auto;
+}
+
+.tks-gear:hover,
+.tks-power-button:enabled:hover {
   background: var(--tks-button-secondary-bg);
 }
 
@@ -485,9 +491,9 @@
   fill: currentColor;
 }
 
-/* Power switch (ADR 0036): an icon button with role="switch" for the whole extension on store
-   pages. A round button in the header before the gear (popup and page), and in the dialog's head.
-   On is lit in the accent; off is the same symbol, grey and dimmed. */
+/* Power switch (ADR 0036): a role="switch" icon button for the whole extension on store pages.
+   It takes the gear's box, with no edge or fill. The symbol is accent when on and the off
+   switch's grey when off, which keeps 3:1 against the panel. */
 .tks-power {
   display: grid;
   justify-items: center;
@@ -506,38 +512,23 @@
   margin-inline-start: var(--tks-space-1);
 }
 
+/* The transparent edge shows only in forced colors */
 .tks-power-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--tks-control-height-sm);
-  block-size: var(--tks-control-height-sm);
   margin: 0;
   padding: 0;
-  border: 1px solid var(--tks-color-border);
-  border-radius: 50%;
-  background: var(--tks-color-bg-sunken);
-  color: var(--tks-color-text-subtle);
+  border: 1px solid transparent;
+  background: none;
+  color: var(--tks-toggle-track-off-border);
   cursor: pointer;
 }
 
-.tks-power-button:not([aria-checked="true"]) .tks-icon {
-  opacity: var(--tks-dim-opacity);
-}
-
 .tks-power-button[aria-checked="true"] {
-  border-color: var(--tks-toggle-track-on);
-  background: var(--tks-accent-800);
   color: var(--tks-accent-300);
 }
 
 .tks-power-button:disabled {
   cursor: default;
   opacity: var(--tks-dim-opacity);
-}
-
-.tks-power-button:enabled:hover {
-  border-color: var(--tks-accent-300);
 }
 
 .tks-power .tks-icon {
@@ -547,7 +538,8 @@
 
 @media (forced-colors: active) {
   .tks-power-button[aria-checked="true"] {
-    color: Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }
 
