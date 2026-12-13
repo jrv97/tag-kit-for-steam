@@ -1,0 +1,5 @@
+# :schema https://mise.jdx.dev/schema/mise.json
+# The oldest mise this repo runs on. It lives apart from mise.toml so that Renovate's mise lock
+# step, which takes every updated dependency of a file, never sees it (ADR 0021).
+
+min_version = "2026.11.14"
