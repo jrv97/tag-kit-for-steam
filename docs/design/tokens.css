@@ -56,6 +56,9 @@
   /* Help text, versions, dates and footers on page, row, panel, raised and sunken (5.09:1 or more).
      Never on the banner wash or the store's row hover (3.32:1). */
   --tks-color-text-subtle: #8f98a0;
+  /* The tag section label, sampled from the store's `.glance_tags_label` right above it: 2.54:1
+     on the page, below AA, to match the store's own label. Nothing else uses it. */
+  --tks-color-text-glance: #556772;
   /* Form control edges and the off switch's edge: 3.48:1 on raised, 3.88:1 on panel, 4.23:1 on
      sunken. */
   --tks-color-border: #6e7a88;
@@ -449,6 +452,9 @@
     var(--tks-font-summary);
 
   --tks-summary-tag-font: var(--tks-weight-regular) var(--tks-size-xs) / 19px
+    var(--tks-font-summary);
+  /* The store's `.glance_tags_label`, sampled: 12px Arial, Helvetica, sans-serif on 19px */
+  --tks-glance-label-font: var(--tks-weight-regular) var(--tks-size-sm) / 19px
     var(--tks-font-summary);
 
   --tks-card-pad: var(--tks-space-3);

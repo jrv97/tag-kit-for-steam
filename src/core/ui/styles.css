@@ -154,9 +154,8 @@
 
 .tks-tag-section-label {
   display: block;
-  margin-block-end: var(--tks-space-1);
-  color: var(--tks-color-text-subtle);
-  font: var(--tks-summary-tag-font);
+  color: var(--tks-color-text-glance);
+  font: var(--tks-glance-label-font);
 }
 
 /* Package summary: the tag section's label over one line per tag, above the included games */
