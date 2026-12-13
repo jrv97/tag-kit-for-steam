@@ -8,7 +8,7 @@
     "description": "Manifest short_name, where space is tight. The brand, kept as is. At most 12 characters (Chrome recommendation)."
   },
   "ext_description": {
-    "message": "Etiqueta juegos con lo que informa Steam: aviso de IA, antitrampas, DRM, Steam Deck, Préstamo familiar y más. No recopila nada.",
+    "message": "Etiqueta juegos con lo que informa Steam: aviso de IA, anti-cheat, DRM, Steam Deck, Préstamo familiar y más. No recopila nada.",
     "description": "Manifest description and userscript @description. At most 132 characters (Chrome limit). Name each tag as Steam's own store in that language does."
   },
   "ext_action_title": {
@@ -92,7 +92,7 @@
     "description": "Steam's own line for a game whose anti-cheat runs at kernel level. It titles the entry in the hover card and follows the chip text in the chip's screen reader name. Use the wording Steam shows in this language."
   },
   "kind_kernel_key": {
-    "message": "Antitrampas de kernel",
+    "message": "Anti-cheat de kernel",
     "description": "Short name of the tag in the settings, where people look for it: the tab label, the row in the Tag order card and the row in the toolbar popup. Our own word, never a claim about a game; Steam's full line follows it for screen readers. Normal capitalization."
   },
   "kind_kernel_chip": {
@@ -112,11 +112,11 @@
     "description": "Steam's own line for a game with anti-cheat software that does not run at kernel level. It titles the entry in the hover card and follows the chip text in the chip's screen reader name. Use the wording Steam shows in this language."
   },
   "kind_anticheat_key": {
-    "message": "Antitrampas",
+    "message": "Anti-cheat",
     "description": "Short name of the tag in the settings, where people look for it: the tab label, the row in the Tag order card and the row in the toolbar popup. Our own word, never a claim about a game; Steam's full line follows it for screen readers. Normal capitalization."
   },
   "kind_anticheat_chip": {
-    "message": "Antitrampas",
+    "message": "Anti-Cheat",
     "description": "Short chip for a game with anti-cheat software. Keep it short; it sits in a row and over game images."
   },
   "kind_drm_heading": {
