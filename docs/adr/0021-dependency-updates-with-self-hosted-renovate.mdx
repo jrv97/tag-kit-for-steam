@@ -126,3 +126,9 @@ The Monday window still left a week of seven PRs: npm, mise tools, GitHub Action
 - Lockfile maintenance is off. Renovate 43 and later never group it with other updates, so it would be a second PR. Transitive npm versions now move only when a direct dependency's update relocks them; `mise run audit` still fails CI on an advisory for any installed package.
 
 Vulnerability PRs still come apart from the group and ignore the schedule; Renovate does not let a config change that.
+
+## Amendment 2026-12-13: Renovate runs the latest mise for `mise.lock`
+
+The first weekly PR (PR 304, "build(deps): update all dependencies") failed its artifact update. The single group raised `min_version` in `mise.toml` to 2026.12.4, and Renovate ran `mise lock` with the 2026.11.14 pinned in `constraints.mise` of the base branch's config, which mise refuses below `min_version`. While mise had a group of its own, no tool PR moved `min_version`, so the pin never lagged behind it.
+
+`constraints.mise`, the regex manager that moved it and the package rule that turned off its `tool-constraint` dependency are gone. Without a constraint, Renovate resolves the latest stable mise (`resolveConstraint` in Renovate 44.206.2), which is at least any `min_version` an update can reach after its release age, and the post-upgrade tasks for `pypi:` tools run with that same mise. `mise.lock` may then be written by a mise newer than `min_version`.
