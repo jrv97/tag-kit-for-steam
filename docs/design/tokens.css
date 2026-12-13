@@ -11,7 +11,8 @@
  * stays clear of every hue the store already uses for meaning. See decisions.mdx.
  *
  * Contrast: every text pair a token's note names meets WCAG 2.2 AA (4.5:1 for text, 3:1 for
- * non-text) on the grounds it names. The full table is in components.mdx.
+ * non-text) on the grounds it names, except tks-glance-label-fg, which copies the store's own
+ * label at 2.54:1. The full table is in components.mdx.
  *
  * Fonts: no font file is bundled. "Motiva Sans" is the store page's own, already loaded font,
  * referenced by name only.
@@ -450,6 +451,12 @@
 
   --tks-summary-tag-font: var(--tks-weight-regular) var(--tks-size-xs) / 19px
     var(--tks-font-summary);
+  /* The label of the tag section and the package summary, copied from the store's
+     `.glance_tags_label` (sampled 2026-12-13): 12px Arial on 19px in #556772, 2.54:1 on the page,
+     below AA, to match the store's own label above the tag section. */
+  --tks-glance-label-font: var(--tks-weight-regular) var(--tks-size-sm) / 19px
+    var(--tks-font-summary);
+  --tks-glance-label-fg: #556772;
 
   --tks-card-pad: var(--tks-space-3);
   --tks-card-radius: var(--tks-radius-md);
