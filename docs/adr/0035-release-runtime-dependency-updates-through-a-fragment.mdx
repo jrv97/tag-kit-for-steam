@@ -24,7 +24,7 @@ valibot is the one runtime dependency in `package.json`, and esbuild inlines it 
 
 ## Decision outcome
 
-Chosen option 1. `scripts/changelog_gate.py` compares the `dependencies` object of `package.json` at the merge base and at the head of the pull request. A difference needs a fragment or the `no-changelog-fragment` label, as a change under `src/` does. `scripts/check_versions.py` fails any dependency that is not an exact version, because a range lets the lockfile move shipped code while `package.json` stays the same. Renovate puts runtime dependencies in their own `runtime dependencies` group with auto-merge off. The review adds a fragment in words a user understands, or labels the pull request when users see no change; that update then ships with the next release.
+Chosen option 1. `scripts/changelog_gate.py` compares the `dependencies` object of `package.json` at the merge base and at the head of the pull request. A difference needs a fragment or the `no-changelog-fragment` label, as a change under `src/` does. `scripts/check_versions.py` fails any dependency that is not an exact version, because a range lets the lockfile move shipped code while `package.json` stays the same. Renovate turns auto-merge off for runtime dependencies, which holds the weekly PR that carries one (ADR 0021, amendment 2026-12-13). The review adds a fragment in words a user understands, or labels the pull request when users see no change; that update then ships with the next release.
 
 Renovate still turns on auto-merge for a security fix (`vulnerabilityAlerts`). The gate is a required check, so that pull request waits for its fragment and merges once the review pushes one.
 

@@ -12,7 +12,7 @@
     "mise": "2026.11.14"
   },
   "internalChecksFilter": "strict",
-  "schedule": ["* * * * 1"],
+  "separateMajorMinor": false,
   "prHourlyLimit": 0,
   "automergeType": "pr",
   "automergeStrategy": "squash",
@@ -23,8 +23,7 @@
     "labels": ["dependencies", "security"]
   },
   "lockFileMaintenance": {
-    "enabled": true,
-    "automerge": true
+    "enabled": false
   },
   "customManagers": [
     {
@@ -68,33 +67,9 @@
       "minimumReleaseAge": "30 days"
     },
     {
-      "description": "One PR for routine npm updates",
-      "matchManagers": ["npm"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "npm dependencies"
-    },
-    {
-      "description": "One PR for routine mise tool updates",
-      "matchManagers": ["mise"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "mise tools"
-    },
-    {
-      "description": "One PR for routine GitHub Actions updates",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
-      "groupName": "GitHub Actions"
-    },
-    {
-      "description": "pnpm is pinned in mise.toml and in packageManager; one PR moves both",
-      "matchDepNames": ["pnpm"],
-      "groupName": "pnpm"
-    },
-    {
-      "description": "mise is pinned in workflows, min_version and constraints; one PR moves all",
-      "matchDepNames": ["jdx/mise"],
-      "groupName": "mise",
-      "schedule": ["* * 1 * *"]
+      "description": "Every update rides in one weekly PR",
+      "matchPackageNames": ["*"],
+      "groupName": "all dependencies"
     },
     {
       "description": "Node moves along LTS lines only",
@@ -140,7 +115,6 @@
       "description": "Runtime dependencies ship; a review adds their fragment (ADR 0035)",
       "matchManagers": ["npm"],
       "matchDepTypes": ["dependencies"],
-      "groupName": "runtime dependencies",
       "automerge": false
     }
   ]

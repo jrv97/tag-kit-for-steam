@@ -114,3 +114,15 @@ Four settings change:
 Vulnerability PRs still ignore the schedule and the hourly limit. Lockfile maintenance keeps its own Monday schedule.
 
 A routine update now waits its release age plus up to a week. Core mise tools have no advisory feed, and a node or pnpm security release can wait two weeks for its PR. Ticking its entry on the Dependency Dashboard opens the branch outside the schedule.
+
+## Amendment 2026-12-13: one run and one pull request a week
+
+The Monday window still left a week of seven PRs: npm, mise tools, GitHub Actions, pnpm, runtime dependencies and lockfile maintenance each opened their own, and the mise group a monthly one, from a workflow that ran every six hours. Each PR ran CI, and a release that wanted the week's updates waited for all of them. Dependency updates now arrive as one PR a week.
+
+- The workflow runs once a week, Mondays at 06:17 UTC, and on demand. A failed run skips a week; a manual run replaces it.
+- The repository config has no `schedule`: the workflow's cron is the only schedule, so a manual run opens the PR at once and needs no ticked Dashboard entry.
+- One `all dependencies` group takes every update, and `separateMajorMinor: false` lets majors join it. The npm, mise tool, GitHub Actions, pnpm, mise and runtime groups are gone; the single group also moves pnpm and mise across all the files that pin them.
+- Renovate enables auto-merge on a branch only when every update in it has auto-merge on (`generateBranchConfig` in Renovate 44). The weekly PR merges on green CI when it holds only minor, patch and digest updates; a major, a mise update or a runtime dependency holds the whole PR for review, and the review adds the fragment ADR 0035 asks for.
+- Lockfile maintenance is off. Renovate 43 and later never group it with other updates, so it would be a second PR. Transitive npm versions now move only when a direct dependency's update relocks them; `mise run audit` still fails CI on an advisory for any installed package.
+
+Vulnerability PRs still come apart from the group and ignore the schedule; Renovate does not let a config change that.

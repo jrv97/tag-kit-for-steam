@@ -154,10 +154,11 @@ These are hard rules. A change that breaks one needs an ADR first.
 - After a merge: archive the session, remove its worktree and branch, and rebase any open branch
   that the merge left behind onto `main`.
 - PR descriptions carry no AI attribution or trailers.
-- Renovate (ADR 0021) opens dependency PRs on `build/` branches. Security fixes, minor, patch and
-  digest updates and lockfile maintenance auto-merge once CI passes; majors, mise's own updates
-  and runtime dependencies get a review like any PR. A runtime dependency update also needs a
-  changelog fragment, or the release never carries it (ADR 0035).
+- Renovate (ADR 0021) runs once a week and opens one dependency PR on a `build/` branch with
+  every update; only security fixes come apart. The PR auto-merges once CI passes when every
+  update in it is a minor, patch or digest; a major, mise's own update or a runtime dependency
+  makes it wait for a review like any PR. A runtime dependency update also needs a changelog
+  fragment, or the release never carries it (ADR 0035).
 - CodeRabbit reviews a PR only when asked through an `@coderabbitai review` comment
   (`.coderabbit.yaml`). Sessions never post that comment.
 - On GitHub, sessions may push branches, open PRs, add labels and close superseded PRs. They
