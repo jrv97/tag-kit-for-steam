@@ -49,7 +49,7 @@ BLANKS = re.compile(r"^[\s\u200b-\u200d\u2060\ufeff]+|[\s\u200b-\u200d\u2060\ufe
 # Apps that between them declare every kind. A page hook takes the first app that shows its
 # declaration, so only the order matters.
 SAMPLE = (
-    *(1808500, 5072580, 413150, 3751950, 2807960, 730, 105600, 1245620, 1145360, 1091500),
+    *(1808500, 5072580, 413150, 1295660, 2807960, 730, 105600, 1245620, 1145360, 1091500),
     # In Early Access on 2026-11-04: KIKICAPS and Refill your Roguelike. Two keep the check going
     # when one leaves Early Access; replace both when neither is flagged any more.
     *(2514910, 949910),
@@ -57,8 +57,8 @@ SAMPLE = (
 # Child items with their `type` and parent: each must keep answering related_items.parent_appid
 # with its parent's ID, which the ignore list follows (decision 51), and a demo shows its full
 # game's tags by `type` 1 (decision 59). ARC Raiders - Frozen Trail Collector Set, a DLC of
-# ARC Raiders, and the demo of ReBlade: The Death Spiral.
-CHILDREN = (("DLC", 5201760, 4, 1808500), ("demo", 4513800, 1, 3489340))
+# ARC Raiders, and the Street Fighter 6 Demo.
+CHILDREN = (("DLC", 5201760, 4, 1808500), ("demo", 2154900, 1, 1364780))
 # Steam's category IDs for PvP, Online PvP, LAN PvP and Shared/Split Screen PvP.
 PVP_CATEGORY_IDS = frozenset({49, 36, 47, 37})
 # Steam's feature category IDs for In-App Purchases and for Family Sharing, which Valve computes.
