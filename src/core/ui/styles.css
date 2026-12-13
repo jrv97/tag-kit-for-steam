@@ -155,7 +155,7 @@
 .tks-tag-section-label {
   display: block;
   margin-block-end: var(--tks-space-1);
-  color: var(--tks-color-text-muted);
+  color: var(--tks-color-text-subtle);
   font: var(--tks-summary-tag-font);
 }
 
