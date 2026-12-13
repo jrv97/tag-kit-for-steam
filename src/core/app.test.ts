@@ -500,14 +500,16 @@ describe("start on the search page", () => {
     await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * MAX_RETRIES);
     await expect.poll(() => app?.progress.snapshot().failed).toBe(SEARCH_IDS.length);
     const refused = http.calls.length;
+    // A failed expect.poll check moves the fake clock, so the hold runs to the reported pause.
+    const until = app?.progress.snapshot().pausedUntil ?? 0;
 
     server.swap();
     app?.recheck();
-    await vi.advanceTimersByTimeAsync(DEFAULT_BACKOFF.baseMs - 1);
+    await vi.advanceTimersByTimeAsync(until - Date.now() - 1);
     expect(http.calls).toHaveLength(refused);
     expect(app?.progress.snapshot().answered).toBe(0);
     expect(app?.progress.snapshot().pausedUntil).toBeGreaterThan(Date.now());
-    await vi.advanceTimersByTimeAsync(DEFAULT_BACKOFF.jitterMs + 1);
+    await vi.advanceTimersByTimeAsync(1);
     const asked = http.calls.slice(refused).map((url) => getItemsRequest(url).ids);
     expect(asked).toStrictEqual([SEARCH_IDS]);
     await expect.poll(() => SEARCH_IDS.map(marks)).toEqual(SEARCH_IDS.map(() => "ai"));
