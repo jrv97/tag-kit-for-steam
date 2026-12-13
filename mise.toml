@@ -2,9 +2,7 @@
 # Toolchain and task runner for local development, Git hooks and CI (AGENTS.md rule 14).
 # Programs are pinned here; JavaScript libraries are pinned in package.json and pnpm-lock.yaml.
 # Machine-specific values (browser paths, Git Bash on Windows) go in mise.local.toml; see
-# mise.local.toml.example.
-
-min_version = "2026.11.14"
+# mise.local.toml.example. min_version lives in .config/mise/conf.d/min_version.toml.
 
 [tools]
 node = "26.14.0"

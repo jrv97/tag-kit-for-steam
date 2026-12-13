@@ -26,7 +26,7 @@
     {
       "customType": "regex",
       "description": "The mise version in min_version",
-      "managerFilePatterns": ["/^mise\\.toml$/"],
+      "managerFilePatterns": ["/^\\.config/mise/conf\\.d/min_version\\.toml$/"],
       "matchStrings": ["min_version = \"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "jdx/mise",
       "datasourceTemplate": "github-releases",

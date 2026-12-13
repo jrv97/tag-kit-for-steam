@@ -132,3 +132,9 @@ Vulnerability PRs still come apart from the group and ignore the schedule; Renov
 The first weekly PR (PR 304, "build(deps): update all dependencies") failed its artifact update. The single group raised `min_version` in `mise.toml` to 2026.12.4, and Renovate ran `mise lock` with the 2026.11.14 pinned in `constraints.mise` of the base branch's config, which mise refuses below `min_version`. While mise had a group of its own, no tool PR moved `min_version`, so the pin never lagged behind it.
 
 `constraints.mise`, the regex manager that moved it and the package rule that turned off its `tool-constraint` dependency are gone. Without a constraint, Renovate resolves the latest stable mise (`resolveConstraint` in Renovate 44.206.2), which is at least any `min_version` an update can reach after its release age, and the post-upgrade tasks for `pypi:` tools run with that same mise. `mise.lock` may then be written by a mise newer than `min_version`.
+
+## Amendment 2026-12-13: `min_version` moves out of `mise.toml`
+
+With the latest mise, the rebuilt PR 304 failed its artifact update again, this time on `mise lock changie dprint gh jdx/mise ...`: mise refused `jdx/mise` as a tool the project does not configure. Renovate passes `mise lock` every updated dependency of the package file (`getUpdatedPackageFiles` keys them by file, not by manager, in Renovate 44.206.2), so the regex dependency for `min_version` joined the mise manager's tools once both moved in one PR. A regex dependency with only a `packageName` does not help, since Renovate copies it into `depName` during extraction.
+
+`min_version` now lives alone in `.config/mise/conf.d/min_version.toml`, which mise reads as project config without a trust prompt, and the regex manager matches that file. No mise manager dependency changes there, so Renovate never runs `mise lock` for it, and mise still moves in one PR across the workflows and `min_version`.
