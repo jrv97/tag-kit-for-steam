@@ -55,7 +55,7 @@ One dark theme. Store pages are dark, and the settings pages open from them.
 - **Error** is text, always with words, never a red fill: `tks-color-error` on extension pages, `tks-banner-error` inside the banner.
 - Never set a store hue (blue, green, tan, red) to a new meaning.
 
-Every text pair meets WCAG 2.2 AA on the grounds its token's note names; see the Contrast section.
+Every text pair meets WCAG 2.2 AA on the grounds its token's note names, except the tag section label, which copies the store's own label (2.54:1); see the Contrast section.
 
 ## Type
 
@@ -278,7 +278,7 @@ Built as a mirror of the store's deal labels on capsule images ("First-Time Disc
 
 ## 3. Tag section
 
-A block on a game's own store page, directly below Steam's "Popular user-defined tags for this product:" block: a small muted heading, "Tag Kit tags for this product", and one chip with a violet edge for each kind the game discloses. It is laid out like Steam's tag row, and the heading and the hue keep it apart from the players' tags.
+A block on a game's own store page, directly below Steam's "Popular user-defined tags for this product:" block: a heading in the look of Steam's own label above it, "Tag Kit tags for this product", and one chip with a violet edge for each kind the game discloses. It is laid out like Steam's tag row, and the heading and the hue keep it apart from the players' tags.
 
 Preview: `previews/TagSection.html`.
 
@@ -312,14 +312,14 @@ Preview: `previews/TagSection.html`.
 
 Steam's tag row is a wrapping row of 19px chips 2px apart in Arial 11, under a small muted label. This block keeps that layout and draws its chips in the deal label look of every other chip (ADR 0034).
 
-- The heading: `tks-text-summary-tag` in `tks-color-text-muted`, with no colon and `tks-space-1` below it. The block sits `tks-space-2` below the store's tag block.
+- The heading: `tks-glance-label-font` in `tks-glance-label-fg`, the store's `.glance_tags_label` (12px Arial on 19px in `#556772`), with no colon and no space below it, as the store's chips sit right under its label. The block sits `tks-space-2` below the store's tag block.
 - The chips: the full badge (section 1), 19px tall, `tks-space-0` (2px) apart in both directions. A chip may use the whole row; past it the label ends in an ellipsis, and the full text stays in the DOM. A long list wraps to more rows.
 - Near-black chips with violet edges under the store's blue tags mark the block as ours. The store's tag chips link to tag pages; ours show a card.
 - A focused chip takes the shared `tks-focus-color` ring on `:focus-visible`.
 
 ### Fit
 
-The label's size, color and spacing are set from the tokens, not sampled from the live label. Measure on a page with and without user tags (open questions 14 to 16 in `decisions.mdx`).
+The label's size, color and spacing were sampled from the live `.glance_tags_label` on 2026-12-13. Check the block on a page with and without user tags (open questions 14 to 16 in `decisions.mdx`).
 
 ### Accessibility
 
@@ -1182,7 +1182,7 @@ A block at the top of a package page (`/sub/<id>/`) that sums up the chips of th
 
 ### Look
 
-- The tag section's block and label: the label in `tks-glance-label-font` and `tks-color-text-glance`, the store's own type and color for the "Popular user-defined tags for this product:" label above it, with no space below it, as the store's chips sit right under its label. Each line is `tks-text-summary-tag` in `tks-color-text`, one per row, with no chip and no violet: the lines quote Steam's words and count games, and the rows below carry the chips.
+- The tag section's block and label: the label as in the tag section (section 3), `tks-glance-label-font` in `tks-glance-label-fg` with no space below it. Each line is `tks-text-summary-tag` in `tks-color-text`, one per row, with no chip and no violet: the lines quote Steam's words and count games, and the rows below carry the chips.
 - It goes right after `#package_header_container`, the package's title image, when the page has it, else right before the list of included games, with `tks-space-2` above and below. Without the list, nothing is drawn.
 - One node of our own, inside no host, which keeps it out of every list filter's dim and hide.
 
@@ -1559,7 +1559,7 @@ WCAG 2.2 AA: 4.5:1 for text, 3:1 for non-text. Grounds are the store's own, samp
 | Full badge edge (fill 1.94) | store row hover | 2.74 |
 | Tag section chip text on `tks-chip-bg` | page | 19.32 |
 | Hover card title `tks-hovercard-title-fg` | `tks-hovercard-bg` | 6.64 |
-| Tag section label `tks-color-text-glance` (the store's own label color, below AA) | page | 2.54 |
+| Tag section label `tks-glance-label-fg` (the store's own label color, below AA) | page | 2.54 |
 | Compact text `tks-chip-fg` on `tks-chip-bg` | white art | 14.71 |
 | Compact edge `tks-chip-edge` (fill 1.06) | black art | 5.91 |
 | Compact edge `tks-chip-edge` | white art | 3.55 |

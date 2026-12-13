@@ -144,8 +144,8 @@
   cursor: pointer;
 }
 
-/* Tag section: under the store's user-defined tags on the app page. The label is small and muted
-   like the store's tags label; the chips are the full badge, 2px apart, and wrap to more rows. */
+/* Tag section: under the store's user-defined tags on the app page. The label takes the look of
+   the store's tags label; the chips are the full badge, 2px apart, and wrap to more rows. */
 
 .tks-tag-section {
   display: block;
@@ -154,7 +154,7 @@
 
 .tks-tag-section-label {
   display: block;
-  color: var(--tks-color-text-glance);
+  color: var(--tks-glance-label-fg);
   font: var(--tks-glance-label-font);
 }
 

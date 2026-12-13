@@ -246,7 +246,7 @@ describe("the page rule declarations", () => {
     ['.tks-chips[data-tks-fold="true"]', "flex-wrap: nowrap"],
     ['.tks-chips[data-tks-fold="true"] > .tks-badge[data-tks-kind]', "flex: 0 1 auto"],
     // The tag section label takes the store's own label look.
-    [".tks-tag-section-label", "color: var(--tks-color-text-glance)"],
+    [".tks-tag-section-label", "color: var(--tks-glance-label-fg)"],
     [".tks-tag-section-label", "font: var(--tks-glance-label-font)"],
     // The hidden results notice takes the store's notice bar look.
     [".tks-list-notice", "background: var(--tks-store-notice-bg)"],
