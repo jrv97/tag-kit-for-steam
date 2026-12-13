@@ -8,9 +8,6 @@
   "branchNameStrict": true,
   "labels": ["dependencies"],
   "prBodyTemplate": "{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}{{{controls}}}",
-  "constraints": {
-    "mise": "2026.11.14"
-  },
   "internalChecksFilter": "strict",
   "separateMajorMinor": false,
   "prHourlyLimit": 0,
@@ -31,15 +28,6 @@
       "description": "The mise version in min_version",
       "managerFilePatterns": ["/^mise\\.toml$/"],
       "matchStrings": ["min_version = \"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "jdx/mise",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.+)$"
-    },
-    {
-      "customType": "regex",
-      "description": "The mise version Renovate runs for mise.lock",
-      "managerFilePatterns": ["/^\\.github/renovate\\.json$/"],
-      "matchStrings": ["\"mise\": \"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "jdx/mise",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.+)$"
@@ -93,13 +81,6 @@
           "mise": {}
         }
       }
-    },
-    {
-      "description": "The regex manager above moves constraints.mise with the mise group",
-      "matchManagers": ["renovate-config"],
-      "matchDepTypes": ["tool-constraint"],
-      "matchDepNames": ["mise"],
-      "enabled": false
     },
     {
       "description": "Routine updates merge once the required checks pass",
