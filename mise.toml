@@ -5,13 +5,13 @@
 # mise.local.toml.example. min_version lives in .config/mise/conf.d/min_version.toml.
 
 [tools]
-node = "26.14.0"
+node = "26.15.0"
 pnpm = "12.27.0"
 python = "3.15.2"
 uv = "0.13.13"
 changie = "1.27.0"
 "npm:web-ext" = "10.9.0"
-dprint = "0.66.1"
+dprint = "0.66.2"
 ruff = "0.17.6"
 "pypi:mypy" = "2.4.1"
 shellcheck = "0.12.0"
