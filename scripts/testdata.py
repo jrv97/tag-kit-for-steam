@@ -550,7 +550,7 @@ class CheckWording:
     """Phrases and repo files for the wording guard of check_wording.py."""
 
     # (text, forbidden phrases found): each phrase in any case and both languages.
-    # Steam's AI headings, other projects' names and inline link targets pass.
+    # Steam's AI headings, other projects' names, README_OPINION and inline link targets pass.
     # A claim before a heading fails, and a phrase inside a longer word is no phrase.
     HITS: Final[tuple[tuple[str, list[str]], ...]] = (
         ("This game uses AI.", ["uses AI"]),
@@ -565,6 +565,7 @@ class CheckWording:
         ("AI Generated Content Disclosure", []),
         ("No AI Generated Content Disclosure", ["No AI"]),
         ("AI Generated Content Filter for Steam and Slop-Inator", []),
+        ("yearly-generic-shooter-slop-7, shooter-slop-8", ["slop"]),
         ("[AI slop](https://example.com/ai-slop-flood/)", ["slop"]),
         ("cleaning, sloppy, humane, piano AI", []),
         ("Este juego usa IA, sin IA", ["usa IA", "sin IA"]),
