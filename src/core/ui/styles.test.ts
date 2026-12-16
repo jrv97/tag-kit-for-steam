@@ -434,7 +434,7 @@ describe("the settings tab rules", () => {
       ["SETTINGS_CSS", ".tks-tabpanel", /position: relative/],
       ["SETTINGS_CSS", ".tks-tabpanel > :last-child", /margin-block-end: 0/],
       ["SETTINGS_CSS", ".tks-tab", /flex: none/],
-      ["DIALOG_CSS", "dialog[open]", /block-size: calc\(100vh/],
+      ["DIALOG_CSS", 'dialog[open][data-tks-view="tabs"]', /block-size: calc\(100vh/],
     ] as const,
   )("fixes the frame only from 800 by 560: %s %s", (sheet, selector, declaration) => {
     const found = mediaRules(RULES[sheet], FIXED_FRAME).find(

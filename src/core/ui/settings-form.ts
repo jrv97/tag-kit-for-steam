@@ -1,5 +1,4 @@
 import * as v from "valibot";
-import { detach } from "../dom";
 import { dateFormat } from "../i18n/intl";
 import { KIND_IDS, type KindId } from "../kinds/id";
 import { KIND_BY_ID, KINDS } from "../kinds/registry";
@@ -29,7 +28,12 @@ import {
 } from "./kind-controls";
 import { createLoadStrip } from "./load-strip";
 import { createPowerSwitch } from "./power-switch";
-import { OPEN_SETTINGS_ATTRIBUTE, type SettingsHeader, settingsHeader } from "./settings-header";
+import {
+  OPEN_SETTINGS_ATTRIBUTE,
+  settingsGear,
+  type SettingsHeader,
+  settingsHeader,
+} from "./settings-header";
 import { createSettingsSave } from "./settings-save";
 import { tabbedBody, type TabbedFormDeps } from "./settings-tabs";
 import { adoptStyles, SETTINGS_CSS, TOKENS_CSS } from "./styles";
@@ -40,15 +44,15 @@ import type { UiState } from "./ui-state";
 export type { SettingsContext } from "./settings-tabs";
 
 /** Tabs with every setting, or a row per tag with its name, list filter and kind switch. */
-type SettingsLayout = "tabs" | "list";
+export type SettingsLayout = "tabs" | "list";
 
 export interface SettingsFormDeps extends TabbedFormDeps {
   readonly i18n: MessageCatalog;
   /** The tab last shown, kept across visits. */
   readonly uiState: UiState;
   /**
-   * Tabs on the page and in the dialog, each tag with a color field; one row per tag in the
-   * toolbar popup, without one.
+   * Tabs on the page and in the dialog, each tag with a color field. The list has one row per
+   * tag and no color field.
    */
   readonly layout: SettingsLayout;
   /** Renders the product heading; omitted where the host already titles the form. */
@@ -56,7 +60,7 @@ export interface SettingsFormDeps extends TabbedFormDeps {
   /** The full options page, behind the popup's gear and its tag names. */
   readonly allSettingsUrl?: string;
   /**
-   * Opens the options page from the popup, on a tag's tab, or as it was left for the gear. The
+   * Opens the full settings from the list, on a tag's tab, or as they were left for the gear. The
    * links do without it.
    */
   readonly openSettings?: (id: TabId | undefined) => void;
@@ -72,8 +76,8 @@ export interface SettingsFormDeps extends TabbedFormDeps {
    */
   readonly progress?: ProgressSource;
   /**
-   * Where the power switch goes when the host titles the form itself, as the userscript dialog's
-   * head does. The popup and the page draw it in their own header.
+   * Where the power switch and the list's gear go when the host titles the form itself, as the
+   * userscript dialog's head does. The popup and the page draw them in their own header.
    */
   readonly powerSlot?: HTMLElement;
 }
@@ -182,6 +186,9 @@ export async function mountSettingsForm(
   // A host's slot sits outside the root, so it hears its own clicks once the form is ready
   const slot = deps.header === undefined ? deps.powerSlot : undefined;
   slot?.append(power.element);
+  if (deps.layout === "list") {
+    slot?.append(settingsGear(doc, i18n));
+  }
 
   /** Each tag's chip text fields and the preview of its chips, in its card. */
   const chipFields = createChipFields({
@@ -466,7 +473,7 @@ export async function mountSettingsForm(
         root.removeEventListener(type, onEvent);
       }
       slot?.removeEventListener("click", onEvent);
-      detach(power.element);
+      slot?.replaceChildren();
       root.replaceChildren();
     },
   };

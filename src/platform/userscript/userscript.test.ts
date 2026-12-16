@@ -104,18 +104,24 @@ describe("startUserscript", () => {
       .toBeGreaterThan(0);
   });
 
-  it("registers the settings menu command, which opens the dialog", async () => {
+  it.each(
+    [
+      [0, "userscript_menu_quick", "list"],
+      [1, "userscript_menu_settings", "tabs"],
+    ] as const,
+  )("menu command %i is %s, which opens the dialog's %s view", async (index, key, view) => {
     const { env, commands } = setup();
     app = await startUserscript(env);
 
-    const caption = i18n.t("userscript_menu_settings");
-    expect([...commands.keys()]).toStrictEqual([caption]);
-    commands.get(caption)?.();
-    await expect.poll(() => document.querySelector(".tks-dialog-host")).not.toBeNull();
-    const dialog = document.querySelector(".tks-dialog-host")?.shadowRoot?.querySelector("dialog");
-    expect(dialog?.open).toBe(true);
+    const [caption, open] = [...commands][index] ?? [];
+    expect(caption).toBe(i18n.t(key));
+    open?.();
+    const dialog = () =>
+      document.querySelector(".tks-dialog-host")?.shadowRoot?.querySelector("dialog");
+    await expect.poll(() => dialog()?.open).toBe(true);
+    expect(dialog()?.getAttribute("data-tks-view")).toBe(view);
     // No value change listener here, so the dialog notes that other tabs apply changes on reload
-    expect(dialog?.querySelector(".tks-dialog-note")).not.toBeNull();
+    expect(dialog()?.querySelector(".tks-dialog-note")).not.toBeNull();
   });
 
   it("applies settings changed in another tab where the manager reports them", async () => {

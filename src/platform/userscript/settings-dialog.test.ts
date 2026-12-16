@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { make } from "../../../tests/helpers/factory";
 import { fake } from "../../../tests/helpers/fakes";
 import { englishI18n } from "../../../tests/helpers/i18n";
+import { writeSettings } from "../../../tests/helpers/settings";
 import { dialogDeps as deps } from "../../../tests/helpers/settings-dialog";
 import { KINDS } from "../../core/kinds/registry";
 import { parseSettings } from "../../core/settings/settings";
@@ -30,15 +31,19 @@ describe("openSettingsDialog", () => {
     expect(document.querySelector("[data-tks-setting='badge']")).toBeNull();
   });
 
-  it("draws the power switch in its head, between the title and Close", async () => {
-    await openSettingsDialog(deps(true));
+  it.each(
+    [
+      ["tabs", ["options_power_name", "userscript_close"]],
+      ["list", ["options_power_name", "options_all_settings", "userscript_close"]],
+    ] as const,
+  )("heads the %s view with the buttons %j", async (layout, names) => {
+    await openSettingsDialog({ ...deps(), layout });
 
-    const head = [...(dialog()?.querySelector(".tks-dialog-head")?.children ?? [])];
-    expect(head.map((child) => child.querySelector("[role=switch]") !== null)).toStrictEqual([
-      false,
-      true,
-      false,
-    ]);
+    const buttons = dialog()?.querySelectorAll<HTMLElement>(".tks-dialog-head button") ?? [];
+    const shown = [...buttons].map((button) =>
+      [button.title, button.textContent].find((name) => name !== "")
+    );
+    expect(shown).toStrictEqual(names.map((key) => i18n.t(key)));
   });
 
   it("has the Backup card, whose file input stays inside the modal dialog", async () => {
@@ -97,11 +102,91 @@ describe("openSettingsDialog", () => {
     });
   });
 
-  it("opens only one dialog", async () => {
-    await openSettingsDialog(deps(true));
-    await openSettingsDialog(deps(true));
+  it.each([
+    ["a tag's name", "a[data-tks-open-tab='drm']", "drm", true],
+    ["a tag's name while Tag Kit is off", "a[data-tks-open-tab='drm']", "drm", false],
+    ["the gear", "button.tks-gear", "pvp", true],
+  ])("turns quick settings into the tabs from %s", async (_name, control, tab, enabled) => {
+    const store = fake.store();
+    await writeSettings(createSettingsSource(store), make.settings({ enabled }));
+    await createUiState(store).setTab("pvp");
+    await openSettingsDialog({ ...deps(true, store), layout: "list" });
+    dialog()?.querySelector<HTMLElement>(control)?.click();
 
-    expect(document.querySelectorAll(".tks-dialog-host")).toHaveLength(1);
+    await vi.waitFor(() => {
+      const selected = dialog()?.querySelector("[role=tab][aria-selected=true]");
+      expect(selected?.getAttribute("data-tks-tab")).toBe(tab);
+      expect(host()?.shadowRoot?.activeElement).toBe(selected);
+    });
+    expect(dialog()?.getAttribute("data-tks-view")).toBe("tabs");
+    expect(dialog()?.querySelector(".tks-gear")).toBeNull();
+    expect(dialog()?.querySelectorAll(".tks-power")).toHaveLength(1);
+  });
+
+  it("stops following the page when it closes while the tabs load", async () => {
+    const progress = fake.progressSource();
+    await openSettingsDialog({ ...deps(), layout: "list", progress });
+    dialog()?.querySelector<HTMLElement>(".tks-gear")?.click();
+    dialog()?.close();
+    // The tabs still load, and follow the page until they are done
+    expect(progress.listening).toBe(1);
+
+    await vi.waitFor(() => {
+      expect(progress.listening).toBe(0);
+    });
+  });
+
+  it("logs a failure to draw the tabs", async () => {
+    const { logger, sink } = fake.logger();
+    const progress = fake.progressSource();
+    await openSettingsDialog({ ...deps(), layout: "list", logger, progress });
+    const cause = new Error();
+    vi.spyOn(progress, "subscribe").mockImplementationOnce(() => {
+      throw cause;
+    });
+    dialog()?.querySelector<HTMLElement>(".tks-gear")?.click();
+
+    await vi.waitFor(() => {
+      expect(sink.error.mock.calls).toStrictEqual([["[tks]", i18n.t("error_unexpected"), cause]]);
+    });
+  });
+
+  it.each(
+    [
+      ["tabs", "tabs", "tabs"],
+      ["list", "list", "list"],
+      ["list", "tabs", "tabs"],
+      ["tabs", "list", "tabs"],
+    ] as const,
+  )("with %s open, opening %s leaves one dialog, on %s", async (first, second, view) => {
+    await openSettingsDialog({ ...deps(), layout: first });
+    const before = host();
+    await openSettingsDialog({ ...deps(), layout: second });
+
+    await vi.waitFor(() => {
+      expect(dialog()?.querySelectorAll("[role=tab]").length === 0).toBe(view === "list");
+    });
+    expect(dialog()?.getAttribute("data-tks-view")).toBe(view);
+    expect([...document.querySelectorAll(".tks-dialog-host")]).toStrictEqual([before]);
+  });
+
+  it("drops the second click of a double click on a tag's name", async () => {
+    await openSettingsDialog({ ...deps(), layout: "list" });
+    const click = (target: Element | null | undefined, detail: number) =>
+      target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }));
+    click(dialog()?.querySelector("a[data-tks-open-tab='drm']"), 1);
+    await vi.waitFor(() => {
+      expect(dialog()?.querySelector("[role=tab]")).not.toBeNull();
+    });
+    const control = dialog()?.querySelector<HTMLInputElement>(
+      "[role=tabpanel]:not([hidden]) [role=switch]",
+    );
+    const before = control?.checked;
+
+    click(control, 2);
+    expect(control?.checked).toBe(before);
+    click(control, 1);
+    expect(control?.checked).toBe(before === false);
   });
 
   it("closes with its close button, removes itself, returns focus and tells the page", async () => {

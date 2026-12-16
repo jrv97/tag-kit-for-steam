@@ -480,6 +480,16 @@
   background: var(--tks-button-secondary-bg);
 }
 
+/* The userscript has no options page to link to, so its gear is a button */
+button.tks-gear {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tks-accent-300);
+  cursor: pointer;
+}
+
 .tks-gear svg {
   inline-size: 20px;
   block-size: 20px;
@@ -573,11 +583,8 @@
 }
 
 .tks-options .tks-kind-link {
-  overflow: hidden;
   color: var(--tks-color-text);
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tks-options .tks-kind-link:hover {
@@ -745,6 +752,44 @@
   color: var(--tks-segment-selected-fg);
 }
 
+/* Forced colors drop backgrounds, so the system pair marks the chosen segment and an on switch */
+@media (forced-colors: active) {
+  .tks-segment label {
+    border-color: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .tks-segment input:checked + label {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .tks-segment:disabled label {
+    color: GrayText;
+  }
+
+  .tks-segment:disabled input:checked + label {
+    border-color: GrayText;
+    background: none;
+    color: GrayText;
+  }
+
+  .tks-toggle::after {
+    background: ButtonText;
+  }
+
+  .tks-toggle:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .tks-toggle:checked::after {
+    background: HighlightText;
+  }
+}
+
 /* Full page: the well hugs its segments, which share one width: the widest label or the min */
 .tks-options[data-tks-context="page"] .tks-segment {
   grid-auto-columns: minmax(var(--tks-segment-min-inline-size), 1fr);
@@ -788,6 +833,7 @@
 
 .tks-toggle:focus-visible,
 .tks-power-button:focus-visible,
+button.tks-gear:focus-visible,
 .tks-segment input:focus-visible + label,
 .tks-select:focus-visible,
 .tks-input:focus-visible,

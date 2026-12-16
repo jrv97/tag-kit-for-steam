@@ -7,13 +7,21 @@ import type { Clock, KeyValueStore } from "../../core/ports";
 import type { ProgressSource } from "../../core/progress";
 import type { StoredSettings } from "../../core/settings/settings-source";
 import { elementFactory, secondaryButton } from "../../core/ui/element";
-import { mountSettingsForm } from "../../core/ui/settings-form";
+import {
+  mountSettingsForm,
+  type SettingsForm,
+  type SettingsLayout,
+} from "../../core/ui/settings-form";
+import { OPEN_SETTINGS_ATTRIBUTE } from "../../core/ui/settings-header";
 import { adoptStyles, DIALOG_CSS } from "../../core/ui/styles";
+import type { TabId } from "../../core/ui/tab-id";
 import type { UiState } from "../../core/ui/ui-state";
 import { createFileTransfer } from "../shared/file-transfer";
 
 export interface SettingsDialogDeps {
   readonly document: Document;
+  /** Every setting in tabs, or quick settings: the toolbar popup's row per tag. */
+  readonly layout: SettingsLayout;
   readonly i18n: I18n;
   /** Logs each failure the settings catch, with its cause. */
   readonly logger: Pick<Logger, "error">;
@@ -38,13 +46,17 @@ const HOST_CLASS = "tks-dialog-host";
 const CLOSE_ATTRIBUTE = "data-tks-close";
 
 /**
- * Opens the settings in a modal `dialog` inside a shadow root, so store CSS cannot reach it and
- * its CSS cannot leak. Escape, the close button and a click on the backdrop close it; focus goes
- * back to where it was. Opening it twice does nothing.
+ * Opens the settings in a modal `dialog` in a shadow root, which keeps store CSS out and ours in.
+ * Closing it returns focus. A second call opens no second dialog.
  */
 export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void> {
   const { document: doc, i18n } = deps;
-  if (doc.querySelector(`.${HOST_CLASS}`) !== null) {
+  const open = doc.querySelector(`.${HOST_CLASS}`);
+  if (open !== null) {
+    // The full settings asked for over quick settings: what the gear does
+    if (deps.layout === "tabs") {
+      open.shadowRoot?.querySelector<HTMLElement>(`[${OPEN_SETTINGS_ATTRIBUTE}]`)?.click();
+    }
     return;
   }
   const opener = doc.activeElement;
@@ -76,22 +88,63 @@ export async function openSettingsDialog(deps: SettingsDialogDeps): Promise<void
   shadow.append(dialog);
   doc.body.append(host);
 
-  const form = await mountSettingsForm(formRoot, {
-    i18n,
-    logger: deps.logger,
-    settings: deps.settings,
-    lists: deps.lists,
-    uiState: deps.uiState,
-    context: "popup",
-    layout: "tabs",
-    locales: Object.keys(deps.catalogs),
-    // The page around a modal dialog is inert, so the file input lives inside it
-    backup: { files: createFileTransfer(dialog), clock: deps.clock },
-    store: deps.store,
-    progress: deps.progress,
-    powerSlot,
-  });
+  const mount = (layout: SettingsLayout, tab?: TabId): Promise<SettingsForm> => {
+    dialog.setAttribute("data-tks-view", layout);
+    return mountSettingsForm(formRoot, {
+      i18n,
+      logger: deps.logger,
+      settings: deps.settings,
+      lists: deps.lists,
+      uiState: deps.uiState,
+      context: "popup",
+      layout,
+      locales: Object.keys(deps.catalogs),
+      // The page around a modal dialog is inert, so the file input lives inside it
+      backup: { files: createFileTransfer(dialog), clock: deps.clock },
+      store: deps.store,
+      progress: deps.progress,
+      powerSlot,
+      ...(tab === undefined ? {} : { initialTab: tab }),
+      openSettings: (id) => {
+        showTabs(id).catch((problem: unknown) => {
+          deps.logger.error(problem);
+        });
+      },
+    });
+  };
+  let form = await mount(deps.layout);
+  let swapped = false;
 
+  /** Turns quick settings into the tabs, on a tag's tab or the one shown last. */
+  async function showTabs(id: TabId | undefined): Promise<void> {
+    swapped = true;
+    // The empty body keeps its height while the tabs read the settings
+    dialog.style.minBlockSize = `${dialog.offsetHeight}px`;
+    form.destroy();
+    try {
+      form = await mount("tabs", id);
+    } finally {
+      dialog.style.minBlockSize = "";
+    }
+    if (!dialog.open) {
+      form.destroy();
+      return;
+    }
+    formRoot.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus();
+    if (id !== undefined) {
+      await deps.uiState.setTab(id);
+    }
+  }
+
+  // The second click of a double click would change a setting in the tabs that replaced the row
+  dialog.addEventListener("click", (event) => {
+    if (swapped && event.detail > 1) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    swapped = false;
+  }, { capture: true });
   // The close button and the backdrop (a click on the dialog itself) share one listener
   dialog.addEventListener("click", (event) => {
     const target = event.target;

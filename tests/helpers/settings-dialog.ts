@@ -15,6 +15,7 @@ const NOW = Date.UTC(2026, 9, 20);
 export function dialogDeps(live = true, store = memoryStore()): SettingsDialogDeps {
   return {
     document,
+    layout: "tabs",
     i18n: createI18n(SHIPPED_CATALOGS, "en"),
     logger: fake.logger().logger,
     catalogs: SHIPPED_CATALOGS,
