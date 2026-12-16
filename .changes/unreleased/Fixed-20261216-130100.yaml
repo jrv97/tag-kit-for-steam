@@ -1,3 +1,0 @@
-kind: Fixed
-body: Tag names in the toolbar popup wrap to a second line where they were cut off, as several were in Spanish.
-time: 2026-12-16T13:01:00.0000000+01:00
