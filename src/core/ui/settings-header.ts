@@ -1,6 +1,7 @@
 import { releaseNotesUrl } from "../feedback-links";
+import type { MessageCatalog } from "../ports";
 import { cardButton } from "./card-parts";
-import { newTabLink } from "./element";
+import { newTabLink, plainButton } from "./element";
 import { parseIcon } from "./icon";
 import type { ControlContext } from "./kind-controls";
 import type { ReleaseNotice } from "./release-notice";
@@ -25,7 +26,7 @@ interface HeaderParts extends Pick<ControlContext, "doc" | "element" | "i18n" | 
   readonly goBack: boolean;
 }
 
-/** Marks the popup's gear, which opens the options page on the tab shown last. */
+/** Marks the gear, which opens the full settings on the tab shown last. */
 export const OPEN_SETTINGS_ATTRIBUTE = "data-tks-open-settings";
 /** An original gear, eight teeth around a hole on a 48 unit grid (`parseIcon`). */
 const GEAR_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
@@ -35,6 +36,21 @@ const GEAR_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
 
 /** The header icon's rendered size in CSS pixels (components.mdx section 6). */
 const ICON_SIZE = 32;
+
+/** The way to every setting: a gear that links to their page, or a button without one. */
+export function settingsGear(doc: Document, i18n: MessageCatalog, url?: string): HTMLElement {
+  const gear = url === undefined
+    ? plainButton(doc, "tks-gear")
+    : newTabLink(doc, "tks-gear", url);
+  gear.setAttribute(OPEN_SETTINGS_ATTRIBUTE, "");
+  gear.title = i18n.t("options_all_settings");
+  gear.setAttribute("aria-label", gear.title);
+  const icon = parseIcon(doc, GEAR_SVG);
+  if (icon !== undefined) {
+    gear.append(icon);
+  }
+  return gear;
+}
 
 /** The header, then the intro on a popup's first open, and the header's Go back when drawn. */
 export function settingsHeader(info: SettingsHeader, parts: HeaderParts): {
@@ -64,19 +80,6 @@ export function settingsHeader(info: SettingsHeader, parts: HeaderParts): {
     return line;
   }
 
-  /** The popup's way to every setting: a gear link. */
-  function gear(url: string): HTMLElement {
-    const link = newTabLink(doc, "tks-gear", url);
-    link.setAttribute(OPEN_SETTINGS_ATTRIBUTE, "");
-    link.title = i18n.t("options_all_settings");
-    link.setAttribute("aria-label", link.title);
-    const icon = parseIcon(doc, GEAR_SVG);
-    if (icon !== undefined) {
-      link.append(icon);
-    }
-    return link;
-  }
-
   const node = element("header", "tks-options-header");
   if (info.iconUrl !== undefined) {
     const icon = element("img");
@@ -91,7 +94,7 @@ export function settingsHeader(info: SettingsHeader, parts: HeaderParts): {
   node.append(text);
   node.append(parts.power);
   if (parts.allSettingsUrl !== undefined) {
-    node.append(gear(parts.allSettingsUrl));
+    node.append(settingsGear(doc, i18n, parts.allSettingsUrl));
   }
   const goBack = parts.goBack ? cardButton(doc, i18n.t("options_go_back"), "undo-2") : undefined;
   if (goBack !== undefined) {

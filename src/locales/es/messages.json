@@ -1681,7 +1681,7 @@
   },
   "options_all_settings": {
     "message": "Configuración completa",
-    "description": "Screen reader name and tooltip of the gear button at the top of the toolbar popup, which opens the full settings page in a tab."
+    "description": "Screen reader name and tooltip of the gear button at the top of the toolbar popup and of the userscript's quick settings. In the popup it opens the full settings page in a tab. In quick settings it shows the full settings in the same dialog."
   },
   "options_go_back": {
     "message": "Volver",
@@ -1896,6 +1896,10 @@
   "options_color_help_short": {
     "message": "No se comprueba el contraste. Consulta General.",
     "description": "Short help under a tag's color field. The full help is in the General tab (options_tab_general), which this names. It must say that contrast is not checked."
+  },
+  "userscript_menu_quick": {
+    "message": "Configuración rápida",
+    "description": "Entry in the script manager's menu (Tampermonkey, Violentmonkey), above userscript_menu_settings. It opens a small dialog with every tag's list filter and switch on one screen. Two or three words."
   },
   "userscript_menu_settings": {
     "message": "Configuración",

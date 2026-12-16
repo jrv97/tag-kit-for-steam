@@ -146,7 +146,10 @@ export async function rejectCookies(page: Page): Promise<void> {
     return popup !== null && getComputedStyle(popup).display !== "none";
   });
   if (shown) {
-    await page.locator("#rejectAllButton").click();
+    // A scripted click, since the pointer cannot reach the banner behind an open modal dialog.
+    await page.$eval("#rejectAllButton", (button) => {
+      button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
     await page.waitForSelector("#cookiePrefPopup", { ...WAIT, hidden: true });
   }
 }
@@ -200,7 +203,7 @@ export async function hideQueueReasons(page: Page, heading: string | undefined):
  * resolves once the page and the extension's requests have gone quiet.
  */
 export async function storePage(
-  browser: ExtensionBrowser,
+  browser: Pick<ExtensionBrowser, "web">,
   locale: CaptureLocale,
   address: string,
 ): Promise<Page> {

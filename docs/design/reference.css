@@ -1162,6 +1162,15 @@
   background: var(--tks-button-secondary-bg);
 }
 
+button.tks-gear {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tks-accent-300);
+  cursor: pointer;
+}
+
 .tks-gear svg {
   inline-size: 20px;
   block-size: 20px;
@@ -1181,11 +1190,8 @@
 }
 
 .tks-options .tks-kind-link {
-  overflow: hidden;
   color: var(--tks-color-text);
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tks-options .tks-kind-link:hover {
@@ -1207,6 +1213,44 @@
   border-color: var(--tks-color-border);
   background: none;
   color: var(--tks-color-text-subtle);
+}
+
+/* Forced colors drop backgrounds, so the system pair marks the chosen segment and an on switch */
+@media (forced-colors: active) {
+  .tks-segment label {
+    border-color: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .tks-segment input:checked + label {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .tks-segment:disabled label {
+    color: GrayText;
+  }
+
+  .tks-segment:disabled input:checked + label {
+    border-color: GrayText;
+    background: none;
+    color: GrayText;
+  }
+
+  .tks-toggle::after {
+    background: ButtonText;
+  }
+
+  .tks-toggle:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .tks-toggle:checked::after {
+    background: HighlightText;
+  }
 }
 
 /* The label wraps in column 1; the switch keeps column 2 */

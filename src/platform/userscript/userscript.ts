@@ -6,6 +6,7 @@ import { type ConsoleSink, createLogger } from "../../core/log";
 import { followProgress } from "../../core/progress";
 import { createSettingsSource } from "../../core/settings/settings-source";
 import { IGNORE_LIST_KEYS } from "../../core/storage-keys";
+import type { SettingsLayout } from "../../core/ui/settings-form";
 import { adoptPageStyles, PAGE_CSS, TOKENS_CSS } from "../../core/ui/styles";
 import { createUiState } from "../../core/ui/ui-state";
 import { createGmStore, createRemoteSettings, type GmStorage, type WatchValue } from "./gm-storage";
@@ -28,7 +29,7 @@ export interface UserscriptEnv {
 }
 
 /**
- * Wires the ports over the manager's APIs, registers the settings menu command and starts the app.
+ * Wires the ports over the manager's APIs, registers the menu commands and starts the app.
  * A failure is logged and ends the script quietly: it never breaks the store page.
  */
 export async function startUserscript(env: UserscriptEnv): Promise<App | undefined> {
@@ -88,31 +89,37 @@ export async function startUserscript(env: UserscriptEnv): Promise<App | undefin
     env.watchValue?.(key, reloadIgnored);
   }
 
-  env.registerMenuCommand?.(i18n.t("userscript_menu_settings"), () => {
-    void (async () => {
-      const current = await currentI18n();
-      if (current.failure !== undefined) {
-        logger.error(current.failure.problem);
-      }
-      await openSettingsDialog({
-        document: doc,
-        i18n: current.i18n,
-        logger,
-        catalogs: CATALOGS,
-        settings,
-        lists: createIgnoreLists(store, clock),
-        uiState: createUiState(store),
-        store,
-        clock,
-        live: remote !== undefined,
-        progress,
-        // A manager without a change listener tells this page nothing, so read on close
-        ...(env.watchValue === undefined ? { onClose: reloadIgnored } : {}),
-      });
-    })().catch((problem: unknown) => {
-      logger.error(problem);
+  const openDialog = async (layout: SettingsLayout): Promise<void> => {
+    const current = await currentI18n();
+    if (current.failure !== undefined) {
+      logger.error(current.failure.problem);
+    }
+    await openSettingsDialog({
+      document: doc,
+      layout,
+      i18n: current.i18n,
+      logger,
+      catalogs: CATALOGS,
+      settings,
+      lists: createIgnoreLists(store, clock),
+      uiState: createUiState(store),
+      store,
+      clock,
+      live: remote !== undefined,
+      progress,
+      // A manager without a change listener tells this page nothing, so read on close
+      ...(env.watchValue === undefined ? { onClose: reloadIgnored } : {}),
     });
-  });
+  };
+  const addCommand = (caption: string, layout: SettingsLayout): void => {
+    env.registerMenuCommand?.(caption, () => {
+      openDialog(layout).catch((problem: unknown) => {
+        logger.error(problem);
+      });
+    });
+  };
+  addCommand(i18n.t("userscript_menu_quick"), "list");
+  addCommand(i18n.t("userscript_menu_settings"), "tabs");
 
   return started;
 }

@@ -18,6 +18,12 @@ dialog {
   color-scheme: dark;
 }
 
+/* Quick settings: the toolbar popup's rows at the popup's width, as tall as they need */
+dialog[data-tks-view="list"] {
+  inline-size: min(var(--tks-popup-width), calc(100vw - var(--tks-space-6)));
+  scroll-padding-block-start: calc(var(--tks-space-6) * 2);
+}
+
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
 }
@@ -32,8 +38,11 @@ dialog::backdrop {
   border-block-end: 1px solid var(--tks-color-divider);
 }
 
-/* The compact power switch sits at the end of the head, before Close */
+/* The power switch, and the gear of quick settings, sit at the end of the head, before Close */
 .tks-dialog-power {
+  display: flex;
+  align-items: center;
+  gap: var(--tks-space-1);
   margin-inline-start: auto;
 }
 
@@ -43,10 +52,25 @@ dialog::backdrop {
   font: var(--tks-weight-medium) var(--tks-size-xl) / var(--tks-leading-md) var(--tks-font-page);
 }
 
+/* The head lines up with the rows below it and stays in view while they scroll */
+dialog[data-tks-view="list"] .tks-dialog-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--tks-color-bg-panel);
+  padding-inline: var(--tks-space-3);
+}
+
 /* The form sits flush: the dialog supplies the frame, the form the padding */
 .tks-dialog-body .tks-options[data-tks-context] {
   inline-size: auto;
   max-inline-size: none;
+}
+
+/* The head's own line already parts it from the load strip */
+.tks-dialog-body .tks-load {
+  border-block-start: 0;
+  padding-block-start: 0;
 }
 
 .tks-dialog-note {
@@ -58,10 +82,22 @@ dialog::backdrop {
   line-height: var(--tks-leading-sm);
 }
 
+/* Narrower than the popup, a tag's name takes a line of its own above its controls */
+@media (max-width: 391px) {
+  dialog[data-tks-view="list"] .tks-kind-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--tks-space-1);
+  }
+
+  dialog[data-tks-view="list"] .tks-kind-link {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Fixed frame (decision 74): the dialog keeps one height, its head, rail, footer and feedback bar
    stay in place, and only the open panel scrolls. Smaller windows scroll the whole dialog. */
 @media (min-width: 800px) and (min-height: 560px) {
-  dialog[open] {
+  dialog[open][data-tks-view="tabs"] {
     display: flex;
     flex-direction: column;
     block-size: calc(100vh - var(--tks-space-6));

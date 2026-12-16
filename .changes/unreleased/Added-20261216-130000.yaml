@@ -1,0 +1,3 @@
+kind: Added
+body: The userscript has a "Quick settings" entry in the script manager's menu. It opens a small dialog with the list filter and switch of every tag, like the extension's toolbar popup. A tag's name or the gear opens the full settings.
+time: 2026-12-16T13:00:00.0000000+01:00
