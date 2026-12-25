@@ -7,7 +7,54 @@
   >
 </p>
 
-# Tag Kit for Steam
+<h1 align="center">Tag Kit for Steam</h1>
+
+<p align="center"><strong>Tags Steam games with what Steam reports.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/jrv97/tag-kit-for-steam/releases/latest"><img src="https://img.shields.io/github/v/release/jrv97/tag-kit-for-steam?label=version&color=5f42c8" alt="Latest release"></a>
+  <a href="https://chromewebstore.google.com/detail/ai-reporter-for-steam/jpbjlfnkdmmdccfiocblhkjdejaihnkp"><img src="https://img.shields.io/badge/Chrome-extension-5f42c8?logo=googlechrome&logoColor=white" alt="Chrome extension"></a>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/tag-kit-for-steam/"><img src="https://img.shields.io/badge/Firefox-add--on-5f42c8?logo=firefoxbrowser&logoColor=white" alt="Firefox add-on"></a>
+  <a href="https://greasyfork.org/en/scripts/604708-tag-kit-for-steam"><img src="https://img.shields.io/badge/userscript-Greasy%20Fork-5f42c8?logo=greasyfork&logoColor=white" alt="Userscript on Greasy Fork"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5f42c8" alt="MIT license"></a>
+  <br>
+  <a href="#what-it-does"><img src="https://img.shields.io/badge/tags-12%2C%20customizable-5f42c8" alt="12 customizable tags"></a>
+  <a href="#privacy"><img src="https://img.shields.io/badge/telemetry-none-5f42c8" alt="No telemetry"></a>
+  <a href="#privacy"><img src="https://img.shields.io/badge/requests-Valve%20only-5f42c8" alt="Requests go to Valve only"></a>
+  <a href="#settings-page-and-popup"><img src="https://img.shields.io/badge/languages-English%20%7C%20Spanish-5f42c8" alt="In English and Spanish"></a>
+</p>
+
+<p align="center">
+  <img
+    src="docs/store/assets/hero.webp"
+    alt="Steam search results with chips such as EULA, No Family Sharing, Early Access and Deck Verified after each game's name. Monster Hunter Rise is dimmed, and the Tag Kit popup beside the list has 3rd-party DRM set to Dim"
+  >
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="25%">
+      <h3><img src="docs/store/assets/numbers/games.svg" alt="50 games" height="36"></h3>
+      checked in one request<br><sub>instead of 50 store pages</sub>
+    </td>
+    <td align="center" valign="top" width="25%">
+      <h3><img src="docs/store/assets/numbers/data.svg" alt="20x less" height="36"></h3>
+      data than store pages<br><sub>97 KB, compared with 1.95 MB</sub>
+    </td>
+    <td align="center" valign="top" width="25%">
+      <h3><img src="docs/store/assets/numbers/permission.svg" alt="1" height="36"></h3>
+      browser permission<br><sub>storage, plus access to Steam store pages</sub>
+    </td>
+    <td align="center" valign="top" width="25%">
+      <h3><img src="docs/store/assets/numbers/collected.svg" alt="0" height="36"></h3>
+      data collected<br><sub>no telemetry, accounts or ads</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <sub>Measured signed out on December 25, 2026, with the 50 top-selling games: the response to one request, and the HTML of their 50 store pages, both compressed.</sub>
+</p>
 
 Tag Kit for Steam is a browser extension for Chrome, Edge and Firefox that tags games on the Steam store with what Steam's own data says about them.
 
@@ -17,8 +64,6 @@ Tag Kit reads Steam's store data and sends only app IDs, the page's language and
 
 > Status: published on the Chrome Web Store, Firefox Add-ons and Greasy Fork (links under [Install](#install)). It isn't on Edge Add-ons yet; the [FAQ](#faq) says why, and how to install it in Edge. [Releases](https://github.com/jrv97/tag-kit-for-steam/releases) are on GitHub.
 
-![Steam search results where rows carry chips such as No Family Sharing, Account, EULA and +1 after the game's name, dimmed rows are faded, and a panel under one row names its tags in Steam's words](docs/store/screenshots/01-search.png)
-
 ## Install
 
 - <img src="https://cdn.simpleicons.org/chromewebstore" alt="" width="16" height="16"> [Chrome Web Store](https://chromewebstore.google.com/detail/ai-reporter-for-steam/jpbjlfnkdmmdccfiocblhkjdejaihnkp).
@@ -27,6 +72,16 @@ Tag Kit reads Steam's store data and sends only app IDs, the page's language and
 - <img src="https://cdn.simpleicons.org/github/8b949e" alt="" width="16" height="16"> Userscript from GitHub: open the `.user.js` file from the [latest release](https://github.com/jrv97/tag-kit-for-steam/releases/latest) in Tampermonkey or Violentmonkey.
 
 In Chrome, Edge and other Chromium browsers, the userscript needs "Allow User Scripts" turned on for the script manager. The [FAQ](#faq) has the steps.
+
+## What sets it apart
+
+- Each tag has its own switch, color, chip text and list filter, and you can drag the tags into the order you want.
+- Tag Kit asks Steam about up to 50 games in one request instead of opening a store page for each. Only a game that request has no data for falls back to its store page, at most 10 per page you view. The answers stay on your device for up to a week, and a reload rarely asks Steam again.
+- It goes easy on Steam. A page sends one request at a time to each of the two Valve hosts it asks, and leaves a second between them. If a host refuses one, every tab leaves it alone for 60 to 70 seconds, with the exact time picked at random so browsers don't all come back at once.
+- Requests go only to Valve, without your cookies.
+- When a lookup fails, the popup counts that game as one that could not be checked, and never as one without tags.
+- The hover card names each tag in Steam's words and quotes the developer's text.
+- The code ships unminified, for anyone who wants to read what they install.
 
 ## What it does
 
@@ -69,17 +124,44 @@ The [FAQ](#faq) explains why a game has no chip.
 - A game's store page: a row of chips under Steam's tags, and a banner that quotes the developer's AI report and lists the game's other tags.
 - A package or bundle page: a line at the top for each tag, for example "AI Generated Content Disclosure: 2 of 5 games".
 
-![A game's store page with a tag row under Steam's tags and a purple banner that quotes the developer's AI Generated Content Disclosure, lists the game's other tags and ends with an Ignore tags for this game button](docs/store/screenshots/02-app.png)
+<img src="docs/store/assets/app.webp" alt="ARC Raiders on the Steam store, with a tag row under Steam's tags and a purple banner that quotes the developer's AI Generated Content Disclosure, lists the game's other tags and ends with an Ignore tags for this game button">
 
 "Ignore this game" in the banner stops the chips and the banner for that game and leaves Steam's own Ignore button alone.
 
-![The store home's personal calendar and a recommendation row, where game images carry compact chips such as EULA, Early Access and Account in their corner](docs/store/screenshots/08-calendar.png)
-
-![The store home's Top Played on Steam Deck, Your Wishlist and DLC for Your Games rows with compact chips on the game images](docs/store/screenshots/09-deck.png)
-
-![Steam's own hover card for a game in search results, ending with an Early Access chip under the user tags](docs/store/screenshots/10-hover.png)
-
-![The discovery queue player opened from the store home, with chips beside the game in its right column](docs/store/screenshots/06-queue.png)
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <img
+        src="docs/store/assets/card.webp"
+        alt="A search row for Red Dead Redemption 2 with its chips and the open hover card, which lists Family Sharing, In-App Purchases, Requires 3rd-Party Account and Requires agreement to a 3rd-party EULA"
+      >
+      <br>Hover a chip to read each tag in Steam's words, with its source.
+    </td>
+    <td valign="top" width="50%">
+      <img
+        src="docs/store/assets/images.webp"
+        alt="Rockstar Games' page on Steam, with chips such as KLAC, No Family Sharing and +3 in the corner of each game image"
+      >
+      <br>Game images carry up to two chips and a count of the rest.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%">
+      <img
+        src="docs/store/assets/hide.webp"
+        alt="Search results under a line that says 1 title has been hidden by Tag Kit, with Witchfire dimmed for its Early Access tag"
+      >
+      <br>Dim or hide the games that carry a tag. On search results, a line counts the hidden ones, and its button shows them again.
+    </td>
+    <td valign="top" width="50%">
+      <img
+        src="docs/store/assets/steam-card.webp"
+        alt="Steam's hover card for Baldur's Gate 3, with EULA and Deck Verified chips under its user tags"
+      >
+      <br>Steam's own hover card ends with every tag the game carries.
+    </td>
+  </tr>
+</table>
 
 ### Settings for each tag
 
@@ -98,20 +180,31 @@ The [FAQ](#faq) explains why a game has no chip.
 
 ### Settings page and popup
 
-![The settings page on its General tab, with the tag tabs on the left and the Tag order card listing every tag with a drag handle](docs/store/screenshots/04-settings.png)
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <img
+        src="docs/store/assets/order.webp"
+        alt="The Tag order card, which lists the tags with drag handles and marks how many fit on game images and on search rows"
+      >
+      <br>Drag the tags you care about most to the top.
+    </td>
+    <td valign="top" width="50%">
+      <img
+        src="docs/store/assets/chip.webp"
+        alt="The Kernel-level anti-cheat tag's settings with Kernel AC and KAC as its chip texts, a preview of both chips and a red badge color"
+      >
+      <br>Write your own chip text and pick its color.
+    </td>
+  </tr>
+</table>
 
 - The options page has General, Backups and Data tabs and a tab for each tag, in the tag order: alphabetical by Steam's words until you reorder them.
 - A tag's tab holds the choices above and what you ignored for that tag.
 - The General tab opens with sample settings to download or apply, picks the language (automatic follows the store page) and lists what you ignored for all tags. Backups holds the backup file, and Data holds Lookup results and Reset.
 - The Tag order card ranks the tags for chips, the banner, summaries, the tabs and the popup. Drag a tag by its handle, click its handle and then the handle of the place it goes to, or use Space and the arrow keys. The first tags win where space runs short.
 
-![The settings tab of the Steam Deck tag: the switch for the tag, the rating to tag, the chip and banner switches, custom chip texts and their preview](docs/store/screenshots/05-tag.png)
-
 Your chip text replaces the words on the chip. The tabs, the Tag order card and the popup keep the short names. The hover card and the banner's headings keep Steam's words, and a screen reader reads your text first, then Steam's.
-
-![A wishlist where rows carry chips such as EULA, No Family Sharing, Account and Early Access, and the rows whose tags are set to Dim are faded](docs/store/screenshots/07-wishlist.png)
-
-![The store home with the toolbar popup open over it: a line that counts the games whose tags loaded, then every tag with its Show, Dim and Hide control and its on or off switch](docs/store/screenshots/03-home.png)
 
 In the header of the toolbar popup, a power switch beside the gear turns Tag Kit off and on for every store page at once, with no reload. While it is off, no store page looks anything up or shows a tag, and the toolbar icon stays dimmed. Below the header, the popup counts the games on the page whose tags have loaded, then lists every tag with its list filter and switch. A tag's name opens its tab in the settings. The options page has the same power switch in its header. The userscript opens the same settings in a dialog from the script manager's menu, with the power switch next to the dialog's title.
 

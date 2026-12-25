@@ -3,7 +3,8 @@
 The capture runs on a copy of the dedicated Chromium profile in TKS_CHROMIUM_PROFILE, so Steam
 shows the pages signed in. The copy lives in a temporary folder and is deleted afterwards; the
 profile itself is only read, and Chromium must be closed while it is copied.
-TKS_SCREENSHOT_FRESH=1 runs on a new, signed-out profile instead, and takes shots 01 to 05 only.
+TKS_SCREENSHOT_FRESH=1 runs on a new, signed-out profile instead, and takes shots 01 to 05, the
+README images and the userscript shots.
 TKS_SCREENSHOT_LOCALE=es captures in Spanish into docs/store/screenshots/es/.
 
 The runbook is docs/store/screenshots.mdx.

@@ -1,12 +1,12 @@
 /**
- * Helpers for the store screenshots (ADR 0022): the sample config restored through the settings
- * page, settings changes per shot, Steam pages in the capture locale, and PNG files at the size
- * both stores take.
+ * Helpers for the store screenshots and the README images (ADR 0022): the sample config restored
+ * through the settings page, settings changes per shot, Steam pages in the capture locale, and
+ * PNG files at the size both stores take.
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ElementHandle, Page } from "puppeteer-core";
+import type { ElementHandle, Page, Viewport } from "puppeteer-core";
 import * as v from "valibot";
 import { readSample } from "../../src/core/backup/sample";
 import {
@@ -30,10 +30,23 @@ const SAMPLE_CONFIG = fileURLToPath(
 
 const SCREENSHOTS = fileURLToPath(new URL("../../docs/store/screenshots/", import.meta.url));
 
+export const STORE = "https://store.steampowered.com";
+export const BADGE = ".tks-badge";
+export const COMPACT = ".tks-compact";
+export const HOVER_CARD = ">>> .tks-hovercard";
+export const HIDDEN_NOTICE = ">>> .tks-list-notice-text";
+export const BANNER = ">>> .tks-banner-host";
+export const ORDER_HANDLE = ".tks-order-handle";
+export const ORDER_CARD = `.tks-card:has(${ORDER_HANDLE})`;
+/** The open tab's preview: every tag's panel is in the page, and only one is shown. */
+export const CHIP_PREVIEW = "[role=tabpanel]:not([hidden]) .tks-chip-preview";
+/** Steam's own game hover card once its scripted fade-in has ended. */
+export const STEAM_HOVER = "#global_hover:not([style*='opacity: 0'])";
+
 /** Live Steam pages take their time; a selector that never shows fails the shot. */
 export const WAIT = { timeout: 30_000 } as const;
 
-const IDLE = { idleTime: 1_500, timeout: 30_000 } as const;
+export const IDLE = { idleTime: 1_500, timeout: 30_000 } as const;
 /** The quiet wait after one wheel step, while the extension tags what Steam loaded. */
 const STEP_IDLE = { idleTime: 600, timeout: 30_000 } as const;
 /** One wheel step, a little less than a frame so no row is skipped. */
@@ -199,18 +212,19 @@ export async function hideQueueReasons(page: Page, heading: string | undefined):
 }
 
 /**
- * Opens a store page in the capture locale at the store size, answers the cookie banner, and
+ * Opens a store page in the capture locale at `viewport`, answers the cookie banner, and
  * resolves once the page and the extension's requests have gone quiet.
  */
 export async function storePage(
   browser: Pick<ExtensionBrowser, "web">,
   locale: CaptureLocale,
   address: string,
+  viewport: Viewport = STORE_VIEWPORT,
 ): Promise<Page> {
   const url = new URL(address);
   url.searchParams.set("l", locale.steam);
   const page = await browser.web(url.href);
-  await page.setViewport(STORE_VIEWPORT);
+  await page.setViewport(viewport);
   // The banner shows a moment after load, so the answer waits for the page to go quiet.
   await page.waitForNetworkIdle(IDLE);
   await rejectCookies(page);
@@ -220,10 +234,14 @@ export async function storePage(
   return page;
 }
 
-/** Opens an extension page at the store size and waits for the settings form. */
-export async function settingsPage(browser: ExtensionBrowser, path: string): Promise<Page> {
+/** Opens an extension page at `viewport` and waits for the settings form. */
+export async function settingsPage(
+  browser: ExtensionBrowser,
+  path: string,
+  viewport: Viewport = STORE_VIEWPORT,
+): Promise<Page> {
   const page = await browser.open(path);
-  await page.setViewport(STORE_VIEWPORT);
+  await page.setViewport(viewport);
   await page.waitForSelector("[role=tablist]", WAIT);
   return page;
 }
@@ -410,8 +428,8 @@ export async function overlayPopup(page: Page, png: string): Promise<void> {
   }, png);
 }
 
-/** Saves the viewport as screenshot `name` for `locale`, with no cookie banner and no avatar. */
-export async function save(page: Page, locale: CaptureLocale, name: string): Promise<void> {
+/** Readies a store page for its picture: no cookie banner, no avatar, no game's tags on another. */
+export async function clear(page: Page): Promise<void> {
   // Steam can show its cookie banner late, after the page went quiet.
   await rejectCookies(page);
   const wrong = await strangers(page);
@@ -420,8 +438,55 @@ export async function save(page: Page, locale: CaptureLocale, name: string): Pro
   }
   // A hover card can open after the page loaded, with friends in it.
   await hideAccount(page);
+}
+
+/** Saves the viewport as screenshot `name` for `locale`. */
+export async function save(page: Page, locale: CaptureLocale, name: string): Promise<void> {
+  await clear(page);
   const path = screenshotPath(locale, name);
   // A locale folder such as es/ does not exist until its first capture.
   await mkdir(dirname(path), { recursive: true });
   await page.screenshot({ path, type: "png" });
+}
+
+/** Waits until at least `least` elements match `selector`. */
+export async function atLeast(page: Page, selector: string, least: number): Promise<void> {
+  await page.waitForFunction(
+    (css, min) => document.querySelectorAll(css).length >= min,
+    WAIT,
+    selector,
+    least,
+  );
+}
+
+/** The toolbar popup's page; the last parameter keeps it apart from the harness's control tab. */
+const POPUP_PAGE = "options.html?context=popup&capture";
+const POPUP = ".tks-options";
+/** The popup's load strip once every game on the store tab under it has an answer. */
+const LOAD_DONE = ".tks-load[data-tks-load=done]";
+
+/**
+ * A PNG (base64) of the toolbar popup over the active tab. The popup opens in a background tab,
+ * so it reports the load of the store page under it.
+ */
+export async function popupPicture(
+  browser: ExtensionBrowser,
+  viewport?: Viewport,
+): Promise<string> {
+  const { page } = await browser.control();
+  const popup = await browser.openedBy(POPUP_PAGE, async () => {
+    await page.evaluate(async (path) => {
+      await chrome.tabs.create({ url: chrome.runtime.getURL(path), active: false });
+    }, POPUP_PAGE);
+  });
+  if (viewport !== undefined) {
+    await popup.setViewport(viewport);
+  }
+  await popup.waitForSelector(LOAD_DONE, WAIT);
+  // A tab in the background draws no frames, so the popup comes to the front for its picture.
+  await popup.bringToFront();
+  const panel = found(await popup.waitForSelector(POPUP, WAIT), POPUP);
+  const png = await panel.screenshot({ type: "png", encoding: "base64" });
+  await popup.close();
+  return png;
 }

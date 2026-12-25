@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1120">
+    <title>Tag Kit for Steam, README game page</title>
+    <link rel="stylesheet" href="../../design/tokens.css">
+    <link rel="stylesheet" href="graphics.css">
+    <link rel="stylesheet" href="readme.css">
+    <style>
+    :root {
+      --w: 1120px;
+      --h: 728px;
+    }
+
+    .window {
+      inset-block-start: 44px;
+      inset-inline-start: 36px;
+      inline-size: 1048px;
+    }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop">
+      <div class="panel window">
+        <div class="bar">
+          <span class="dot close"></span>
+          <span class="dot minimize"></span>
+          <span class="dot zoom"></span>
+          <span class="address">store.steampowered.com/app</span>
+          <img src="../../../assets/icons/mark-purple.svg" alt="">
+        </div>
+        <img id="page" alt="">
+      </div>
+    </div>
+  </body>
+</html>

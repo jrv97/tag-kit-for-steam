@@ -17,9 +17,37 @@ The listing screenshots for AMO and the Chrome Web Store live in `docs/store/scr
 | `09-deck.png`     | The home page's Steam Deck, wishlist and DLC rows (signed in only, to keep the set without gaps)                                            |
 | `10-hover.png`    | Steam's own hover card for the search row with the most chips in the upper part of the frame, ending with its chips (signed in only, as 09) |
 
-The numbered files are the upload order. The Chrome Web Store takes the first five, AMO and the README take them all. `docs/store/listing.mdx` holds their captions. A Spanish set, if one is ever taken, goes to `docs/store/screenshots/es/`.
+The numbered files are the upload order. The Chrome Web Store takes the first five, and AMO takes them all. `docs/store/listing.mdx` holds their captions. A Spanish set, if one is ever taken, goes to `docs/store/screenshots/es/`.
 
 `docs/store/userscript/` holds the two shots of the Greasy Fork page: `01-quick-settings.png`, quick settings over the top sellers, and `02-settings.png`, the full settings on the AI tab. `tests/screenshots/userscript.shots.ts` takes them signed out, with the built script on the live store page over stand-ins for the script manager's API. They are uploaded to Greasy Fork by hand.
+
+## The README images
+
+The README uses none of the numbered files. Its screenshots are in `docs/store/assets/`, captured at two device pixels per CSS pixel and set in an HTML frame:
+
+| File                 | Frame                 | Shows                                                |
+| -------------------- | --------------------- | ---------------------------------------------------- |
+| `hero.webp`          | `hero.html`           | A list of chosen games and the toolbar popup         |
+| `social-preview.png` | `social-preview.html` | The hero again, 1280 x 640, for GitHub               |
+| `app.webp`           | `app.html`            | The ARC Raiders page: the tag row and the banner     |
+| `card.webp`          | `tile.html`           | The hover card on a search row                       |
+| `images.webp`        | `tile.html`           | Chips on the game images of Rockstar Games' page     |
+| `hide.webp`          | `tile.html`           | The line that counts hidden games, and a dimmed game |
+| `steam-card.webp`    | `tile.html`           | Steam's own hover card, ending with chips            |
+| `order.webp`         | `tile.html`           | Settings, the Tag order card                         |
+| `chip.webp`          | `tile.html`           | Settings, a tag with its own chip text               |
+
+`tests/screenshots/readme.shots.ts` takes them in a signed-out browser of its own and in English, so no image shows an account or marks a game as owned. A full run takes them too, unless it captures another language. To take them alone, without the dev profile:
+
+```bash
+TKS_SCREENSHOT_FRESH=1 mise run screenshots -- readme
+```
+
+Steam has no search that returns the chosen games together. A shot of a game list searches for each game by name, takes its row and puts the rows on one results page, where the extension tags them. Every shot has the Steam Deck tag on, set to Verified. Look at the images before you commit them, since prices, chips and art are whatever Steam has that day.
+
+`social-preview.png` is the card GitHub shows when someone shares the repository's link. GitHub has no API for it; upload it under Settings, General, Social preview.
+
+The four numbers above the README's first paragraph are SVG files in `docs/store/assets/numbers/`, written by hand. The line under them says how they were measured; measure again before changing one.
 
 ## When to retake
 
@@ -30,7 +58,7 @@ Retake the set in the same PR as any change that alters what a shot shows:
 - a new tag kind, a new setting, or a change to the settings tabs;
 - a new placement on a page the shots cover.
 
-Before a store release, look at the images against the build being released. A shot that fails because Steam changed (a game left a list, a disclosure changed) needs a new game or query in `tests/screenshots/store.shots.ts`, then a retake.
+Before a store release, look at the images against the build being released. A shot that fails because Steam changed (a game left a list, a disclosure changed) needs a new game or query in `tests/screenshots/store.shots.ts` or `tests/screenshots/readme.shots.ts`, then a retake.
 
 ## Before the first run on a machine
 
@@ -50,7 +78,7 @@ The task builds the extension, copies the profile to a temporary folder, runs th
 
 Variants:
 
-- `TKS_SCREENSHOT_FRESH=1 mise run screenshots` runs on a new, signed-out profile and takes 01 to 05 only. The queue, wishlist and calendar need a sign-in, and 09 and 10 alone after them would leave a gap.
+- `TKS_SCREENSHOT_FRESH=1 mise run screenshots` runs on a new, signed-out profile and takes 01 to 05, the README images and the userscript shots. The queue, wishlist and calendar need a sign-in, and 09 and 10 alone after them would leave a gap.
 - `mise run screenshots -- -t 01-search` retakes one shot; the arguments go to vitest. On Windows, retake one name per run: the shell reads a `|` in the pattern as a pipe.
 - `mise run screenshots -- tests/screenshots/userscript.shots.ts` takes the two userscript shots alone.
 - `TKS_SCREENSHOT_LOCALE=es mise run screenshots` captures with Spanish Steam pages and settings into `es/`.
