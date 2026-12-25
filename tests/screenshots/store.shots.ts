@@ -11,13 +11,23 @@ import { GENERAL_TAB, tabHash } from "../../src/core/ui/tab-id";
 import { type ExtensionBrowser, launch } from "../e2e/browser";
 import {
   alignBottom,
+  atLeast,
+  BADGE,
+  BANNER,
   captureLocale,
   captureProfile,
+  CHIP_PREVIEW,
+  COMPACT,
   countOf,
   densestFrame,
+  HIDDEN_NOTICE,
   hideQueueReasons,
+  HOVER_CARD,
   hoverUntil,
+  ORDER_CARD,
+  ORDER_HANDLE,
   overlayPopup,
+  popupPicture,
   rejectCookies,
   restoreSampleConfig,
   reveal,
@@ -28,18 +38,19 @@ import {
   settingsPage,
   settle,
   STEAM_HEADER,
+  STEAM_HOVER,
+  STORE,
   storePage,
   WAIT,
   wheelUntil,
   writeSettings,
 } from "./capture";
 
-// The store screenshots in upload order: the Chrome Web Store takes the first five, AMO and the
-// README take them all. Each shot checks that what it shows is on the page before it saves, so
-// drifted Steam data fails the run instead of saving a thin image. Shots 06 to 10 need the
+// The store screenshots in upload order: the Chrome Web Store takes the first five, AMO takes
+// them all. Each shot checks that what it shows is on the page before it saves, so drifted Steam
+// data fails the run instead of saving a thin image. Shots 06 to 10 need the
 // signed-in profile copy. The runbook is docs/store/screenshots.mdx.
 
-const STORE = "https://store.steampowered.com";
 const SEARCH = `${STORE}/search/?term=Electronic+Arts`;
 /**
  * Game pages for the app shot, best first: PUBG and inZOI carry an AI disclosure with a developer
@@ -53,26 +64,10 @@ const WISHLIST = `${STORE}/wishlist/`;
 /** The kind whose tab the last settings shot opens: it has values to tag and chip text. */
 const KIND_TAB: KindId = "deck";
 
-const BADGE = ".tks-badge";
-const COMPACT = ".tks-compact";
 const CHIPS = ".tks-chips";
-const HOVER_CARD = ">>> .tks-hovercard";
-const HIDDEN_NOTICE = ">>> .tks-list-notice-text";
-const BANNER = ">>> .tks-banner-host";
 const TAG_SECTION = ".tks-tag-section-label";
 /** Steam's "already in your library" bar on a game the account owns. */
 const OWNED = ".game_area_already_owned";
-const ORDER_HANDLE = ".tks-order-handle";
-const ORDER_CARD = ".tks-card:has(.tks-order-handle)";
-/** The open tab's preview: every tag's panel is in the page, and only one is shown. */
-const CHIP_PREVIEW = "[role=tabpanel]:not([hidden]) .tks-chip-preview";
-const POPUP = ".tks-options";
-/** The toolbar popup's page; the last parameter keeps it apart from the harness's control tab. */
-const POPUP_PAGE = "options.html?context=popup&capture";
-/** The popup's load strip once every game on the store tab under it has an answer. */
-const LOAD_DONE = ".tks-load[data-tks-load=done]";
-/** Steam's own game hover card once its scripted fade-in has ended. */
-const STEAM_HOVER = "#global_hover:not([style*='opacity: 0'])";
 const DECK_ROW = "#home_deck_content";
 const QUEUE = "[role=dialog]";
 const QUEUE_CHIPS = `${QUEUE} .tks-chips`;
@@ -105,16 +100,6 @@ let base: Settings;
 /** Stores the sample settings in the capture locale with `patch` on top. */
 function use(patch: SettingsPatch = {}): Promise<void> {
   return writeSettings(browser, base, { ...patch, locale: locale.setting });
-}
-
-/** Waits until at least `least` elements match `selector`. */
-async function atLeast(page: Page, selector: string, least: number): Promise<void> {
-  await page.waitForFunction(
-    (css, min) => document.querySelectorAll(css).length >= min,
-    WAIT,
-    selector,
-    least,
-  );
 }
 
 /** Whether the queue game in the frame shows chips; the other slides sit off screen. */
@@ -170,19 +155,6 @@ async function unownedApp(): Promise<Page> {
   throw new Error(OWNED);
 }
 
-/**
- * Opens the toolbar popup in a background tab. The popup reports the load of the active tab, so
- * it shows the store page under it, as it does when its button is clicked.
- */
-async function popupOver(): Promise<Page> {
-  const { page } = await browser.control();
-  return browser.openedBy(POPUP_PAGE, async () => {
-    await page.evaluate(async (path) => {
-      await chrome.tabs.create({ url: chrome.runtime.getURL(path), active: false });
-    }, POPUP_PAGE);
-  });
-}
-
 beforeAll(async () => {
   base = sampleSettings();
   browser = await launch("chromium", { locale: locale.browser, profile: captureProfile() });
@@ -220,16 +192,9 @@ it("03-home: badges on capsules and the toolbar popup", async () => {
   await use();
   const page = await storePage(browser, locale, HOME);
   await atLeast(page, COMPACT, 6);
-  const popup = await popupOver();
-  await popup.waitForSelector(LOAD_DONE, WAIT);
-  // A tab in the background draws no frames, so the popup comes to the front for its picture.
-  await popup.bringToFront();
-  const panel = await popup.waitForSelector(POPUP, WAIT);
-  const png = await panel?.screenshot({ type: "png", encoding: "base64" });
-  await popup.close();
-  expect(png).toBeDefined();
+  const popup = await popupPicture(browser);
   await scrollPast(page, STEAM_HEADER);
-  await overlayPopup(page, png ?? "");
+  await overlayPopup(page, popup);
   await save(page, locale, "03-home");
   await page.close();
 });

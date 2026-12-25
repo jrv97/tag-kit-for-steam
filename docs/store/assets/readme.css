@@ -1,0 +1,87 @@
+/*
+ * Shared styles for the README images (hero.html, app.html, tile.html) and the GitHub social
+ * preview (social-preview.html), on top of graphics.css. The README images keep transparent
+ * corners, for either GitHub theme.
+ */
+
+/* A body background would fill the whole canvas, corners included. */
+body {
+  background: none;
+}
+
+.backdrop {
+  position: relative;
+  overflow: hidden;
+  block-size: 100%;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      ellipse 55% 75% at 6% 0%,
+      var(--tks-accent-500) 0%,
+      rgba(116, 88, 224, 0) 100%
+    ),
+    radial-gradient(
+    ellipse 45% 70% at 100% 18%,
+    var(--tks-accent-600) 0%,
+    rgba(95, 66, 200, 0) 100%
+  ),
+    linear-gradient(135deg, var(--tks-accent-800) 0%, var(--tks-color-bg-page-deep) 100%);
+}
+
+.panel {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--tks-color-bg-page);
+}
+
+.window {
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 40px;
+  padding-inline: 16px;
+  background: var(--tks-color-bg-panel);
+}
+
+.dot {
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+}
+
+.close {
+  background: #ff5f57;
+}
+
+.minimize {
+  background: #febc2e;
+}
+
+.zoom {
+  background: #28c840;
+}
+
+.address {
+  flex: 1;
+  margin-inline: 12px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--tks-color-bg-sunken);
+  color: var(--tks-color-text-muted);
+  font-size: 13px;
+}
+
+.bar img {
+  inline-size: 20px;
+}
+
+img {
+  display: block;
+  inline-size: 100%;
+}

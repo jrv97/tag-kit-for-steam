@@ -3,7 +3,7 @@
 The Chrome Web Store takes up to five screenshots of exactly 1280x800, and AMO takes more PNG or
 JPEG files up to 4 MiB each. The set is numbered PNG files from `01-*.png` up, with no gaps and at
 least five, at 1280x800, 24-bit RGB with no alpha. The first five go to the Chrome Web Store. Any
-other PNG in the folder is a README extra, held to the same format and byte limit at any size. A
+other PNG in the folder is an extra, held to the same format and byte limit at any size. A
 locale folder such as `es/` follows the same rules. The runbook is docs/store/screenshots.mdx.
 
 Usage: check_screenshots.py
@@ -38,7 +38,7 @@ def file_problems(path: Path, store: bool) -> list[str]:
 
 
 def folder_problems(folder: Path) -> list[str]:
-    """What keeps a folder of screenshots from being one numbered set plus README extras."""
+    """What keeps a folder of screenshots from being one numbered set plus extras."""
     found: list[str] = []
     files = sorted(path for path in folder.iterdir() if path.is_file())
     numbered = [path for path in files if NUMBERED.match(path.name)]
