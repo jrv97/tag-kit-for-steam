@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "web-ext": "10.9.0"
+    "web-ext": "10.10.0"
   }
 }
