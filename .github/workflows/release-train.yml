@@ -38,7 +38,7 @@ jobs:
       pull-requests: write # approve the batch PR as github-actions[bot] if a review is required
     timeout-minutes: 15
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         if: ${{ !inputs.dry_run }}
         with:
@@ -51,9 +51,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.7
+          version: 2026.12.14
           install_args: python changie gh
           cache: false
       - run: mise run release:train
@@ -80,7 +80,7 @@ jobs:
       actions: read # confirm CI passed for the commit
     timeout-minutes: 10
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:
           client-id: ${{ secrets.RELEASE_APP_ID }}
@@ -92,9 +92,9 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.12.7
+          version: 2026.12.14
           install_args: python gh
           cache: false
       - run: mise run release:tag
